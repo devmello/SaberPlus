@@ -71,10 +71,11 @@ Upstream Saber can send crash reports to its own Sentry project if you agree
 in a dialog. This fork never shows the dialog and never starts Sentry
 (`isSentryAvailable` in `lib/data/sentry/sentry_init.dart`).
 
-The only other automatic request is upstream Saber's update check, which
-downloads upstream's version file from GitHub when the app starts. It sends
-nothing about you or your notes, and it checks upstream Saber's releases, not
-this fork's. "Check for Saber updates" in Settings turns it off.
+Upstream Saber's update check is off by default in this fork, because it
+looks at upstream's releases, not this fork's (`UPDATE_CHECK` in
+`lib/data/flavor_config.dart`). "Check for Saber updates" in Settings turns it
+on: it then downloads upstream's version file from GitHub when the app starts,
+which sends nothing about you or your notes.
 
 The on-device math recognizer's ONNX Runtime library ships a Microsoft
 telemetry client that starts with the app. The Android manifest removes it (see
