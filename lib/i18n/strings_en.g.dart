@@ -386,6 +386,7 @@ class Translations$math$en {
 	late final Translations$math$actions$en actions = Translations$math$actions$en.internal(_root);
 	late final Translations$math$errors$en errors = Translations$math$errors$en.internal(_root);
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
+	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
 }
 
@@ -1683,6 +1684,36 @@ class Translations$math$imageOptions$en {
 	String get editEquation => 'Edit equation';
 }
 
+// Path: math.graph
+class Translations$math$graph$en {
+	Translations$math$graph$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Graph'
+	String get button => 'Graph';
+
+	/// en: 'Graph'
+	String get title => 'Graph';
+
+	/// en: 'Open graph'
+	String get open => 'Open graph';
+
+	/// en: 'Reset view'
+	String get resetView => 'Reset view';
+
+	/// en: 'Select a function you wrote, like y = 2x + 1.'
+	String get noStrokes => 'Select a function you wrote, like y = 2x + 1.';
+
+	/// en: 'Can't graph this. Write something like y = 2x + 1.'
+	String get notGraphable => 'Can\'t graph this. Write something like y = 2x + 1.';
+
+	/// en: 'Couldn't draw the graph.'
+	String get render => 'Couldn\'t draw the graph.';
+}
+
 // Path: math.settings
 class Translations$math$settings$en {
 	Translations$math$settings$en.internal(this._root);
@@ -1735,6 +1766,12 @@ class Translations$math$settings$en {
 
 	/// en: 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.'
 	String get autoConvertDescription => 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.';
+
+	/// en: 'Answers'
+	String get answers => 'Answers';
+
+	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
+	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
 }
 
 // Path: sentry.consent.description

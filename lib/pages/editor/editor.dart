@@ -28,6 +28,7 @@ import 'package:saber/components/editor/read_only_banner.dart';
 import 'package:saber/components/handwriting/convert_to_text.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
+import 'package:saber/components/math/math_graphs.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
@@ -1030,6 +1031,7 @@ class EditorState extends State<Editor> {
   }
 
   void autosaveAfterDelay() {
+    mathAutoConverter.onNoteChanged();
     if (history.isCurrentStateSaved) return cancelAutosaveAndMarkSaved();
 
     late final void Function() callback;
@@ -1783,6 +1785,7 @@ class EditorState extends State<Editor> {
             });
           },
           convertMath: () => MathConversion.convertSelection(this),
+          graphMath: () => MathGraphs.graphSelection(this),
           deleteSelection: () {
             final select = currentTool as Select;
             if (!select.doneSelecting) {

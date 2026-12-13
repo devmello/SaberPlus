@@ -449,6 +449,14 @@ math:
     render: Couldn't draw the equation.
   imageOptions:
     editEquation: Edit equation
+  graph:
+    button: Graph
+    title: Graph
+    open: Open graph
+    resetView: Reset view
+    noStrokes: Select a function you wrote, like y = 2x + 1.
+    notGraphable: Can't graph this. Write something like y = 2x + 1.
+    render: Couldn't draw the graph.
   settings:
     title: Math recognition
     backend: Recognition backend
@@ -476,3 +484,5 @@ math:
     replaceStrokesDescription: Remove the handwriting after converting it. If off, the equation is placed below it.
     autoConvert: Convert automatically
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
+    answers: Answers
+    answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."

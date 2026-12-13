@@ -120,6 +120,12 @@ class _MathSettingsState extends State<MathSettings> {
             icon: Icons.auto_fix_high,
             pref: mathStows.autoConvert,
           ),
+          SettingsSwitch(
+            title: t.math.settings.answers,
+            subtitle: t.math.settings.answersDescription,
+            icon: Icons.calculate,
+            pref: mathStows.answers,
+          ),
         ],
         if (isServer) ...[
           _SettingsTextField(

@@ -55,6 +55,10 @@ class MathStows {
   /// pause in writing (on-device backend only, see `MathAutoConverter`).
   final autoConvert = PlainStow('mathAutoConvert', true, volatile: _volatile);
 
+  /// Whether handwritten math ending in `=` gets its answer written
+  /// after it (on-device backend only, see `MathAnswers`).
+  final answers = PlainStow('mathAnswers', true, volatile: _volatile);
+
   /// Whether to look for math in new handwriting: on-device only, since
   /// it runs on every pause and must not send anything anywhere.
   bool get autoConvertsNow =>
@@ -62,14 +66,23 @@ class MathStows {
       backend.value == .onDevice &&
       autoConvert.value;
 
+  /// Whether to write answers now: on-device only, like [autoConvertsNow].
+  bool get answersNow =>
+      OnDeviceMathRecognizer.isSupported &&
+      backend.value == .onDevice &&
+      answers.value;
+
   /// Downloads the on-device model if automatic conversion needs it.
   Future<void> downloadModelIfNeeded() async {
     if (!OnDeviceMathRecognizer.isSupported) return;
     await Future.wait([
       if (!backend.loaded) backend.waitUntilRead(),
       if (!autoConvert.loaded) autoConvert.waitUntilRead(),
+      if (!answers.loaded) answers.waitUntilRead(),
     ]);
-    if (autoConvertsNow) await TexTellerModelStatus.instance.downloadOnce();
+    if (autoConvertsNow || answersNow) {
+      await TexTellerModelStatus.instance.downloadOnce();
+    }
   }
 
   /// The recognizer for the chosen backend, or null if it's off

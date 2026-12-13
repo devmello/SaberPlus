@@ -50,6 +50,7 @@ class Toolbar extends StatefulWidget {
     required this.deleteSelection,
     this.convertSelectionToText,
     this.convertMath,
+    this.graphMath,
     required this.exportAsSba,
     required this.exportAsPdf,
     required this.exportAsPng,
@@ -79,6 +80,7 @@ class Toolbar extends StatefulWidget {
   final VoidCallback duplicateSelection;
   final VoidCallback deleteSelection;
   final VoidCallback? convertMath;
+  final VoidCallback? graphMath;
 
   /// Converts selected handwriting to text. Hidden if null.
   final VoidCallback? convertSelectionToText;
@@ -250,6 +252,7 @@ class _ToolbarState extends State<Toolbar> {
                 deleteSelection: widget.deleteSelection,
                 convertToText: widget.convertSelectionToText,
                 convertMath: widget.convertMath,
+                graphMath: widget.graphMath,
               ),
             },
           );

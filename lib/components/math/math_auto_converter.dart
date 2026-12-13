@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_rectangle_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/math/math_answers.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_edit_dialog.dart';
+import 'package:saber/data/math/latex_calculator.dart';
 import 'package:saber/data/math/math_prefs.dart';
 import 'package:saber/data/math/math_recognizer.dart';
 import 'package:saber/data/math/selection_rasterizer.dart';
@@ -25,6 +28,10 @@ enum MathVerdict {
   /// Not sure yet, e.g. too short or uncertain symbols: look again
   /// when more is written next to it.
   unsure,
+
+  /// A calculation (`2+3=`) or definition (`x = 5`): kept as ink and
+  /// answered by [MathAnswers].
+  answer,
 }
 
 /// Converts handwriting that looks like math to equations, after a
@@ -54,6 +61,9 @@ class MathAutoConverter {
   /// The overall confidence below which nothing is converted.
   static const minConfidence = 0.9;
 
+  /// The overall confidence below which a line isn't answered.
+  static const minAnswerConfidence = 0.6;
+
   /// Groups with more strokes than this aren't recognized.
   static const maxStrokes = 80;
 
@@ -79,7 +89,19 @@ class MathAutoConverter {
   /// for handwriting that has changed since.
   var _generation = 0;
 
-  bool get _enabled => debugRecognizer != null || mathStows.autoConvertsNow;
+  /// Whether math is converted, and whether it's answered.
+  bool get _converts => debugRecognizer != null
+      ? mathStows.autoConvert.value
+      : mathStows.autoConvertsNow;
+  bool get _answers =>
+      debugRecognizer != null ? mathStows.answers.value : mathStows.answersNow;
+  bool get _enabled => _converts || _answers;
+
+  /// The note's handwritten calculations and their answers.
+  late final answers = MathAnswers(editor);
+
+  /// The note's variables (`x = 5`) and their values, after its last line.
+  Map<String, double> get variables => answers.variables;
 
   /// Call when a stroke starts: postpones the check.
   void onDrawStart() {
@@ -95,12 +117,30 @@ class MathAutoConverter {
       unawaited(mathStows.downloadModelIfNeeded());
     }
     if (!_enabled || !isCandidate(stroke)) return;
+    // A stroke next to a calculation may change it: read them together.
+    if (_answers) answers.strokesNear(stroke).forEach(_addCandidate);
+    _addCandidate(stroke);
+    _new.add(stroke);
+    _schedule();
+  }
+
+  /// Call after any change to the note, including undo and redo:
+  /// updates answers, and reads partly erased calculations again.
+  void onNoteChanged() {
+    if (!_answers) return;
+    final recheck = answers.sync();
+    if (recheck.isEmpty) return;
+    recheck.forEach(_addCandidate);
+    _new.addAll(recheck);
+    _schedule();
+  }
+
+  void _addCandidate(Stroke stroke) {
+    if (_candidates.contains(stroke)) return;
     _candidates.add(stroke);
     if (_candidates.length > maxCandidates) {
       _new.remove(_candidates.removeAt(0));
     }
-    _new.add(stroke);
-    _schedule();
   }
 
   void dispose() {
@@ -110,7 +150,6 @@ class MathAutoConverter {
   }
 
   /// Handwriting from pens, without shapes or highlighting.
-  @visibleForTesting
   static bool isCandidate(Stroke stroke) =>
       const <ToolId>{
         .fountainPen,
@@ -201,6 +240,25 @@ class MathAutoConverter {
     }
     if (generation != _generation || !editor.mounted) return null;
 
+    if (_answers) {
+      if ((recognition.confidence ?? 0) >= minConfidence &&
+          !recognition.tokens.any(
+            (t) => t.confidence < UncertainLatexController.flagBelow,
+          )) {
+        unawaited(MathAnswers.learn(strokes, recognition.latex));
+      }
+      final line = LatexCalculator.parseLine(recognition.latex);
+      if (MathAnswers.handles(line) &&
+          (recognition.confidence ?? 0) >= minAnswerConfidence) {
+        if (!strokes.every(_isOnPage)) return null;
+        await answers.add(strokes, recognition.latex);
+        return .answer;
+      }
+      // An edited calculation, e.g. with your own answer: keep it ink.
+      if (await answers.forget(strokes)) return .unsure;
+    }
+    if (!_converts) return .text;
+
     final verdict = classify(recognition);
     if (verdict != .math) return verdict;
     final inserted = await MathConversion.insertEquation(
@@ -216,9 +274,9 @@ class MathAutoConverter {
     return generation == _generation ? .unsure : null;
   }
 
-  /// Groups strokes whose [bounds] are close: horizontally within
-  /// 0.6 line heights, vertically within 0.4, so an equation's symbols,
-  /// superscripts and fractions stay together but separate lines don't.
+  /// Groups strokes whose [bounds] are close (see [joins]), so an
+  /// equation's symbols, superscripts and fractions stay together but
+  /// separate lines don't.
   ///
   /// The line height is the 75th percentile of the strokes' heights,
   /// since flat strokes like `-` and `=` would make the median too small.
@@ -227,11 +285,6 @@ class MathAutoConverter {
     if (bounds.isEmpty) return const [];
     final heights = bounds.map((b) => b.height).toList()..sort();
     final lineHeight = heights[heights.length * 3 ~/ 4].clamp(10.0, 150.0);
-    final dx = lineHeight * 0.3, dy = lineHeight * 0.2;
-    final grown = [
-      for (final b in bounds)
-        Rect.fromLTRB(b.left - dx, b.top - dy, b.right + dx, b.bottom + dy),
-    ];
 
     final parent = List.generate(bounds.length, (i) => i);
     int root(int i) {
@@ -241,9 +294,11 @@ class MathAutoConverter {
       return i;
     }
 
-    for (var i = 0; i < grown.length; i++) {
-      for (var j = i + 1; j < grown.length; j++) {
-        if (grown[i].overlaps(grown[j])) parent[root(i)] = root(j);
+    for (var i = 0; i < bounds.length; i++) {
+      for (var j = i + 1; j < bounds.length; j++) {
+        if (joins(bounds[i], bounds[j], lineHeight)) {
+          parent[root(i)] = root(j);
+        }
       }
     }
     final groups = <int, List<int>>{};
@@ -251,6 +306,20 @@ class MathAutoConverter {
       (groups[root(i)] ??= []).add(i);
     }
     return groups.values.toList();
+  }
+
+  /// Whether strokes with bounds [a] and [b] belong together, given
+  /// the handwriting's [lineHeight]:
+  /// - within 0.6 line heights horizontally and 0.4 vertically, which
+  ///   keeps superscripts and fractions together, or
+  /// - on the same line (centers within half a line height) and within
+  ///   1.2 line heights, since operators are often spaced out: `1 + 2 =`.
+  static bool joins(Rect a, Rect b, double lineHeight) {
+    final gapX = math.max(a.left, b.left) - math.min(a.right, b.right);
+    final gapY = math.max(a.top, b.top) - math.min(a.bottom, b.bottom);
+    if (gapX < lineHeight * 0.6 && gapY < lineHeight * 0.4) return true;
+    return (a.center.dy - b.center.dy).abs() < lineHeight * 0.5 &&
+        gapX < lineHeight * 1.2;
   }
 
   /// Commands and characters that only math has.
