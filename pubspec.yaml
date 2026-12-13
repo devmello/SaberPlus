@@ -163,6 +163,10 @@ dependencies:
   image: 4.10.2  # 4.11.0 has a broken version constraint for `archive`
   pool: ^1.5.2
 
+  # Math-to-LaTeX (fork feature): typesets LaTeX. Only imported by
+  # lib/components/math/math_typesetter.dart.
+  flutter_math_fork: ^0.7.4
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
