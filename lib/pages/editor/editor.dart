@@ -31,6 +31,7 @@ import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_graphs.dart';
 import 'package:saber/components/tables/table_editing.dart';
+import 'package:saber/components/tags/note_tags_section.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
@@ -2147,6 +2148,7 @@ class EditorState extends State<Editor> {
           }
         }
       },
+      setTags: (tags) => setNoteTags(this, tags),
     );
   }
 

@@ -50,6 +50,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$math$en math = Translations$math$en.internal(_root);
 	late final Translations$tables$en tables = Translations$tables$en.internal(_root);
 	late final Translations$ai$en ai = Translations$ai$en.internal(_root);
+	late final Translations$tags$en tags = Translations$tags$en.internal(_root);
+	late final Translations$noteLinks$en noteLinks = Translations$noteLinks$en.internal(_root);
 }
 
 // Path: common
@@ -455,6 +457,72 @@ class Translations$ai$en {
 	late final Translations$ai$setup$en setup = Translations$ai$setup$en.internal(_root);
 	late final Translations$ai$errors$en errors = Translations$ai$errors$en.internal(_root);
 	late final Translations$ai$settings$en settings = Translations$ai$settings$en.internal(_root);
+}
+
+// Path: tags
+class Translations$tags$en {
+	Translations$tags$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Tags'
+	String get title => 'Tags';
+
+	/// en: 'Add tag'
+	String get add => 'Add tag';
+
+	/// en: 'Add a tag'
+	String get addTitle => 'Add a tag';
+
+	/// en: 'Tag name'
+	String get hint => 'Tag name';
+
+	/// en: 'Your tags'
+	String get existing => 'Your tags';
+
+	/// en: 'Remove tag'
+	String get remove => 'Remove tag';
+
+	/// en: '+$n'
+	String more({required Object n}) => '+${n}';
+
+	/// en: 'Show notes tagged $tag'
+	String filter({required Object tag}) => 'Show notes tagged ${tag}';
+}
+
+// Path: noteLinks
+class Translations$noteLinks$en {
+	Translations$noteLinks$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Link to a note'
+	String get insert => 'Link to a note';
+
+	/// en: 'Link to a note'
+	String get pickTitle => 'Link to a note';
+
+	/// en: 'Search notes'
+	String get search => 'Search notes';
+
+	/// en: 'You don't have any other notes yet'
+	String get noNotes => 'You don\'t have any other notes yet';
+
+	/// en: 'No notes match your search'
+	String get noMatches => 'No notes match your search';
+
+	/// en: 'Copy link to this note'
+	String get copy => 'Copy link to this note';
+
+	/// en: 'Link copied. Paste it into typed text to link to this note.'
+	String get copied => 'Link copied. Paste it into typed text to link to this note.';
+
+	/// en: 'Couldn't find "$name". It may have been renamed, moved or deleted.'
+	String missing({required Object name}) => 'Couldn\'t find "${name}". It may have been renamed, moved or deleted.';
 }
 
 // Path: home.tabs
