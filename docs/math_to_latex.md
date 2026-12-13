@@ -323,8 +323,15 @@ Commits on `feature/math-to-latex` (none pushed):
 | `a7e3cdce` | Uncertain symbols underlined in the equation dialog, with one-tap alternatives |
 | `682a00e1` | Automatic conversion after a pause in writing; on-device is the default on Android; the model downloads by itself |
 | `9f560f06` | LaTeX command suggestions while typing in the equation dialog |
+| `58c1a6f6` | Offline calculator for the recognizer's LaTeX (`LatexCalculator`) |
+| `ac2446f7` | Answers in your handwriting: built-in digits, learning your own (`HandwritingGlyphs`) |
+| `d52ca548` | Answers after `=`, variables, live updates, the `mx` page key, the *Answers* setting |
+| `bbe6c16e` | Spaced-out lines (`1 + 2 =`) kept together; answers as thick as the ink |
+| `e637ab32` | Lines read again when undo or redo puts strokes next to them |
+| `79c712c0` | Graphs: graph button, `GraphEditorImage` (`graph` image key), graph view with sliders |
+| `7bac3dc8` | Graphs redrawn when a note variable they use changes; graph changes saved |
 
-The saved format is exactly as described in "Saved format" above: `sbnVersion` stays 19; an equation is a normal PNG image entry plus `latex` and `latexColor`; the PNG carries a `saber-latex` iTXt chunk.
+The saved format is exactly as described in "Saved format" above: `sbnVersion` stays 19; an equation is a normal PNG image entry plus `latex` and `latexColor`; the PNG carries a `saber-latex` iTXt chunk. Answers add the page key `mx` and graphs the image key `graph` (see "Answers and variables" and "Graphs").
 
 Verified on this PC (Windows, Flutter 3.50.2):
 
@@ -399,7 +406,7 @@ On the 20 samples, 3 had a token below 95% and none below 80%, so clean input sh
 `lib/components/math/math_auto_converter.dart`, hooked into the editor in three places (stroke start, stroke added, dispose):
 
 1. Only strokes written since the note was opened are candidates, from the fountain pen, ballpoint pen or pencil. Highlighter strokes and shapes don't count. Existing notes are never converted when you open them.
-2. When the pen has rested for 2 s, candidates are grouped by distance. Strokes join a group within 0.6 line heights horizontally and 0.4 vertically, so symbols, superscripts and fractions stay together and separate lines don't.
+2. When the pen has rested for 2 s, candidates are grouped by distance. Strokes join a group within 0.6 line heights horizontally and 0.4 vertically, so symbols, superscripts and fractions stay together and separate lines don't. On the same line (centers within half a line height) they join within 1.2 line heights, because operators are often spaced out (`1 + 2 =`).
 3. Each group that has new strokes is rasterized and recognized in the background isolate.
 4. A group is converted only if all of these hold:
    - It looks like math: an operator or structure (`=`, `+`, `^`, `\frac`…) and at least three symbols.
@@ -412,6 +419,68 @@ On the 20 samples, 3 had a token below 95% and none below 80%, so clean input sh
 6. Each conversion is one `HistoricReplace`: one undo brings the ink back. Undone ink is not converted again.
 7. Starting a new stroke postpones the check. A result that arrives after you started writing again is thrown away and retried after the next pause.
 8. It follows *Replace handwriting*, and it never runs for the server backend.
+
+### Answers and variables
+
+Like Math Notes on iPad: write `12×4=`, pause, and `48` appears after the `=` in your handwriting. All offline, on the on-device backend only. Setting: *Answers*, on by default.
+
+1. `lib/data/math/latex_calculator.dart` evaluates the recognizer's LaTeX:
+   - numbers, `+ - × · ÷ /`, implied multiplication (`2x`, `2(x+1)`)
+   - powers, roots, `\frac`, `| |`, `!`, `%`, degrees, π and e
+   - `sin cos tan` (radians), their inverses and `sinh cosh tanh`, `ln`, `log`, `log_b`, `exp`
+   - single-letter variables, with subscripts, and Greek letters
+
+   It doesn't solve equations (`2x=4` gets no answer). Answers have up to 10 significant digits and no exponent; there's no answer for division by zero, overflow or an unknown variable.
+2. After a pause, `MathAutoConverter` reads each new group of strokes as before. A line that ends in `=` (`2+3=`, or `x=2+3=`, which also defines x) or that defines a variable (`x = 5`, `y = 2x + 1`) stays ink, with recognition confidence of at least 60%. Everything else is converted as before (if *Convert automatically* is on).
+3. `lib/components/math/math_answers.dart` evaluates the lines in reading order (by page, then top to bottom), so a definition applies to the lines below it. A later definition overrides an earlier one.
+4. Live updates: `autosaveAfterDelay` runs after every change, including erasing, moving, undo and redo, and calls `MathAutoConverter.onNoteChanged`:
+   - Writing next to a line reads the line and the new strokes again together.
+   - Erasing part of a line reads what's left again.
+   - Deleting a line removes its answer; undo brings both back.
+   - Strokes that undo, redo or paste put next to a line get the line read again.
+   - When a definition changes, every answer that depends on it is rewritten at once. Only the edited line is recognized again.
+   - If a line moves, its answer is rewritten next to it.
+   - If you write your own answer (`2+3=5`), the line is no longer answered and stays ink. It isn't converted to an equation either.
+5. Answers are ordinary strokes in the pen, color and size of the line's ink, as tall as its digits. They aren't undo steps: they follow from the lines. `EditorHistory.markChangedOutsideHistory` makes sure they're saved.
+6. Your handwriting: `lib/data/math/handwriting_glyphs.dart` learns your digits, `-` and `.` from lines that were recognized confidently and split cleanly into one group of strokes per character. Up to 5 samples per character are kept, in the app's support folder (`math/glyphs.json`), on this device only, never synced or sent. Until a character has been learned, a built-in hand-drawn one is used. Repeated digits cycle through the samples so they don't look stamped.
+
+**Saved format.** `sbnVersion` is unchanged. Each page with calculations gets one new key, `mx`, ignored by older versions. Stroke numbers are indices into the page's `s` list:
+
+```jsonc
+"mx": {"l": [
+  {"t": "12\\times4=", "s": [0, 1, 2, 3, 4, 5], "a": [6, 7], "r": "48"},  // ink, answer strokes, answer
+  {"t": "x=5", "s": [8, 9, 10, 11]}                                       // a definition: no answer
+]}
+```
+
+| Situation | Result |
+|---|---|
+| Older Saber opens the note | The answers are ink, like everything else. |
+| Older Saber saves it | `mx` is dropped. Back in this version, the answers are plain ink and the lines aren't known until you edit one. |
+| Stroke indices don't match (e.g. edited elsewhere) | That line is skipped on load. Nothing else changes. |
+
+### Graphs
+
+Lasso a function such as `y = 2x + 1` and tap the graph button (after Σ in the selection bar). A graph appears below the ink, in one undo step; the ink stays. All offline.
+
+- Graphable means `y = …` (any single-letter name) with exactly one variable the note doesn't define. That variable goes on the horizontal axis; any others (`y = ax^2` with `a = 2` written in the note) are parameters. `f(x) = …` isn't supported.
+- Lasso a graph together with another function to add it to that graph, in a new colour.
+- Select a graph and tap it again (or use *Open graph* in its image menu) to open the full-screen graph view:
+  - drag to pan, pinch to zoom
+  - touch a curve to read its value
+  - one slider per parameter, which changes only the view
+  - *Done* keeps the view you chose and redraws the graph on the page
+- When a calculation changes a parameter's value, the graph is redrawn (`MathAnswers` calls `GraphEditorImage.refresh`).
+- Curves break at asymptotes (`1/x`, `tan x`) and where they're undefined. The default view is x from −10 to 10, with y fitted to the curves.
+- Files: `lib/components/math/math_graph.dart` (functions, sampling, viewport, painter, PNG rendering), `lib/components/math/math_graphs.dart` (graph button, placement, opening the view), `lib/components/math/graph_view.dart`, `lib/components/canvas/image/graph_editor_image.dart`.
+
+**Saved format.** A graph is a normal PNG image entry (1080×720, transparent, drawn for a light page and inverted in dark mode like equations) plus one new key, ignored by older versions:
+
+```jsonc
+"graph": {"f": ["y=2x+1", "y=ax^{2}"], "v": [-10.0, 10.0, -6.5, 6.5]}  // functions, view: xMin, xMax, yMin, yMax
+```
+
+Older Saber shows the PNG as a picture and drops `graph` when it saves; the graph then stays a picture in this version too. Unlike equations, the functions aren't also stored inside the PNG.
 
 ### Build, install and test on the tablet
 
@@ -525,8 +594,16 @@ It prints its LAN URL.
    - Every pause after new strokes costs one recognition (about 1–3 s of CPU on a phone-class chip), which uses battery.
 10. **F-Droid**: the build now pulls the prebuilt `onnxruntime-android` AAR from Maven Central. F-Droid may not accept prebuilt native libraries; its patch script doesn't remove this one. Unverified.
 11. **The model download comes from a third party**: the files are pinned to a revision and checked against SHA-256, so a changed file is rejected, not run. If Hugging Face removes them, new installs can't get the model.
+12. **Answers change the note without an undo step**: they are strokes the app adds and removes as lines change. If you erase an answer yourself, it stays gone until its line or a variable it uses changes. Undo, redo and lasso moves are handled, but unusual sequences could leave a stray answer stroke, which you can erase like any ink.
+13. **Wrong answers from misread handwriting**: an answer is only as good as the recognition (at least 60% confidence is required, versus 90% for converting). Lasso the line and use Convert math to see what was read.
+14. **`mx` and `graph` keys**: if upstream Saber ever adds a page key `mx` or an image key `graph`, they would clash. Upstream merges touch `page.dart` (4 lines), `editor_history.dart` (8 lines) and one line in `autosaveAfterDelay`.
+
 
 ### Not done
+- Answers and graphs: checked on the emulator with synthetic strokes, not with an S Pen. The graph view's gestures are only tested in Flutter tests.
+- Answers: no solving for unknowns (`2x=4`), no units, no `f(x) = …` functions. Lines that an older Saber re-saved (no `mx`) aren't re-read until you edit them.
+- Graphs: opening one takes two taps (select, then tap), because images only react to the select tool. *Done* in the graph view isn't an undo step. A graph re-saved by an older Saber stays a picture.
+- Learned digits stay on the device that learned them; they aren't synced.
 
 - Not run on the real tablet: the APK was built and run on an x86_64 emulator only. No arm64 timing, no S Pen test, no Android cleartext check for the server backend.
 - No accuracy numbers on real handwriting: the 20 samples are synthetic or typeset.
