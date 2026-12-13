@@ -7,10 +7,14 @@ class SelectionBar extends StatelessWidget {
   final VoidCallback duplicateSelection;
   final VoidCallback deleteSelection;
 
+  /// Converts the selected handwriting to text. Hidden if null.
+  final VoidCallback? convertToText;
+
   const new({
     super.key,
     required this.duplicateSelection,
     required this.deleteSelection,
+    this.convertToText,
   });
 
   @override
@@ -44,6 +48,20 @@ class SelectionBar extends StatelessWidget {
             cupertinoIcon: CupertinoIcons.delete,
           ),
         ),
+        if (convertToText != null)
+          IconButton(
+            onPressed: convertToText,
+            style: TextButton.styleFrom(
+              foregroundColor: ColorScheme.of(context).secondary,
+              backgroundColor: Colors.transparent,
+              shape: const CircleBorder(),
+            ),
+            tooltip: t.handwriting.convertToText,
+            icon: const AdaptiveIcon(
+              icon: Icons.text_fields,
+              cupertinoIcon: CupertinoIcons.textformat,
+            ),
+          ),
       ],
     );
   }
