@@ -115,7 +115,14 @@ abstract final class HandwritingConversion {
       lines: lines,
     );
     // The editor's Quill listener records this in the undo history.
-    controller.replaceText(edit.index, edit.length, edit.text, null);
+    // ignoreFocus stops Quill from opening the keyboard.
+    controller.replaceText(
+      edit.index,
+      edit.length,
+      edit.text,
+      null,
+      ignoreFocus: true,
+    );
 
     select.unselect();
     onChanged();
