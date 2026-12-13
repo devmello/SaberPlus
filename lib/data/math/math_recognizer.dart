@@ -1,0 +1,102 @@
+import 'dart:typed_data';
+
+import 'package:perfect_freehand/perfect_freehand.dart';
+
+/// Turns handwritten math into LaTeX.
+///
+/// Implementations are swappable backends, e.g. a self-hosted server.
+/// Any backend that sends data off the device must be explicitly
+/// enabled by the user in settings.
+abstract interface class MathRecognizer {
+  /// A stable identifier for this backend, e.g. `server`.
+  String get id;
+
+  /// Recognizes [input].
+  ///
+  /// Throws a [MathRecognitionException] if recognition fails
+  /// or returns no LaTeX.
+  Future<MathRecognition> recognize(MathInput input);
+}
+
+/// The handwriting to recognize.
+class MathInput {
+  const new({required this.png, this.strokes = const []});
+
+  /// The selected strokes rendered black on white (see `SelectionRasterizer`).
+  final Uint8List png;
+
+  /// The raw ink in page coordinates, for backends that accept strokes.
+  final List<List<PointVector>> strokes;
+}
+
+/// The result of recognizing a [MathInput].
+class MathRecognition {
+  const new({required this.latex, this.confidence, required this.engine});
+
+  /// Normalized LaTeX (see `normalizeLatex`). It may still be invalid:
+  /// the UI validates it and lets the user fix it.
+  final String latex;
+
+  /// From 0 to 1, or null if the backend doesn't report one.
+  final double? confidence;
+
+  /// The engine that produced [latex], e.g. `texteller`.
+  final String engine;
+}
+
+sealed class MathRecognitionException implements Exception {
+  const new();
+}
+
+/// The server couldn't be reached (wrong URL, offline, connection refused).
+class MathServerUnreachable extends MathRecognitionException {
+  const new(this.cause);
+  final Object cause;
+
+  @override
+  String toString() => 'MathServerUnreachable: $cause';
+}
+
+/// The backend didn't respond in time.
+class MathTimeout extends MathRecognitionException {
+  const new(this.timeout);
+  final Duration timeout;
+
+  @override
+  String toString() => 'MathTimeout after $timeout';
+}
+
+/// The backend rejected the credentials.
+class MathUnauthorized extends MathRecognitionException {
+  const new();
+
+  @override
+  String toString() => 'MathUnauthorized';
+}
+
+/// The backend returned an error.
+class MathServerError extends MathRecognitionException {
+  const new(this.statusCode, this.message);
+  final int statusCode;
+  final String message;
+
+  @override
+  String toString() => 'MathServerError $statusCode: $message';
+}
+
+/// The backend's response couldn't be understood.
+class MathBadResponse extends MathRecognitionException {
+  const new(this.message);
+  final String message;
+
+  @override
+  String toString() => 'MathBadResponse: $message';
+}
+
+/// The backend recognized nothing.
+class MathEmptyResult extends MathRecognitionException {
+  const new();
+
+  @override
+  String toString() => 'MathEmptyResult';
+}
