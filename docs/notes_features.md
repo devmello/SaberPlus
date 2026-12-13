@@ -67,6 +67,15 @@ reports are deleted instead of sent. ML Kit still downloads a handwriting or
 translation language from Google when you ask for it. The document scanner
 runs inside Google Play services, which the app doesn't control.
 
+Offline translation also contacts Google on its own. The first time you
+translate, ML Kit Translate registers a random per-install ID with Firebase
+(`firebaseinstallations.googleapis.com`). It then uses that ID to fetch
+translation fixes from Firebase Remote Config
+(`firebaseremoteconfig.googleapis.com`), sending the app's package name,
+signing-key hash and version. It doesn't send the text: that is translated
+on the device. This code is built into the Translate library with no switch,
+so the only way to stop it is to remove offline translation.
+
 Upstream Saber can send crash reports to its own Sentry project if you agree
 in a dialog. This fork never shows the dialog and never starts Sentry
 (`isSentryAvailable` in `lib/data/sentry/sentry_init.dart`).
