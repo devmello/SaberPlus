@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/handwriting/handwriting_settings.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/settings/app_info.dart';
 import 'package:saber/components/settings/nextcloud_profile.dart';
@@ -498,6 +499,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.numbers,
                   pref: stows.printPageIndicators,
                 ),
+                const HandwritingSettingsSection(),
                 SettingsSubtitle(
                   subtitle: t.settings.prefCategories.performance,
                 ),
