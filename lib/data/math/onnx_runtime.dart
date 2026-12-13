@@ -65,6 +65,7 @@ final class OnnxRuntime {
   late final _getErrorMessage = _at<_ErrorMessageC>(2)
       .asFunction<_ErrorMessage>();
   late final _createEnv = _at<_CreateEnvC>(3).asFunction<_CreateEnv>();
+  late final _disableTelemetryEvents = _at<_EnvC>(6).asFunction<_Env>();
   late final _createSession = _at<_CreateSessionC>(7)
       .asFunction<_CreateSession>();
   late final _run = _at<_RunC>(9).asFunction<_Run>();
@@ -106,6 +107,8 @@ final class OnnxRuntime {
     _check(
       _createEnv(_warningLevel, 'saber'.toNativeUtf8(allocator: arena), out),
     );
+    // ONNX Runtime can report usage to Microsoft on some platforms.
+    _check(_disableTelemetryEvents(out.value));
     return out.value;
   });
 
@@ -362,6 +365,8 @@ typedef _Run = _Status Function(
   int,
   Pointer<Pointer<Void>>,
 );
+typedef _EnvC = _Status Function(Pointer<Void>);
+typedef _Env = _Status Function(Pointer<Void>);
 typedef _OutC = _Status Function(Pointer<Pointer<Void>>);
 typedef _Out = _Status Function(Pointer<Pointer<Void>>);
 typedef _SetIntC = _Status Function(Pointer<Void>, Int32);
