@@ -44,6 +44,10 @@ class MathAnswers {
   /// they're removed again.
   final _retired = Set<Stroke>.identity();
 
+  /// The strokes of each page with lines at the last [sync], to notice
+  /// strokes that undo, redo or paste put next to a line.
+  final _seen = Expando<Set<Stroke>>('MathAnswers._seen');
+
   Map<String, double>? _variables;
 
   /// The note's variables and their values, after the last line.
@@ -115,9 +119,10 @@ class MathAnswers {
 
   /// Checks the lines after a change to the note.
   ///
-  /// Returns the remaining strokes of lines that were partly erased,
-  /// to be read again. Lines that moved or came back (undo) get their
-  /// answers updated.
+  /// Returns strokes to be read again: what's left of lines that were
+  /// partly erased, and lines with new strokes next to them (e.g. from
+  /// undo) together with those strokes. Lines that moved or came back
+  /// get their answers updated.
   List<Stroke> sync() {
     final recheck = <Stroke>[];
     var changed = false;
@@ -128,6 +133,23 @@ class MathAnswers {
       }
       if (!MathNoteLines.hasLines(page)) continue;
       final onPage = Set<Stroke>.identity()..addAll(page.strokes);
+      final seen = _seen[page];
+      _seen[page] = onPage;
+      if (seen != null) {
+        final answers = Set<Stroke>.identity();
+        for (final line in MathNoteLines.of(page)) {
+          answers.addAll(line.answer);
+        }
+        for (final stroke in page.strokes) {
+          if (seen.contains(stroke) || answers.contains(stroke)) continue;
+          if (!MathAutoConverter.isCandidate(stroke)) continue;
+          final near = strokesNear(stroke);
+          if (near.isEmpty) continue;
+          recheck
+            ..addAll(near)
+            ..add(stroke);
+        }
+      }
       for (final line in MathNoteLines.of(page)) {
         final present = line.strokes.where(onPage.contains).toList();
         if (present.length == line.strokes.length) {

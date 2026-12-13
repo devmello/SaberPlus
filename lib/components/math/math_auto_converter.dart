@@ -150,7 +150,6 @@ class MathAutoConverter {
   }
 
   /// Handwriting from pens, without shapes or highlighting.
-  @visibleForTesting
   static bool isCandidate(Stroke stroke) =>
       const <ToolId>{
         .fountainPen,

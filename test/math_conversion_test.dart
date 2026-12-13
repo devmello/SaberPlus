@@ -648,6 +648,24 @@ void main() {
       expect(page.strokes, hasLength(1 + line.answer.length));
     });
 
+    testGoldens('reads a line again when undo puts strokes next to it', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([read('2+3='), read('2+3+1=')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+      expect(MathNoteLines.of(page).single.shown, '5');
+
+      final back = _stroke([const Offset(170, 100), const Offset(230, 160)]);
+      page.insertStroke(back); // e.g. undoing an erase: no onStrokeAdded
+      editor.autosaveAfterDelay();
+      await pause(tester);
+      expect(recognizer.inputs.last.strokes, unorderedEquals([...ink, back]));
+      expect(MathNoteLines.of(page).single.shown, '6');
+    });
+
     testGoldens('keeps a calculation ink when you write your own answer', (
       tester,
     ) async {
