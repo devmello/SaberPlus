@@ -223,6 +223,27 @@ void main() {
       expect(okButton(tester).onPressed, isNull);
     });
 
+    testWidgets('completes LaTeX commands as you type', (tester) async {
+      await pumpDialog(tester, '');
+      expect(find.byType(ActionChip), findsNothing);
+
+      await tester.enterText(find.byType(TextField), r'x=\sq');
+      await tester.pump();
+      expect(find.widgetWithText(ActionChip, r'\sqrt[]{}'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ActionChip, r'\sqrt{}'));
+      await tester.pump();
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, r'x=\sqrt{}');
+      expect(field.controller!.selection.baseOffset, 8, reason: 'in {}');
+      expect(field.focusNode!.hasFocus, isTrue);
+      expect(find.byType(ActionChip), findsNothing);
+
+      await tester.enterText(find.byType(TextField), r'x=\sqrt{2}');
+      await tester.pump(MathEditDialog.previewDebounce);
+      expect(find.byType(MathTypesetter), findsOneWidget);
+      expect(okButton(tester).onPressed, isNotNull);
+    });
+
     testWidgets('offers one-tap fixes for uncertain symbols', (tester) async {
       await tester.pumpWidget(
         TranslationProvider(

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/math/math_typesetter.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
+import 'package:saber/data/math/latex_completions.dart';
 import 'package:saber/data/math/math_recognizer.dart';
 import 'package:saber/i18n/strings.g.dart';
 
@@ -50,6 +51,7 @@ class _MathEditDialogState extends State<MathEditDialog> {
     text: widget.initialLatex,
     flags: UncertainLatexController.uncertain(widget.tokens),
   );
+  final focusNode = FocusNode();
   late var previewLatex = widget.initialLatex.trim();
   late String? error = _validate(previewLatex);
   Timer? debounce;
@@ -88,6 +90,20 @@ class _MathEditDialogState extends State<MathEditDialog> {
     updatePreview();
   }
 
+  void complete(String template) {
+    final completed = LatexCompletions.apply(
+      controller.text,
+      controller.selection.baseOffset,
+      template,
+    );
+    controller.value = TextEditingValue(
+      text: completed.text,
+      selection: .collapsed(offset: completed.cursor),
+    );
+    focusNode.requestFocus();
+    onChanged(completed.text);
+  }
+
   void fix(MathToken flag, String alternative) {
     controller.fix(flag, alternative);
     debounce?.cancel();
@@ -111,6 +127,7 @@ class _MathEditDialogState extends State<MathEditDialog> {
   void dispose() {
     debounce?.cancel();
     controller.dispose();
+    focusNode.dispose();
     super.dispose();
   }
 
@@ -165,6 +182,7 @@ class _MathEditDialogState extends State<MathEditDialog> {
               ],
               TextField(
                 controller: controller,
+                focusNode: focusNode,
                 onChanged: onChanged,
                 onSubmitted: (_) => confirm(),
                 enabled: !retrying,
@@ -179,6 +197,24 @@ class _MathEditDialogState extends State<MathEditDialog> {
                   labelText: t.math.editor.latex,
                   border: const OutlineInputBorder(),
                 ),
+              ),
+              ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) {
+                  final selection = controller.selection;
+                  final suggestions = selection.isCollapsed && !retrying
+                      ? LatexCompletions.suggest(
+                          controller.text,
+                          selection.baseOffset,
+                        )
+                      : const <String>[];
+                  return suggestions.isEmpty
+                      ? const SizedBox.shrink()
+                      : _Suggestions(
+                          suggestions: suggestions,
+                          onSelected: complete,
+                        );
+                },
               ),
               ListenableBuilder(
                 listenable: controller,
@@ -223,6 +259,60 @@ class _MathEditDialogState extends State<MathEditDialog> {
           child: Text(widget.confirmLabel),
         ),
       ],
+    );
+  }
+}
+
+/// Completions for the LaTeX command being typed (see [LatexCompletions]).
+class _Suggestions extends StatefulWidget {
+  const new({required this.suggestions, required this.onSelected});
+
+  final List<String> suggestions;
+  final ValueChanged<String> onSelected;
+
+  @override
+  State<_Suggestions> createState() => _SuggestionsState();
+}
+
+class _SuggestionsState extends State<_Suggestions> {
+  @override
+  void initState() {
+    super.initState();
+    // With the keyboard open the dialog is short: scroll the
+    // suggestions into view below the text field.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: .keepVisibleAtEnd,
+        duration: const Duration(milliseconds: 100),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Taps here count as taps in the text field, so it keeps focus.
+    return TextFieldTapRegion(
+      child: Padding(
+        padding: const .only(top: 8),
+        child: SingleChildScrollView(
+          scrollDirection: .horizontal,
+          child: Row(
+            spacing: 4,
+            children: [
+              for (final template in widget.suggestions)
+                ActionChip(
+                  label: Text(
+                    LatexCompletions.labelOf(template),
+                    style: _Fixes._mono,
+                  ),
+                  onPressed: () => widget.onSelected(template),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
