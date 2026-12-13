@@ -105,6 +105,8 @@ Accuracy columns are **expectations, not measurements**. I found no published ha
 
 The server is already drafted: [`scripts/math_server/`](../scripts/math_server/) (`server.py`, README with run instructions, requirements files). It uses only the standard library, offers optional bearer-token auth, has an 8 MB limit and serializes model calls. I smoke-tested its HTTP contract with the mock engine (health, auth, 404/400/413/415/500, output cleanup: 19 checks pass). I have **not** run TexTeller, pix2tex or Ollama through it.
 
+**Update (13 Dec 2026): option 2 is implemented with TexTeller itself.** The estimate above was wrong about size. onnx-community publishes an int8 TexTeller ONNX export that is 318 MB (88 MB encoder, 229 MB decoder), not 2 GB. On the 20 samples it gives exactly the same LaTeX as the full PyTorch model. See "On-device backend" below. The server stays available as a backend.
+
 Network notes for option 1:
 
 - **Android**: the app has no network-security config. I believe Flutter's `dart:io` HTTP client isn't bound by Android's cleartext-traffic policy (Flutter briefly enforced it in 1.22 and then reverted), but I haven't verified this on Android 16. I'll test on the tablet first. If plain HTTP is blocked, the fallbacks are Tailscale HTTPS (no app change) or a network-security config allowing cleartext, which can't be limited to a user-entered IP.
@@ -239,13 +241,16 @@ A new "Math recognition" section in Settings (a widget in a new file, one line a
 
 | Setting | Default | Stored as |
 |---|---|---|
-| Backend: Off / Self-hosted server (Mathpix only after you approve it) | **Off** | `PlainStow` |
+| Backend: Off / Self-hosted server / On this device (Android) (Mathpix only after you approve it) | **On this device** on Android, otherwise **Off** | `PlainStow` |
 | Server URL, e.g. `http://192.168.1.20:8765` | empty | `PlainStow` |
 | Access token | empty | `SecureStow` |
 | [Test connection] → `GET /v1/health` | – | – |
 | After converting: Replace handwriting / Keep handwriting | Replace | `PlainStow` |
+| Convert automatically (On this device only) | On | `PlainStow` (`mathAutoConvert`) |
 
-Nothing is sent anywhere until you choose a backend and enter a URL.
+Handwriting is never sent anywhere until you choose the server backend and enter a URL. The on-device backend sends nothing; its only network use is downloading the model.
+
+On Android the backend list also has **On this device**, and it is the default there. It shows a *Download model* button (318 MB, from a pinned huggingface.co revision, checked against SHA-256) and, once installed, *Delete model*. With *Convert automatically* on, the model also downloads by itself the first time you write in a note, at most once per app run (a failed or deleted download is not retried until the app restarts). The model is stored in the app's support folder (`math/texteller3-int8/`), never in the notes folder, so it is not synced. The backend is stored as `MathBackend.onDevice`, which is appended to the enum so the stored values for Off and Server don't change.
 
 ### PDF export
 
@@ -311,7 +316,12 @@ Commits on `feature/math-to-latex` (none pushed):
 | `c17aeb95` | `MathEditorImage`, `PngTextChunk` (`saber-latex` iTXt), the `EditorImage.fromJson` dispatch |
 | `6301a3a6` | `SelectionRasterizer` and `HistoricReplace` (one undo step) |
 | `ebf03528` | Convert math button, editor dialog, error handling, image-dialog items, settings, strings, iOS key |
-| (next) | Export check and this guide |
+| `bf2cdedc` | Export check and this guide |
+| `3562cba9` | On-device recognizer: ONNX Runtime FFI binding, TexTeller preprocessing, tokenizer, generation, model download |
+| `a4e3d4f9` | *On this device* backend in settings, model download/delete, ONNX Runtime in the Android build |
+| `2a0fc090` | ONNX Runtime telemetry turned off (`DisableTelemetryEvents`) |
+| `a7e3cdce` | Uncertain symbols underlined in the equation dialog, with one-tap alternatives |
+| `682a00e1` | Automatic conversion after a pause in writing; on-device is the default on Android; the model downloads by itself |
 
 The saved format is exactly as described in "Saved format" above: `sbnVersion` stays 19; an equation is a normal PNG image entry plus `latex` and `latexColor`; the PNG carries a `saber-latex` iTXt chunk.
 
@@ -329,9 +339,72 @@ Verified on this PC (Windows, Flutter 3.50.2):
 
 PDF export: equations **do** appear in exported PDFs, but as part of the page's raster image at 2× resolution, not as vector graphics or selectable text. Strokes stay vector as before. PNG export is unaffected.
 
+### On-device backend
+
+TexTeller runs inside the app through ONNX Runtime. The handwriting never leaves the tablet.
+
+| File | What |
+|---|---|
+| `lib/data/math/onnx_runtime.dart` | The ~20 ONNX Runtime C API functions needed, called through `dart:ffi` |
+| `lib/data/math/texteller/texteller_image.dart` | TexTeller's preprocessing: blend onto white, grayscale, trim the border, resize to fit 448 × 448, normalize, pad |
+| `lib/data/math/texteller/texteller.dart` | Token decoding (byte-level BPE plus LaTeX tokens), greedy generation with the decoder cache, the ONNX Runtime backend |
+| `lib/data/math/texteller/texteller_model.dart` | The four model files, the pinned revision, download with size and SHA-256 checks, the settings status |
+| `lib/data/math/on_device_math_recognizer.dart` | `MathRecognizer` that loads the model in a background isolate, recognizes, and frees it again |
+
+Why FFI and not a plugin: `flutter_onnxruntime` needs iOS 16 and macOS 14 (Saber supports iOS 15 and macOS 12), runs inference on Android's main thread, and, like every platform-channel plugin, can't run in `flutter test`. `fonnx` keeps its general session API private. The FFI binding works in tests on Windows with the `onnxruntime.dll` from the Python package. On Android the library comes from Maven (`onnxruntime-android` 1.32.0); other platforms don't offer the backend.
+
+Preprocessing is pixel-exact against Pillow: it ports Pillow's integer alpha blend and its fixed-point bicubic resampling. Confidence is the geometric mean of the chosen tokens' probabilities.
+
+Measured on this PC (Windows, 4 threads):
+
+- All 20 samples (5 synthetic handwriting, 15 typeset) give exactly the LaTeX that TexTeller's own pipeline gives.
+- About 1.2 s per conversion, including loading the model each time.
+- About 0.6 GB more memory while the model is loaded (measured in Python with the same files).
+
+To run the real-model tests:
+
+```powershell
+$env:SABER_ONNXRUNTIME = "<path to onnxruntime.dll, e.g. from pip install onnxruntime>"
+$env:SABER_TEXTELLER_MODEL = "<folder with encoder.onnx, decoder.onnx, vocab.json, added_tokens.json>"
+flutter test test/math_on_device_test.dart
+```
+
+Without these variables those three tests are skipped; the rest (preprocessing against Pillow output, tokenizer, generation, download) always run.
+
+On Android (an x86_64 emulator, Android 16, on this PC): the model downloaded in the app and passed its checks, and Convert math on handwritten "1+2=3" gave `1+2=3`. The spinner was still showing at 2 s and the result was there at 6 s; the exact time wasn't measured, and the emulator is not representative of the tablet. With `682a00e1`, writing "1+2=3" with the pen and lifting it turned it into the equation by itself within about 6 s, with no lasso or dialog. One undo brought the ink back, and it was still ink 10 s later. Not yet run on the arm64 tablet.
+
+### Uncertain symbols
+
+Generation already scores every token at each step, so the runners-up cost nothing extra: no beam search, no extra model runs, no change to the model or its input.
+
+- `MathRecognition.tokens` gives each symbol's position in the LaTeX, its probability, and up to four alternatives above 2% (on-device only; the server reports none). Alternatives that would unbalance braces are dropped.
+- The equation dialog underlines symbols below 80% and lists their alternatives as chips (for example `x → \times`, `1 → l`). Tapping one swaps it in. Flags follow the text as you edit and disappear when you change their symbol.
+- An alternative is the model's next choice *at that position*, given what came before. Swapping it doesn't re-decode the rest, so a swap that changes the structure (say `(` for `\left(`) can leave the remainder wrong. Beam search would fix that, at about k times the compute and cache memory.
+
+On the 20 samples, 3 had a token below 95% and none below 80%, so clean input shows no flags.
+
+### Automatic conversion
+
+`lib/components/math/math_auto_converter.dart`, hooked into the editor in three places (stroke start, stroke added, dispose):
+
+1. Only strokes written since the note was opened are candidates, from the fountain pen, ballpoint pen or pencil. Highlighter strokes and shapes don't count. Existing notes are never converted when you open them.
+2. When the pen has rested for 2 s, candidates are grouped by distance. Strokes join a group within 0.6 line heights horizontally and 0.4 vertically, so symbols, superscripts and fractions stay together and separate lines don't.
+3. Each group that has new strokes is rasterized and recognized in the background isolate.
+4. A group is converted only if all of these hold:
+   - It looks like math: an operator or structure (`=`, `+`, `^`, `\frac`…) and at least three symbols.
+   - It isn't words: TexTeller writes a handwritten word as a run of letters (`hello`, `meetingnotes`), so four letters in a row mean text.
+   - Confidence is at least 90% and no symbol is flagged as uncertain.
+5. What happens otherwise:
+   - Text is never looked at again.
+   - Anything unsure stays a candidate, so writing more next to it (`3x`, then `+1=7`) gets the whole group checked again.
+   - Doubtful math is left as ink. Lasso it and use Convert math to see the dialog and its fixes.
+6. Each conversion is one `HistoricReplace`: one undo brings the ink back. Undone ink is not converted again.
+7. Starting a new stroke postpones the check. A result that arrives after you started writing again is thrown away and retried after the next pause.
+8. It follows *Replace handwriting*, and it never runs for the server backend.
+
 ### Build, install and test on the tablet
 
-**Prerequisites on the build machine** (none of the Android tools are on this PC):
+**Prerequisites on the build machine** (on this PC the Android SDK is in `D:\Android\Sdk`):
 
 - Android SDK with platform 37, build-tools, platform-tools (`adb`) and the NDK (Android Studio's SDK Manager installs them). Gradle asks for NDK 28.2.13676358, Flutter's default. Saber's CI also sets `ANDROID_NDK` to 29.0.14206865; if the native build complains, install that one too and set `ANDROID_NDK_HOME` to it.
 - JDK 25, which is what Saber's CI uses.
@@ -346,6 +419,9 @@ flutter doctor
 flutter build apk --release --split-per-abi
 ```
 
+If the repo and the pub cache are on different drives (here D: and C:), Kotlin's incremental compiler fails with "this and base files have different roots". Add `--android-project-arg=kotlin.incremental=false`; no file needs to change.
+
+The arm64 APK is about 91 MB, of which 36 MB is ONNX Runtime (`libonnxruntime.so`, stored uncompressed).
 The tablet's APK is `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk`. On macOS the same commands work with `export PATH="$PWD/submodules/flutter/bin:$PATH"`.
 
 **Signing — read before installing.** Without `android/key.properties`, the APK is signed with the repo's fallback key. If Saber from Google Play is installed on the tablet, `adb install` fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, because the app ID is the same and the signature is different. Uninstalling the Play version **deletes notes stored only on the tablet**. Sync them to Nextcloud or export them first.
@@ -361,7 +437,9 @@ adb devices
 adb install -r build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
 ```
 
-**Start the server** on the Mac, following `scripts/math_server/README.md`:
+**On-device (no server):** open Settings → Math recognition. *On this device* is selected. Tap *Download model*, or just write in a note and wait: it downloads by itself, 318 MB, so use Wi-Fi. When it says *Installed*, skip to "Test with the S Pen".
+
+**Start the server** (only for the server backend) on the Mac, following `scripts/math_server/README.md`:
 
 ```sh
 export SABER_MATH_TOKEN="$(openssl rand -hex 16)"
@@ -391,6 +469,13 @@ It prints its LAN URL.
    - Set Backend to Off: "isn't set up".
 9. Sync, then open the note in an older Saber or on another device: the equation shows as a plain image, and the note isn't read-only.
 10. Settings → *Replace handwriting* off: the equation goes below the ink and the ink stays.
+11. Automatic conversion (on-device):
+    - Write `x^2 = 4` and lift the pen. About 2 s later, plus recognition time, it becomes an equation. One undo brings the ink back, and it stays ink.
+    - Write a word ("hello"): nothing happens.
+    - Write `3x`, pause, then `+1=7` next to it: the whole line converts.
+    - Start writing again during the recognition: nothing converts until you pause.
+    - Settings → *Convert automatically* off: nothing converts by itself.
+12. Uncertain symbols: write something ambiguous (a sloppy `x`, `1` or `0`), lasso it, and tap Convert math. Underlined symbols appear with chips; tap one and check that the preview updates.
 
 **Sample equations.** For each one, record whether the LaTeX was right as recognized, needed a small fix, or was wrong. These results are the benchmark for comparing engines (`--engine texteller`, `pix2tex` or `ollama`).
 
@@ -420,12 +505,24 @@ It prints its LAN URL.
 4. **flutter_math_fork is unmaintained.** It works on Flutter 3.50.2, but a future Flutter (e.g. the removal of in-framework Material) could break it. `MathTypesetter` limits the damage to one file.
 5. **Upstream merges**: the edits to upstream files are small and additive (`editor_image.dart`, `editor_history.dart`, `editor.dart`, `toolbar.dart`, `selection_bar.dart`, `canvas_image.dart`, `canvas_image_dialog.dart`, `settings.dart`, `en.i18n.yaml`, `strings_en.g.dart`, `Info.plist`, `pubspec.yaml`/`.lock`). `strings_en.g.dart` conflicts whenever upstream changes English strings; fix it by regenerating with `dart run slang`. The infinite-canvas and handwriting-to-text branches also edit `editor.dart`, `canvas_image.dart` and `canvas_image_dialog.dart`.
 6. **Golden screenshots on Linux CI**: the settings page has a new section near the bottom. If the `4_settings` screenshot shows that area, its golden needs regenerating on Linux (`flutter test --update-goldens`), which can't be done from Windows.
+7. **APK size and memory**: ONNX Runtime adds 36 MB per ABI to the APK. Each recognition loads the model (about 0.6 GB) in a background isolate and frees it afterwards.
+8. **Automatic download**: with *Convert automatically* on, the first stroke in a note starts a 318 MB download from huggingface.co. It doesn't check whether the connection is metered, so it can use mobile data. No handwriting or other user data is sent, but huggingface.co sees the request (IP address, app user agent).
+9. **Automatic conversion can be wrong or early**:
+   - A 2 s pause in the middle of an equation can convert the first half. The second half then becomes its own group.
+   - Handwriting that only looks like math (a date such as `1/2`, a list numbered `1-3`) can convert. One undo fixes both cases.
+   - Every pause after new strokes costs one recognition (about 1–3 s of CPU on a phone-class chip), which uses battery.
+10. **F-Droid**: the build now pulls the prebuilt `onnxruntime-android` AAR from Maven Central. F-Droid may not accept prebuilt native libraries; its patch script doesn't remove this one. Unverified.
+11. **The model download comes from a third party**: the files are pinned to a revision and checked against SHA-256, so a changed file is rejected, not run. If Hugging Face removes them, new installs can't get the model.
 
 ### Not done
 
-- Nothing has been run on a device yet: no APK build here (no Android SDK on this PC), no S Pen test, no Android cleartext check.
-- No real recognition engine (TexTeller, pix2tex, Ollama) has been run, so there are no accuracy or latency numbers.
-- Mathpix and on-device backends are not implemented; Mathpix is deferred until you approve it.
+- Not run on the real tablet: the APK was built and run on an x86_64 emulator only. No arm64 timing, no S Pen test, no Android cleartext check for the server backend.
+- No accuracy numbers on real handwriting: the 20 samples are synthetic or typeset.
+- Mathpix is not implemented; it is deferred until you approve it.
+- Autocomplete of LaTeX while typing (the generic completions, "layer A") is not built. The spec for it isn't in this branch.
+- No beam search; alternatives are per position only (see "Uncertain symbols").
+- The automatic download doesn't wait for Wi-Fi.
+- Automatic conversion never merges new writing into an equation it already converted.
 - No backend uses `MathInput.strokes` yet.
 - Strings exist only in English; other languages fall back to English until translated.
 - Equations have no screen-reader label with their LaTeX.
