@@ -2,7 +2,9 @@
 
 Status: **approved 2026-12-12** with every recommendation below (self-hosted
 server with TexTeller, `sbnVersion` stays 19, `HistoricReplace`, replace
-handwriting by default, Mathpix later). Implementation in progress.
+handwriting by default, Mathpix later). **Implemented** on branch
+`feature/math-to-latex`; see [Implementation status](#implementation-status)
+and [Build, install and test on the tablet](#build-install-and-test-on-the-tablet).
 Fork state investigated: upstream Saber v1.38.0 + translation commits (`4f965d62`).
 
 ---
@@ -133,6 +135,8 @@ sealed class MathRecognitionException implements Exception {}
 // MathServerError(status, message), MathBadResponse, MathEmptyResult
 ```
 
+As implemented, `MathInput.strokes` holds the selected `Stroke` objects rather than raw points, because `Stroke.points` is protected upstream and no backend reads ink yet. Validation is `MathTypesetter.validate()`, so `flutter_math_fork` is imported in one file only.
+
 - `ServerMathRecognizer` uses `package:http` (already a dependency): `POST {url}/v1/recognize` with `Content-Type: image/png` and an optional `Authorization: Bearer`, plus a configurable timeout (default 30 s). It's tested with `http/testing.dart`'s `MockClient`.
 - `MockMathRecognizer` lives in `test/utils/` for widget tests (scripted results, errors and delays).
 - `normalizeLatex()` strips `$…$`, `\[…\]`, `\(…\)`, code fences and `equation` wrappers. `validateLatex()` parses with flutter_math's `TexParser` and returns `null` or the parse error.
@@ -147,7 +151,7 @@ It is **not** well maintained:
 - Issue #119 (`RenderConstrainedLayoutBuilder ... can't be mixed in`, July 2025) is an open compile error on newer Flutter, and PR #127 ("Support Flutter 3.38") is unmerged.
 - It imports the in-framework `package:flutter/material.dart`, which Flutter plans to deprecate (Saber has already moved to `material_ui`).
 
-**It probably doesn't compile on Saber's Flutter 3.50 as published. I couldn't check: there's no Flutter SDK on this machine.**
+**Verified during implementation:** 0.7.4 as published compiles and renders on Saber's Flutter 3.50.2, so no fork or vendored copy is needed. `test/math_latex_test.dart` typesets 26 common expressions, including `\operatorname`, which the issue tracker reported as broken.
 
 Plan:
 
@@ -295,31 +299,138 @@ Edited upstream files (small, additive):
 8. Settings, prefs and the iOS plist key.
 9. PDF export check, build/install/test-on-tablet instructions and the sample equation set.
 
+### Implementation status
+
+Commits on `feature/math-to-latex` (none pushed):
+
+| Commit | What |
+|---|---|
+| `8774cd65` | This document and `scripts/math_server/` |
+| `a5462a58` | `MathTypesetter` (flutter_math_fork) and `normalizeLatex` |
+| `b896824c` | `MathRecognizer`, `ServerMathRecognizer`, `MockMathRecognizer` |
+| `c17aeb95` | `MathEditorImage`, `PngTextChunk` (`saber-latex` iTXt), the `EditorImage.fromJson` dispatch |
+| `6301a3a6` | `SelectionRasterizer` and `HistoricReplace` (one undo step) |
+| `ebf03528` | Convert math button, editor dialog, error handling, image-dialog items, settings, strings, iOS key |
+| (next) | Export check and this guide |
+
+The saved format is exactly as described in "Saved format" above: `sbnVersion` stays 19; an equation is a normal PNG image entry plus `latex` and `latexColor`; the PNG carries a `saber-latex` iTXt chunk.
+
+Verified on this PC (Windows, Flutter 3.50.2):
+
+- `flutter analyze lib test`: no issues.
+- New tests, all passing:
+  - `math_latex_test`: normalization, validation, and typesetting of 26 expressions.
+  - `math_recognizer_test`: request, response, every error, health check, and URL parsing, using `MockClient`.
+  - `math_editor_image_test`: PNG chunk validity and CRCs; saving and loading a note; an old Saber version re-saving the note, with the LaTeX recovered from the PNG.
+  - `math_conversion_core_test`: rasterizer scaling and output; `HistoricReplace` undo and redo in the editor.
+  - `math_conversion_test`: placement; PNG rendering; the editor dialog; the whole Convert flow with the mock recognizer (insert, one undo step, redo, server unreachable leading to typing the LaTeX, cancel); editing, including an equation recovered from a plain image.
+  - `math_export_test`: equations appear, in their ink colour, when a page is rasterized for export, and the PDF contains the page image.
+- The whole suite has the same 53 failures on clean `main` and on this branch: golden screenshots that differ on Windows, and one file-locking error. No new failures.
+
+PDF export: equations **do** appear in exported PDFs, but as part of the page's raster image at 2× resolution, not as vector graphics or selectable text. Strokes stay vector as before. PNG export is unaffected.
+
+### Build, install and test on the tablet
+
+**Prerequisites on the build machine** (none of the Android tools are on this PC):
+
+- Android SDK with platform 37, build-tools, platform-tools (`adb`) and the NDK (Android Studio's SDK Manager installs them). Gradle asks for NDK 28.2.13676358, Flutter's default. Saber's CI also sets `ANDROID_NDK` to 29.0.14206865; if the native build complains, install that one too and set `ANDROID_NDK_HOME` to it.
+- JDK 25, which is what Saber's CI uses.
+- Rust via [rustup](https://rustup.rs): `super_native_extensions` builds native code through `native_toolchain_rust`.
+- The pinned Flutter in `submodules/flutter` (3.50.2).
+
+**Build** (PowerShell, from the repo root):
+
+```powershell
+$env:PATH = "$PWD\submodules\flutter\bin;$env:PATH"
+flutter doctor
+flutter build apk --release --split-per-abi
+```
+
+The tablet's APK is `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk`. On macOS the same commands work with `export PATH="$PWD/submodules/flutter/bin:$PATH"`.
+
+**Signing — read before installing.** Without `android/key.properties`, the APK is signed with the repo's fallback key. If Saber from Google Play is installed on the tablet, `adb install` fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, because the app ID is the same and the signature is different. Uninstalling the Play version **deletes notes stored only on the tablet**. Sync them to Nextcloud or export them first.
+
+**Install:**
+
+1. On the tablet, enable Developer options (Settings → About tablet → Software information → tap *Build number* seven times).
+2. Turn on *USB debugging*, connect the tablet, and accept the prompt.
+3. Run:
+
+```powershell
+adb devices
+adb install -r build\app\outputs\flutter-apk\app-arm64-v8a-release.apk
+```
+
+**Start the server** on the Mac, following `scripts/math_server/README.md`:
+
+```sh
+export SABER_MATH_TOKEN="$(openssl rand -hex 16)"
+python server.py --engine texteller
+```
+
+It prints its LAN URL.
+
+**Configure Saber** under Settings → Math recognition:
+
+1. Set Backend to *Self-hosted server*.
+2. Enter the URL, e.g. `http://192.168.1.20:8765`, and the token.
+3. Tap *Test connection*. **Do this first.** It's also the check that Android 16 allows plain HTTP from the app. If it reports "Couldn't reach", but `curl` from another machine works, the most likely cause is cleartext blocking. The workaround is Tailscale HTTPS (`tailscale serve 8765`) with the `https://….ts.net` URL.
+
+**Test with the S Pen:**
+
+1. In a new note, write an equation from the list below.
+2. Lasso it with the Select tool and tap **Convert math** (the Σ icon in the selection bar).
+3. Compare the preview with your handwriting, fix the LaTeX if needed, and tap Insert. The equation replaces the ink in the same colour and at about the same height.
+4. Undo once: the handwriting comes back and the equation goes. Redo brings the equation back.
+5. Long-press the equation. Check *Edit equation* (change something and save, then undo) and *Copy LaTeX*.
+6. Try dark mode: the equation inverts like ink.
+7. Export as PDF and check that the equation is there.
+8. Error cases:
+   - Stop the server, then convert: you see "Couldn't reach…"; tap *Type LaTeX instead*.
+   - Use a wrong token: "rejected the access token".
+   - Set Backend to Off: "isn't set up".
+9. Sync, then open the note in an older Saber or on another device: the equation shows as a plain image, and the note isn't read-only.
+10. Settings → *Replace handwriting* off: the equation goes below the ink and the ink stays.
+
+**Sample equations.** For each one, record whether the LaTeX was right as recognized, needed a small fix, or was wrong. These results are the benchmark for comparing engines (`--engine texteller`, `pix2tex` or `ollama`).
+
+| # | Write | Expected LaTeX |
+|---|---|---|
+| 1 | 2x + 3 = 7 | `2x+3=7` |
+| 2 | x² + y² = r² | `x^{2}+y^{2}=r^{2}` |
+| 3 | (a+b)/c as a stacked fraction | `\frac{a+b}{c}` |
+| 4 | √(x²+1) | `\sqrt{x^{2}+1}` |
+| 5 | Quadratic formula | `x=\frac{-b\pm\sqrt{b^{2}-4ac}}{2a}` |
+| 6 | ∫₀¹ x² dx = 1/3 | `\int_{0}^{1}x^{2}\,dx=\frac{1}{3}` |
+| 7 | Σ 1/n² from n=1 to ∞ = π²/6 | `\sum_{n=1}^{\infty}\frac{1}{n^{2}}=\frac{\pi^{2}}{6}` |
+| 8 | lim x→0 of sin x / x = 1 | `\lim_{x\to 0}\frac{\sin x}{x}=1` |
+| 9 | e^(iπ) + 1 = 0 | `e^{i\pi}+1=0` |
+| 10 | d/dx (x³) = 3x² | `\frac{d}{dx}\left(x^{3}\right)=3x^{2}` |
+| 11 | α + β = γ | `\alpha+\beta=\gamma` |
+| 12 | F = m a with vector arrows | `\vec{F}=m\vec{a}` |
+| 13 | 2×2 matrix in parentheses | `\begin{pmatrix}a&b\\c&d\end{pmatrix}` |
+| 14 | Piecewise \|x\| | `\begin{cases}x&x\geq 0\\-x&x<0\end{cases}` |
+| 15 | ∇·E = ρ/ε₀ | `\nabla\cdot\vec{E}=\frac{\rho}{\varepsilon_{0}}` |
+
 ### Risks
 
-1. **flutter_math_fork on Flutter 3.50**: unverified and likely broken as published; fallback is a fork or vendored copy (see above). The planned deprecation of in-framework Material could break it again later; `MathTypesetter` limits the damage to one file.
-2. **Older clients strip the LaTeX on save**: the equation degrades to an image and is recoverable from the PNG chunk.
-3. **Accuracy is unknown** until the bake-off. VLMs may "fix" maths instead of transcribing it. The editor preview and manual entry are the safety net.
-4. **Plain HTTP on Android 16** is unverified (see network notes). iOS needs the local-network permission key.
-5. **The Mac must be awake and reachable.** Errors say so clearly, and typing LaTeX by hand always works.
-6. **Upstream merges**: about 10 small additive edits. The generated `strings*.g.dart` files will conflict whenever upstream updates translations; fix by regenerating with `dart run slang`.
+1. **Plain HTTP on Android 16** is still unverified (see "Configure Saber" above).
+2. **Older clients strip the LaTeX on save**: the equation degrades to an image. *Edit equation* restores it from the PNG chunk.
+3. **Accuracy is unknown** until the sample set has been run through the real engines. The editor preview and typing the LaTeX by hand are the safety net.
+4. **flutter_math_fork is unmaintained.** It works on Flutter 3.50.2, but a future Flutter (e.g. the removal of in-framework Material) could break it. `MathTypesetter` limits the damage to one file.
+5. **Upstream merges**: the edits to upstream files are small and additive (`editor_image.dart`, `editor_history.dart`, `editor.dart`, `toolbar.dart`, `selection_bar.dart`, `canvas_image.dart`, `canvas_image_dialog.dart`, `settings.dart`, `en.i18n.yaml`, `strings_en.g.dart`, `Info.plist`, `pubspec.yaml`/`.lock`). `strings_en.g.dart` conflicts whenever upstream changes English strings; fix it by regenerating with `dart run slang`. The infinite-canvas and handwriting-to-text branches also edit `editor.dart`, `canvas_image.dart` and `canvas_image_dialog.dart`.
+6. **Golden screenshots on Linux CI**: the settings page has a new section near the bottom. If the `4_settings` screenshot shows that area, its golden needs regenerating on Linux (`flutter test --update-goldens`), which can't be done from Windows.
 
-### Not done yet
+### Not done
 
-- No app code.
-- No Flutter build or tests: there's no Flutter SDK or `adb` on this PC, and the pinned `submodules/flutter` isn't checked out.
-- No recognition accuracy or latency measurements.
-- No check of flutter_math_fork compiling, Android cleartext behaviour, or the Qwen licence for a specific model tag.
+- Nothing has been run on a device yet: no APK build here (no Android SDK on this PC), no S Pen test, no Android cleartext check.
+- No real recognition engine (TexTeller, pix2tex, Ollama) has been run, so there are no accuracy or latency numbers.
+- Mathpix and on-device backends are not implemented; Mathpix is deferred until you approve it.
+- No backend uses `MathInput.strokes` yet.
+- Strings exist only in English; other languages fall back to English until translated.
+- Equations have no screen-reader label with their LaTeX.
+- On iOS, the image-options grid has a fixed height for two rows, so with an equation's two extra items it scrolls. Not built or run on iOS or macOS.
 - Mathpix prices come from their blog, not their pricing page.
-
-### Decisions needed
-
-1. Approve option 1 (server, TexTeller default) and the typesetting plan?
-2. Keep `sbnVersion` 19 (old versions show an image; recommended) or bump to 20 (old versions open read-only)?
-3. Add `HistoricReplace` (one undo step) or accept two undo steps with no history change?
-4. Default after converting: replace handwriting (proposed) or keep it?
-5. Mathpix: add as an opt-in backend now, or later?
-6. Toolchain: may I check out the pinned Flutter (`git submodule update --init submodules/flutter`, Flutter 3.50.2, a large download) and install Android platform-tools here to build and test? Or will you build on the Mac?
 
 ### Sources
 
