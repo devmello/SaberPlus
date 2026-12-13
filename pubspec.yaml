@@ -172,6 +172,10 @@ dependencies:
   # recognition. Only imported by lib/data/math/onnx_runtime.dart.
   ffi: ^2.2.0
 
+  # AI writing tools (fork feature): translates on the device when no AI
+  # assistant is chosen. Only imported by lib/data/ai/mlkit_translator.dart.
+  google_mlkit_translation: ^1.0.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
