@@ -322,6 +322,7 @@ Commits on `feature/math-to-latex` (none pushed):
 | `2a0fc090` | ONNX Runtime telemetry turned off (`DisableTelemetryEvents`) |
 | `a7e3cdce` | Uncertain symbols underlined in the equation dialog, with one-tap alternatives |
 | `682a00e1` | Automatic conversion after a pause in writing; on-device is the default on Android; the model downloads by itself |
+| `9f560f06` | LaTeX command suggestions while typing in the equation dialog |
 
 The saved format is exactly as described in "Saved format" above: `sbnVersion` stays 19; an equation is a normal PNG image entry plus `latex` and `latexColor`; the PNG carries a `saber-latex` iTXt chunk.
 
@@ -382,6 +383,16 @@ Generation already scores every token at each step, so the runners-up cost nothi
 - An alternative is the model's next choice *at that position*, given what came before. Swapping it doesn't re-decode the rest, so a swap that changes the structure (say `(` for `\left(`) can leave the remainder wrong. Beam search would fix that, at about k times the compute and cache memory.
 
 On the 20 samples, 3 had a token below 95% and none below 80%, so clean input shows no flags.
+
+### LaTeX command suggestions
+
+`lib/data/math/latex_completions.dart`: typing a command in the equation dialog's LaTeX field shows chips for the matching ones. For example, `\fr` offers `\frac{}{}` and `\sq` offers `\sqrt{}` and `\sqrt[]{}`.
+
+- Tapping a chip replaces what you typed and puts the cursor in the first blank. Commands without arguments, like `\alpha`, get a space after them so the next letter can't run into them.
+- The list has 172 commands, most used first: structures, Greek letters, operators, relations, arrows, symbols, functions. Matching capitals come first (`\D` offers `\Delta` first). Every entry is checked to parse with flutter_math.
+- Suggestions appear only when the cursor is at the end of a command name, never after `\\` (a line break).
+- Matching is a prefix search over that list on each keystroke, on the UI isolate, which is cheap enough not to need its own isolate. It never calls the recognition model.
+- The chips count as part of the text field, so the field keeps focus and the keyboard stays up. When the keyboard makes the dialog short, they scroll into view.
 
 ### Automatic conversion
 
@@ -475,7 +486,8 @@ It prints its LAN URL.
     - Write `3x`, pause, then `+1=7` next to it: the whole line converts.
     - Start writing again during the recognition: nothing converts until you pause.
     - Settings → *Convert automatically* off: nothing converts by itself.
-12. Uncertain symbols: write something ambiguous (a sloppy `x`, `1` or `0`), lasso it, and tap Convert math. Underlined symbols appear with chips; tap one and check that the preview updates.
+12. Suggestions: in the equation dialog, type `\fr` at the end of the LaTeX. A `\frac{}{}` chip appears below the field with the keyboard still up. Tap it, type `1`, and check you get `\frac{1}{}` and the preview updates.
+13. Uncertain symbols: write something ambiguous (a sloppy `x`, `1` or `0`), lasso it, and tap Convert math. Underlined symbols appear with chips; tap one and check that the preview updates.
 
 **Sample equations.** For each one, record whether the LaTeX was right as recognized, needed a small fix, or was wrong. These results are the benchmark for comparing engines (`--engine texteller`, `pix2tex` or `ollama`).
 
@@ -519,7 +531,7 @@ It prints its LAN URL.
 - Not run on the real tablet: the APK was built and run on an x86_64 emulator only. No arm64 timing, no S Pen test, no Android cleartext check for the server backend.
 - No accuracy numbers on real handwriting: the 20 samples are synthetic or typeset.
 - Mathpix is not implemented; it is deferred until you approve it.
-- Autocomplete of LaTeX while typing (the generic completions, "layer A") is not built. The spec for it isn't in this branch.
+- LaTeX suggestions complete command names only: no snippets for whole expressions, no learning from what you type, and no keyboard shortcut to accept one (tap only).
 - No beam search; alternatives are per position only (see "Uncertain symbols").
 - The automatic download doesn't wait for Wi-Fi.
 - Automatic conversion never merges new writing into an equation it already converted.
