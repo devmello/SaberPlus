@@ -1492,8 +1492,8 @@ class Translations$math$errors$en {
 	/// en: 'Couldn't convert math'
 	String get title => 'Couldn\'t convert math';
 
-	/// en: 'Math recognition isn't set up. Choose a backend in Settings, or type the LaTeX yourself.'
-	String get notSetUp => 'Math recognition isn\'t set up. Choose a backend in Settings, or type the LaTeX yourself.';
+	/// en: 'Math recognition isn't set up. In Settings, choose a backend or download the on-device model. Or type the LaTeX yourself.'
+	String get notSetUp => 'Math recognition isn\'t set up. In Settings, choose a backend or download the on-device model. Or type the LaTeX yourself.';
 
 	/// en: 'Select some handwriting to convert.'
 	String get noStrokes => 'Select some handwriting to convert.';
@@ -1553,6 +1553,7 @@ class Translations$math$settings$en {
 	String get backendDescription => 'Where handwritten math is sent to be converted to LaTeX. Nothing is sent while this is off.';
 
 	late final Translations$math$settings$backends$en backends = Translations$math$settings$backends$en.internal(_root);
+	late final Translations$math$settings$model$en model = Translations$math$settings$model$en.internal(_root);
 
 	/// en: 'Server URL'
 	String get serverUrl => 'Server URL';
@@ -1797,4 +1798,37 @@ class Translations$math$settings$backends$en {
 
 	/// en: 'Self-hosted server'
 	String get server => 'Self-hosted server';
+
+	/// en: 'On this device'
+	String get onDevice => 'On this device';
+}
+
+// Path: math.settings.model
+class Translations$math$settings$model$en {
+	Translations$math$settings$model$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'On-device model'
+	String get title => 'On-device model';
+
+	/// en: 'Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device.'
+	String notInstalled({required Object size}) => 'Download it once (${size}, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device.';
+
+	/// en: 'Installed ($size). Your handwriting never leaves this device.'
+	String installed({required Object size}) => 'Installed (${size}). Your handwriting never leaves this device.';
+
+	/// en: 'Downloading… $percent%'
+	String downloading({required Object percent}) => 'Downloading… ${percent}%';
+
+	/// en: 'Download failed: $message'
+	String failed({required Object message}) => 'Download failed: ${message}';
+
+	/// en: 'Download model'
+	String get download => 'Download model';
+
+	/// en: 'Delete model'
+	String get delete => 'Delete model';
 }

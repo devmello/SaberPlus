@@ -30,8 +30,10 @@ class OnDeviceMathRecognizer implements MathRecognizer {
 
   static int get defaultThreads => min(4, Platform.numberOfProcessors);
 
-  /// Whether ONNX Runtime can be loaded here (only Android ships it).
-  static final bool isSupported = OnnxRuntime.isAvailable();
+  /// Whether this device can run the model. Only the Android app
+  /// ships ONNX Runtime.
+  static final bool isSupported =
+      Platform.isAndroid && OnnxRuntime.isAvailable();
 
   @override
   String get id => 'on-device';

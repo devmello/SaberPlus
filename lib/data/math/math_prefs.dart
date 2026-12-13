@@ -1,5 +1,7 @@
 import 'package:saber/data/math/math_recognizer.dart';
+import 'package:saber/data/math/on_device_math_recognizer.dart';
 import 'package:saber/data/math/server_math_recognizer.dart';
+import 'package:saber/data/math/texteller/texteller_model.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:stow_codecs/stow_codecs.dart';
 import 'package:stow_plain/stow_plain.dart';
@@ -12,6 +14,9 @@ enum MathBackend {
 
   /// A self-hosted server (see scripts/math_server).
   server,
+
+  /// TexTeller on this device (Android only). Nothing is sent anywhere.
+  onDevice,
 }
 
 final mathStows = MathStows();
@@ -44,7 +49,7 @@ class MathStows {
   );
 
   /// The recognizer for the chosen backend, or null if it's off
-  /// or not configured.
+  /// or not set up (no server URL, or no on-device model).
   Future<MathRecognizer?> createRecognizer() async {
     await Future.wait([
       if (!backend.loaded) backend.waitUntilRead(),
@@ -62,6 +67,11 @@ class MathStows {
           baseUrl: serverUrl.value.trim(),
           token: serverToken.value.trim(),
         );
+      case .onDevice:
+        if (!OnDeviceMathRecognizer.isSupported) return null;
+        final directory = await TexTellerModel.defaultDirectory();
+        if (!await TexTellerModel.isInstalled(directory)) return null;
+        return OnDeviceMathRecognizer(modelDirectory: directory.path);
     }
   }
 }

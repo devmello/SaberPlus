@@ -6,7 +6,9 @@ import 'package:saber/components/settings/settings_switch.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
 import 'package:saber/data/math/math_prefs.dart';
 import 'package:saber/data/math/math_recognizer.dart';
+import 'package:saber/data/math/on_device_math_recognizer.dart';
 import 'package:saber/data/math/server_math_recognizer.dart';
+import 'package:saber/data/math/texteller/texteller_model.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:stow/stow.dart';
@@ -102,8 +104,16 @@ class _MathSettingsState extends State<MathSettings> {
               MathBackend.server.index,
               Text(t.math.settings.backends.server),
             ),
+            if (OnDeviceMathRecognizer.isSupported)
+              ToggleButtonsOption(
+                MathBackend.onDevice.index,
+                Text(t.math.settings.backends.onDevice),
+              ),
           ],
         ),
+        if (mathStows.backend.value == .onDevice &&
+            OnDeviceMathRecognizer.isSupported)
+          const _OnDeviceModel(),
         if (isServer) ...[
           _SettingsTextField(
             title: t.math.settings.serverUrl,
@@ -131,6 +141,65 @@ class _MathSettingsState extends State<MathSettings> {
           icon: Icons.find_replace,
           pref: mathStows.replaceStrokes,
         ),
+      ],
+    );
+  }
+}
+
+/// Downloads or deletes the on-device model.
+class _OnDeviceModel extends StatefulWidget {
+  const new();
+
+  @override
+  State<_OnDeviceModel> createState() => _OnDeviceModelState();
+}
+
+class _OnDeviceModelState extends State<_OnDeviceModel> {
+  final status = TexTellerModelStatus.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    status.addListener(_onChanged);
+    if (status.installed == null) status.refresh();
+  }
+
+  void _onChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    status.removeListener(_onChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = t.math.settings.model;
+    final size = '${(TexTellerModel.totalBytes / 1e6).round()} MB';
+    final progress = status.progress;
+    final error = status.error;
+    final installed = status.installed ?? false;
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        SettingsButton(
+          title: installed ? strings.title : strings.download,
+          subtitle: progress != null
+              ? strings.downloading(percent: (progress * 100).floor())
+              : installed
+              ? strings.installed(size: size)
+              : error != null
+              ? strings.failed(message: error)
+              : strings.notInstalled(size: size),
+          icon: installed ? Icons.download_done : Icons.download,
+          onPressed: installed || progress != null ? null : status.download,
+        ),
+        if (installed)
+          SettingsButton(
+            title: strings.delete,
+            icon: Icons.delete,
+            onPressed: status.delete,
+          ),
       ],
     );
   }

@@ -213,8 +213,8 @@ class TexTellerModelStatus extends ChangeNotifier {
       );
     } on TexTellerDownloadException catch (e) {
       error = e.message;
-    } on FileSystemException catch (e) {
-      error = e.message;
+    } on Exception catch (e) {
+      error = '$e';
     } finally {
       progress = null;
       await refresh();
