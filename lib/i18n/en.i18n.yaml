@@ -652,3 +652,22 @@ quickNote:
     tileDescription: Add a tile to Quick Settings that starts a new note, even on the lock screen
     tileManually: To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile
     tileAdded: The Quick note tile is in Quick Settings
+search:
+  tooltip: Search notes
+  hint: Search notes
+  prompt: Find notes by their title, typed text, equations, graphs and handwriting.
+  promptWithoutHandwriting: Find notes by their title, typed text, equations and graphs. Handwriting can't be searched on this device.
+  noResults: No notes found
+  indexing: Indexing notes… $n left
+  handwritingModelMissing: Handwriting isn't searchable yet. Download the handwriting recognition model in Settings.
+  openSettings: Open settings
+  page: Page $n
+  matched:
+    title: Title
+    tag: Tag
+    text: Text
+    handwriting: Handwriting
+    math: Equation
+    graph: Graph
+    photoText: Photo text
+    recording: Recording

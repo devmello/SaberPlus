@@ -23,6 +23,7 @@ import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/quick_note/quick_note.dart';
 import 'package:saber/data/routes.dart';
+import 'package:saber/data/search/search_indexer.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
 import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -136,6 +137,7 @@ Future<void> appRunner(List<String> args) async {
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
   startSyncAfterLoaded();
   setupBackgroundSync();
+  SearchIndexer.instance.startAfterLaunch();
 }
 
 void startSyncAfterLoaded() async {

@@ -54,6 +54,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$noteLinks$en noteLinks = Translations$noteLinks$en.internal(_root);
 	late final Translations$scan$en scan = Translations$scan$en.internal(_root);
 	late final Translations$quickNote$en quickNote = Translations$quickNote$en.internal(_root);
+	late final Translations$search$en search = Translations$search$en.internal(_root);
 }
 
 // Path: common
@@ -577,6 +578,44 @@ class Translations$quickNote$en {
 
 	// Translations
 	late final Translations$quickNote$settings$en settings = Translations$quickNote$settings$en.internal(_root);
+}
+
+// Path: search
+class Translations$search$en {
+	Translations$search$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Search notes'
+	String get tooltip => 'Search notes';
+
+	/// en: 'Search notes'
+	String get hint => 'Search notes';
+
+	/// en: 'Find notes by their title, typed text, equations, graphs and handwriting.'
+	String get prompt => 'Find notes by their title, typed text, equations, graphs and handwriting.';
+
+	/// en: 'Find notes by their title, typed text, equations and graphs. Handwriting can't be searched on this device.'
+	String get promptWithoutHandwriting => 'Find notes by their title, typed text, equations and graphs. Handwriting can\'t be searched on this device.';
+
+	/// en: 'No notes found'
+	String get noResults => 'No notes found';
+
+	/// en: 'Indexing notes… $n left'
+	String indexing({required Object n}) => 'Indexing notes… ${n} left';
+
+	/// en: 'Handwriting isn't searchable yet. Download the handwriting recognition model in Settings.'
+	String get handwritingModelMissing => 'Handwriting isn\'t searchable yet. Download the handwriting recognition model in Settings.';
+
+	/// en: 'Open settings'
+	String get openSettings => 'Open settings';
+
+	/// en: 'Page $n'
+	String page({required Object n}) => 'Page ${n}';
+
+	late final Translations$search$matched$en matched = Translations$search$matched$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -2361,6 +2400,39 @@ class Translations$quickNote$settings$en {
 
 	/// en: 'The Quick note tile is in Quick Settings'
 	String get tileAdded => 'The Quick note tile is in Quick Settings';
+}
+
+// Path: search.matched
+class Translations$search$matched$en {
+	Translations$search$matched$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Title'
+	String get title => 'Title';
+
+	/// en: 'Tag'
+	String get tag => 'Tag';
+
+	/// en: 'Text'
+	String get text => 'Text';
+
+	/// en: 'Handwriting'
+	String get handwriting => 'Handwriting';
+
+	/// en: 'Equation'
+	String get math => 'Equation';
+
+	/// en: 'Graph'
+	String get graph => 'Graph';
+
+	/// en: 'Photo text'
+	String get photoText => 'Photo text';
+
+	/// en: 'Recording'
+	String get recording => 'Recording';
 }
 
 // Path: sentry.consent.description
