@@ -23,6 +23,7 @@ import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/editor/read_only_banner.dart';
+import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
@@ -121,6 +122,8 @@ class EditorState extends State<Editor> {
   }
 
   var history = EditorHistory();
+
+  late final mathAutoConverter = MathAutoConverter(this);
 
   late bool needsNaming = widget.needsNaming && stows.editorPromptRename.value;
 
@@ -583,6 +586,7 @@ class EditorState extends State<Editor> {
     final page = coreInfo.pages[dragPageIndex!];
     final position = page.renderBox!.globalToLocal(details.focalPoint);
     history.canRedo = false;
+    mathAutoConverter.onDrawStart();
 
     if (currentTool is Pen) {
       (currentTool as Pen).onDragStart(
@@ -797,6 +801,7 @@ class EditorState extends State<Editor> {
         createPage(newStroke.pageIndex);
         page.insertStroke(newStroke);
         history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
+        mathAutoConverter.onStrokeAdded(newStroke);
       } else if (currentTool is Eraser) {
         final erased = (currentTool as Eraser).onDragEnd();
         if (stylusButtonWasPressed || stows.disableEraserAfterUse.value) {
@@ -2168,6 +2173,7 @@ class EditorState extends State<Editor> {
     _delayedSaveTimer?.cancel();
     _watchServerTimer?.cancel();
     _lastSeenPointerCountTimer?.cancel();
+    mathAutoConverter.dispose();
 
     _removeKeybindings();
 

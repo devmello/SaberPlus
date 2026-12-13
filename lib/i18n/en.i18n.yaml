@@ -421,7 +421,7 @@ math:
       onDevice: On this device
     model:
       title: On-device model
-      notInstalled: Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device.
+      notInstalled: Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.
       installed: Installed ($size). Your handwriting never leaves this device.
       downloading: Downloading… $percent%
       failed: 'Download failed: $message'
@@ -436,3 +436,5 @@ math:
     invalidUrl: Enter a URL starting with http:// or https://
     replaceStrokes: Replace handwriting
     replaceStrokesDescription: Remove the handwriting after converting it. If off, the equation is placed below it.
+    autoConvert: Convert automatically
+    autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.

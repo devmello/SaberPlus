@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
@@ -112,27 +113,53 @@ abstract final class MathConversion {
     );
     if (edited == null || !context.mounted) return;
 
+    final inserted = await insertEquation(
+      editor,
+      latex: edited,
+      color: color,
+      strokes: strokes,
+      pageIndex: pageIndex,
+      inkBounds: raster.bounds,
+    );
+    if (!inserted && context.mounted) {
+      _showSnackBar(context, t.math.errors.render);
+    }
+  }
+
+  /// Typesets [latex] and puts it in place of the handwriting [strokes]
+  /// (or below it, see [MathStows.replaceStrokes]), as one undo step.
+  ///
+  /// [shouldApply] is checked just before the note changes.
+  /// Returns false if the equation couldn't be rendered or wasn't applied.
+  static Future<bool> insertEquation(
+    EditorState editor, {
+    required String latex,
+    required Color color,
+    required List<Stroke> strokes,
+    required int pageIndex,
+    required Rect inkBounds,
+    bool Function()? shouldApply,
+  }) async {
     final RenderedEquation rendered;
     try {
-      rendered = await renderEquation(edited, color);
+      rendered = await renderEquation(latex, color);
     } catch (e, st) {
       log.severe('Failed to render equation', e, st);
-      if (context.mounted) _showSnackBar(context, t.math.errors.render);
-      return;
+      return false;
     }
-    if (!context.mounted) return;
-
     final replaceStrokes = await _read(mathStows.replaceStrokes);
+    if (!editor.mounted || !(shouldApply?.call() ?? true)) return false;
+
     final page = editor.coreInfo.pages[pageIndex];
     final equation = _newEquation(
       editor,
-      latex: edited,
+      latex: latex,
       color: color,
       rendered: rendered,
       pageIndex: pageIndex,
       pageSize: page.size,
       dstRect: placeEquation(
-        inkBounds: raster.bounds,
+        inkBounds: inkBounds,
         equationSize: rendered.size,
         pageSize: page.size,
         below: !replaceStrokes,
@@ -147,6 +174,7 @@ abstract final class MathConversion {
         addedImages: [equation],
       ),
     );
+    return true;
   }
 
   /// Edits [image]: an equation, or a plain image whose PNG still holds

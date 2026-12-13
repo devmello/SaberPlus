@@ -1584,6 +1584,12 @@ class Translations$math$settings$en {
 
 	/// en: 'Remove the handwriting after converting it. If off, the equation is placed below it.'
 	String get replaceStrokesDescription => 'Remove the handwriting after converting it. If off, the equation is placed below it.';
+
+	/// en: 'Convert automatically'
+	String get autoConvert => 'Convert automatically';
+
+	/// en: 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.'
+	String get autoConvertDescription => 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.';
 }
 
 // Path: sentry.consent.description
@@ -1817,8 +1823,8 @@ class Translations$math$settings$model$en {
 	/// en: 'On-device model'
 	String get title => 'On-device model';
 
-	/// en: 'Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device.'
-	String notInstalled({required Object size}) => 'Download it once (${size}, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device.';
+	/// en: 'Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.'
+	String notInstalled({required Object size}) => 'Download it once (${size}, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.';
 
 	/// en: 'Installed ($size). Your handwriting never leaves this device.'
 	String installed({required Object size}) => 'Installed (${size}). Your handwriting never leaves this device.';

@@ -8,6 +8,7 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_edit_dialog.dart';
 import 'package:saber/components/math/math_typesetter.dart';
@@ -20,18 +21,23 @@ import 'package:saber/data/tools/select.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:sbn/has_size.dart';
+import 'package:sbn/tool_id.dart';
 
 import 'utils/mock_math_recognizer.dart';
 import 'utils/test_mock_channel_handlers.dart';
 
-Stroke _stroke(List<Offset> points) {
+Stroke _stroke(
+  List<Offset> points, {
+  Color color = Colors.blue,
+  ToolId toolId = .fountainPen,
+}) {
   final stroke = Stroke(
-    color: Colors.blue,
+    color: color,
     pressureEnabled: false,
     options: StrokeOptions(size: 4),
     pageIndex: 0,
     page: const HasSize(EditorPage.defaultSize),
-    toolId: .fountainPen,
+    toolId: toolId,
   );
   for (final point in points) {
     stroke.addPoint(point);
@@ -302,6 +308,170 @@ void main() {
         fixed(r'\pi|b', const MathToken(start: 3, end: 4, confidence: 0), 'l'),
         r'\pi lb',
       );
+    });
+  });
+
+  group('Automatic conversion', () {
+    const recognized = MathRecognition(
+      latex: 'x^{2}=4',
+      confidence: 0.99,
+      engine: 'mock',
+    );
+
+    MockMathRecognizer useRecognizer(List<Object> results, {Duration? delay}) {
+      final recognizer = MockMathRecognizer(
+        results,
+        delay: delay ?? Duration.zero,
+      );
+      MathAutoConverter.debugRecognizer = recognizer;
+      addTearDown(() => MathAutoConverter.debugRecognizer = null);
+      return recognizer;
+    }
+
+    /// Writes an X on the first page, as the pen tool would.
+    List<Stroke> write(EditorState editor, {double left = 100}) {
+      final page = editor.coreInfo.pages.first;
+      final strokes = [
+        _stroke([Offset(left, 100), Offset(left + 60, 160)]),
+        _stroke([Offset(left, 160), Offset(left + 60, 100)]),
+      ];
+      for (final stroke in strokes) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter.onStrokeAdded(stroke);
+      }
+      return strokes;
+    }
+
+    /// Waits out the pause, then lets the check finish.
+    Future<void> pause(WidgetTester tester) async {
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+    }
+
+    testGoldens('converts math after a pause, in one undo step', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([recognized]);
+      final page = editor.coreInfo.pages.first;
+      final strokes = write(editor);
+
+      await tester.pump(MathAutoConverter.pause ~/ 2);
+      expect(recognizer.inputs, isEmpty, reason: 'still writing');
+      await pause(tester);
+      expect(recognizer.inputs.single.strokes, strokes);
+      expect(page.strokes, isEmpty);
+      final equation = page.images.single as MathEditorImage;
+      expect(equation.latex, 'x^{2}=4');
+      expect(equation.color, Colors.blue);
+
+      editor.undo();
+      await tester.pump();
+      expect(page.strokes, unorderedEquals(strokes));
+      expect(page.images, isEmpty);
+
+      await pause(tester);
+      expect(recognizer.inputs, hasLength(1), reason: 'undone ink stays ink');
+    });
+
+    testGoldens('leaves text alone and never looks at it again', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([
+        const MathRecognition(latex: 'hello', confidence: 1, engine: 'mock'),
+        recognized,
+      ]);
+      final page = editor.coreInfo.pages.first;
+      final text = write(editor);
+      await pause(tester);
+      expect(page.strokes, text);
+      expect(page.images, isEmpty);
+
+      final math = write(editor, left: 100);
+      await pause(tester);
+      expect(
+        recognizer.inputs.last.strokes,
+        math,
+        reason: 'the text is no longer a candidate, even nearby',
+      );
+      expect(page.strokes, text);
+    });
+
+    testGoldens('looks again when more is written next to unsure ink', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([
+        const MathRecognition(latex: '3x', confidence: 1, engine: 'mock'),
+        recognized,
+      ]);
+      final page = editor.coreInfo.pages.first;
+      final first = write(editor);
+      await pause(tester);
+      expect(page.strokes, first);
+
+      final second = write(editor, left: 170);
+      await pause(tester);
+      expect(recognizer.inputs.last.strokes, [...first, ...second]);
+      expect(page.strokes, isEmpty);
+      expect(page.images, hasLength(1));
+    });
+
+    testGoldens('throws the result away if you start writing', (tester) async {
+      final editor = await _pumpEditor(tester);
+      const recognition = Duration(seconds: 3);
+      final recognizer = useRecognizer([recognized], delay: recognition);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 3 && recognizer.inputs.isEmpty; i++) {
+        await _settle(tester);
+      }
+      expect(recognizer.inputs, hasLength(1));
+
+      editor.mathAutoConverter.onDrawStart(); // the pen touches down
+      await tester.pump(recognition);
+      await _settle(tester);
+      expect(page.images, isEmpty, reason: 'discarded');
+      expect(page.strokes, hasLength(2));
+
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 3 && recognizer.inputs.length < 2; i++) {
+        await _settle(tester);
+      }
+      expect(recognizer.inputs, hasLength(2), reason: 'tried again');
+      await tester.pump(recognition);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+      expect(page.images, hasLength(1));
+    });
+
+    testGoldens('ignores highlighter strokes', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([recognized]);
+      final highlight = _stroke([
+        const Offset(100, 100),
+        const Offset(200, 100),
+      ], toolId: .highlighter);
+      editor.coreInfo.pages.first.insertStroke(highlight);
+      editor.mathAutoConverter.onStrokeAdded(highlight);
+      await pause(tester);
+      expect(recognizer.inputs, isEmpty);
+    });
+
+    test('dominantColor goes by the number of points', () {
+      final blue = _stroke([Offset.zero, const Offset(1, 1)]);
+      final red = _stroke([
+        Offset.zero,
+        const Offset(1, 1),
+        const Offset(2, 2),
+      ], color: Colors.red);
+      expect(MathAutoConverter.dominantColor([blue, red]), Colors.red);
     });
   });
 

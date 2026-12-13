@@ -112,8 +112,15 @@ class _MathSettingsState extends State<MathSettings> {
           ],
         ),
         if (mathStows.backend.value == .onDevice &&
-            OnDeviceMathRecognizer.isSupported)
+            OnDeviceMathRecognizer.isSupported) ...[
           const _OnDeviceModel(),
+          SettingsSwitch(
+            title: t.math.settings.autoConvert,
+            subtitle: t.math.settings.autoConvertDescription,
+            icon: Icons.auto_fix_high,
+            pref: mathStows.autoConvert,
+          ),
+        ],
         if (isServer) ...[
           _SettingsTextField(
             title: t.math.settings.serverUrl,

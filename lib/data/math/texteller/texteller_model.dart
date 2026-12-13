@@ -225,4 +225,16 @@ class TexTellerModelStatus extends ChangeNotifier {
     await TexTellerModel.delete(await TexTellerModel.defaultDirectory());
     await refresh();
   }
+
+  var _triedDownload = false;
+
+  /// Downloads the model if it's missing, at most once per app run,
+  /// so a failed or deleted download isn't retried behind the user's back.
+  Future<void> downloadOnce() async {
+    if (_triedDownload) return;
+    _triedDownload = true;
+    if (installed == null) await refresh();
+    if (installed!) return;
+    await download();
+  }
 }
