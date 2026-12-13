@@ -4,17 +4,21 @@ import 'dart:typed_data';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/canvas/image/table_editor_image.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_graphs.dart';
+import 'package:saber/components/tables/table_editing.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/adaptive_switch.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tables/table_data.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
@@ -54,12 +58,23 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
     _ => null,
   };
 
+  /// The table of a table, or of a plain image that used to be one.
+  late TableData? table = switch (widget.image) {
+    final TableEditorImage image => image.table,
+    _ => null,
+  };
+
   @override
   void initState() {
     super.initState();
     if (latex == null) {
       MathConversion.latexOf(widget.image).then((latex) {
         if (mounted && latex != null) setState(() => this.latex = latex);
+      });
+    }
+    if (table == null) {
+      TableEditing.tableOf(widget.image).then((table) {
+        if (mounted && table != null) setState(() => this.table = table);
       });
     }
   }
@@ -85,6 +100,18 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
           },
           title: t.math.graph.open,
           child: const Icon(Icons.show_chart),
+        ),
+      if (widget.editor != null && table != null)
+        _CanvasImageDialogItem(
+          onTap: () {
+            Navigator.of(context).pop();
+            TableEditing.editTable(
+              widget.editor!,
+              widget.image as PngEditorImage,
+            );
+          },
+          title: t.tables.edit,
+          child: const Icon(Symbols.table_edit),
         ),
       if (latex != null) ...[
         if (widget.editor != null && widget.image is PngEditorImage)

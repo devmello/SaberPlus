@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/canvas_image_dialog.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
+import 'package:saber/components/canvas/image/table_editor_image.dart';
 import 'package:saber/components/math/math_graphs.dart';
+import 'package:saber/components/tables/table_editing.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/prefs.dart';
@@ -128,6 +130,17 @@ class _CanvasImageState extends State<CanvasImage> {
                     MathGraphs.openGraph(
                       editor,
                       widget.image as GraphEditorImage,
+                    );
+                    return;
+                  }
+                }
+                // Tapping a selected table edits it.
+                if (active && widget.image is TableEditorImage) {
+                  final editor = context.findAncestorStateOfType<EditorState>();
+                  if (editor != null) {
+                    TableEditing.editTable(
+                      editor,
+                      widget.image as TableEditorImage,
                     );
                     return;
                   }

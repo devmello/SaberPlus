@@ -486,3 +486,25 @@ math:
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
     answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+tables:
+  button: Table
+  edit: Edit table
+  headerRow: Header row
+  render: Couldn't draw the table.
+  size:
+    title: New table
+    rows: Rows
+    columns: Columns
+    fewerRows: Fewer rows
+    moreRows: More rows
+    fewerColumns: Fewer columns
+    moreColumns: More columns
+    create: Create
+  editor:
+    title: Table
+    addRow: Add row below
+    deleteRow: Delete row
+    addColumn: Add column to the right
+    deleteColumn: Delete column
+    insert: Insert
+    save: Save

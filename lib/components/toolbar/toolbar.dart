@@ -45,6 +45,7 @@ class Toolbar extends StatefulWidget {
     required this.isRedoPossible,
     required this.toggleFingerDrawing,
     required this.pickPhoto,
+    this.insertTable,
     required this.paste,
     required this.duplicateSelection,
     required this.deleteSelection,
@@ -74,6 +75,9 @@ class Toolbar extends StatefulWidget {
   final VoidCallback toggleFingerDrawing;
 
   final VoidCallback pickPhoto;
+
+  /// Inserts a table. Hidden if null.
+  final VoidCallback? insertTable;
 
   final VoidCallback paste;
 
@@ -469,6 +473,14 @@ class _ToolbarState extends State<Toolbar> {
                   cupertinoIcon: CupertinoIcons.photo,
                 ),
               ),
+              if (widget.insertTable != null)
+                ToolbarIconButton(
+                  tooltip: t.tables.button,
+                  enabled: !widget.readOnly,
+                  onPressed: widget.insertTable,
+                  padding: buttonPadding,
+                  child: const Icon(Symbols.table),
+                ),
               ToolbarIconButton(
                 tooltip: t.editor.toolbar.text,
                 selected: widget.textEditing,
