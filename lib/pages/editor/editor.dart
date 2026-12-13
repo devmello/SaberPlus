@@ -1097,18 +1097,17 @@ class EditorState extends State<Editor> {
       coreInfo.assetCache.allowRemovingAssets = true;
     }
     try {
+      // Read every asset before writing any, since assets can move to
+      // another number. Skip files already in place (not re-uploaded).
+      final assetBytes = await Future.wait([
+        for (int i = 0; i < assets.length; ++i)
+          if (!assets.isFileAt(i, FileManager.getFile('$filePath.$i').path))
+            assets.getBytes(i).then((bytes) => (i, bytes)),
+      ]);
       await Future.wait([
         FileManager.writeFile(filePath, bson, awaitWrite: true),
-        for (int i = 0; i < assets.length; ++i)
-          assets
-              .getBytes(i)
-              .then(
-                (bytes) => FileManager.writeFile(
-                  '$filePath.$i',
-                  bytes,
-                  awaitWrite: true,
-                ),
-              ),
+        for (final (i, bytes) in assetBytes)
+          FileManager.writeFile('$filePath.$i', bytes, awaitWrite: true),
         FileManager.removeUnusedAssets(filePath, numAssets: assets.length),
       ]);
       savingState.value = .saved;
