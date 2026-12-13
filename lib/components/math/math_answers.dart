@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/math/handwriting_glyphs.dart';
@@ -177,6 +178,7 @@ class MathAnswers {
     if (!editor.mounted || editor.coreInfo.readOnly) return;
     final result = _evaluate();
     _variables = result.variables;
+    _refreshGraphs(result.variables);
 
     var changed = false;
     for (final page in editor.coreInfo.pages) {
@@ -213,6 +215,21 @@ class MathAnswers {
     if (changed) {
       editor.history.markChangedOutsideHistory();
       editor.autosaveAfterDelay();
+    }
+  }
+
+  /// Redraws the graphs that use a variable whose value changed.
+  void _refreshGraphs(Map<String, double> variables) {
+    for (final page in editor.coreInfo.pages) {
+      for (final image in page.images) {
+        if (image is! GraphEditorImage) continue;
+        final changed = image.parameters.any(
+          (name) => image.variables[name] != variables[name],
+        );
+        if (!changed) continue;
+        editor.history.markChangedOutsideHistory();
+        unawaited(image.refresh(variables));
+      }
     }
   }
 

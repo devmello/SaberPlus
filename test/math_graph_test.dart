@@ -13,6 +13,8 @@ import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/math/graph_view.dart';
+import 'package:saber/components/math/math_answers.dart';
+import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_graph.dart';
 import 'package:saber/components/math/math_graphs.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
@@ -20,6 +22,7 @@ import 'package:saber/data/editor/editor_history.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/math/handwriting_glyphs.dart';
 import 'package:saber/data/math/math_recognizer.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -815,6 +818,51 @@ void main() {
       expect(graph.viewport.width, closeTo(before.width, 1e-9));
       expect((graph.imageProvider as MemoryImage).bytes, isNot(png));
       expect(graph.variables, const {'a': 1, 'b': 0});
+      expect(editor.history.isCurrentStateSaved, isFalse, reason: 'saved');
+    });
+
+    testGoldens('redraws when a note variable it uses changes', (tester) async {
+      final editor = await _pumpEditor(tester);
+      MathAutoConverter.debugRecognizer = MockMathRecognizer(const [
+        MathRecognition(latex: 'a=3', confidence: 0.99, engine: 'mock'),
+      ]);
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() {
+        MathAutoConverter.debugRecognizer = null;
+        MathAnswers.debugGlyphs = null;
+      });
+      final page = editor.coreInfo.pages.first;
+      final graph = await _renderedGraph(
+        tester,
+        assetCache: editor.coreInfo.assetCache,
+        functions: ['y=ax'],
+        variables: const {'a': 1},
+        id: editor.coreInfo.nextImageId++,
+      );
+      page.images.add(graph);
+      final png = (graph.imageProvider as MemoryImage).bytes;
+
+      // Write a = 3 above the graph.
+      for (final stroke in [
+        _stroke([const Offset(100, 100), const Offset(160, 160)]),
+        _stroke([const Offset(100, 160), const Offset(160, 100)]),
+      ]) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter.onStrokeAdded(stroke);
+      }
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
+      }
+
+      expect(editor.mathAutoConverter.variables, const {'a': 3});
+      expect(graph.variables, const {'a': 3});
+      expect((graph.imageProvider as MemoryImage).bytes, isNot(png));
+      expect(editor.history.isCurrentStateSaved, isFalse, reason: 'saved');
     });
   });
 }

@@ -179,6 +179,7 @@ abstract final class MathGraphs {
     );
     if (viewport == null) return;
     graph.viewport = viewport;
+    editor.history.markChangedOutsideHistory(); // so it's saved
     await graph.refresh(variables);
   }
 
