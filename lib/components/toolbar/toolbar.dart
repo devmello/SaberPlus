@@ -8,6 +8,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:keybinder/keybinder.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/note_links/note_link_actions.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/theming/uni_icon.dart';
@@ -316,6 +317,9 @@ class _ToolbarState extends State<Toolbar> {
                       showFontSize: false,
                       showFontFamily: false,
                       showClearFormat: false,
+                      customButtons: [
+                        noteLinkToolbarButton(context, quill.controller),
+                      ],
                     ),
                   )
                 : const SizedBox.shrink(),

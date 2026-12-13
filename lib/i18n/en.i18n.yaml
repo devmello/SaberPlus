@@ -495,3 +495,12 @@ tags:
   remove: Remove tag
   more: +$n
   filter: Show notes tagged $tag
+noteLinks:
+  insert: Link to a note
+  pickTitle: Link to a note
+  search: Search notes
+  noNotes: You don't have any other notes yet
+  noMatches: No notes match your search
+  copy: Copy link to this note
+  copied: Link copied. Paste it into typed text to link to this note.
+  missing: Couldn't find "$name". It may have been renamed, moved or deleted.

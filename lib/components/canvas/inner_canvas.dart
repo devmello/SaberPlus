@@ -7,6 +7,7 @@ import 'package:saber/components/canvas/_canvas_painter.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/note_links/note_link_actions.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/prefs.dart';
@@ -106,6 +107,10 @@ class _InnerCanvasState extends State<InnerCanvas> {
                 bottom: widget.coreInfo.lineHeight * 0.5,
               ),
               showCodeBlockLineNumbers: false,
+              customRecognizerBuilder: noteLinkRecognizerBuilder(
+                context,
+                currentPath: widget.coreInfo.filePath,
+              ),
             ),
             scrollController: ScrollController(),
             focusNode: widget.coreInfo.pages[widget.pageIndex].quill.focusNode,

@@ -470,6 +470,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.more_vert));
       await tester.pumpAndSettle();
       expect(find.text(t.tags.title), findsOneWidget);
+      expect(find.text(t.noteLinks.copy), findsOneWidget);
 
       await tester.tap(find.text(t.tags.add));
       await tester.pumpAndSettle();
