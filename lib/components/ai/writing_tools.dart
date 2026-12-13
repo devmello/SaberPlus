@@ -19,7 +19,6 @@ import 'package:saber/data/ai/ai_client.dart';
 import 'package:saber/data/ai/ai_prefs.dart';
 import 'package:saber/data/ai/markdown_to_delta.dart';
 import 'package:saber/data/ai/note_content.dart';
-import 'package:saber/data/ai/offline_translator.dart';
 import 'package:saber/data/ai/spell_check.dart';
 import 'package:saber/data/ai/translation_languages.dart';
 import 'package:saber/data/ai/writing_prompts.dart';
@@ -64,10 +63,10 @@ class const InkTarget({
 
 /// Summarize, format, translate and spell check a note.
 ///
-/// Summarize and Format need an AI assistant (see [AiStows]). Translate
-/// works on the device without one (Android), and Check spelling uses
-/// the platform's spell checker. Nothing is sent anywhere unless an
-/// AI assistant is chosen in the settings and the user uses a tool.
+/// Summarize, Format and Translate need an AI assistant (see [AiStows]).
+/// Check spelling uses the platform's spell checker without one. Nothing
+/// is sent anywhere unless an AI assistant is chosen in the settings and
+/// the user uses a tool.
 abstract final class WritingTools {
   static final log = Logger('WritingTools');
 
@@ -276,12 +275,10 @@ abstract final class WritingTools {
     AiClient? client,
   ) async {
     final context = editor.context;
-    final offline = OfflineTranslation.current;
-    if (client == null && !offline.isAvailable) {
+    if (client == null) {
       if (context.mounted) await _showSetup(context, WritingTool.translate);
       return;
     }
-    if (!context.mounted) return;
 
     final content = await _readContent(
       editor,
@@ -300,43 +297,27 @@ abstract final class WritingTools {
     final appLanguage = TranslationLanguages.forLocaleTag(
       LocaleSettings.currentLocale.languageTag,
     );
-    final choice = await WritingToolsSheets.showTranslateDialog(
+    final to = await WritingToolsSheets.showTranslateDialog(
       context,
-      offline: client == null,
-      from: TranslationLanguages.forLocaleTag(HandwritingBackend.languageTag),
       to: TranslationLanguages.byCode(aiStows.translateTo.value) ?? appLanguage,
     );
-    if (choice == null || !context.mounted) return;
-    aiStows.translateTo.value = choice.to.code;
+    if (to == null || !context.mounted) return;
+    aiStows.translateTo.value = to.code;
 
-    final String? translation;
-    String? notice;
-    if (client != null) {
-      final prompt = WritingPrompts.translate(
-        text,
-        language: choice.to.englishName,
-        maxChars: client.maxInputChars,
-      );
-      translation = await _ask(context, client, prompt, t.ai.working.translate);
-      if (prompt.truncated) {
-        notice = t.ai.result.truncated(count: client.maxInputChars);
-      }
-    } else {
-      translation = await _translateOffline(
-        context,
-        offline,
-        text,
-        from: choice.from!,
-        to: choice.to,
-      );
-    }
-    if (translation == null || !context.mounted) return;
-    final result = translation;
+    final prompt = WritingPrompts.translate(
+      text,
+      language: to.englishName,
+      maxChars: client.maxInputChars,
+    );
+    final result = await _ask(context, client, prompt, t.ai.working.translate);
+    if (result == null || !context.mounted) return;
     await WritingToolsSheets.showResult(
       context,
       title: t.ai.result.translation,
       markdown: result,
-      notice: notice,
+      notice: prompt.truncated
+          ? t.ai.result.truncated(count: client.maxInputChars)
+          : null,
       insertLabel: _insertLabel(editor, target),
       onInsert: editor.coreInfo.readOnly
           ? null
@@ -875,82 +856,6 @@ abstract final class WritingTools {
 
   static void _openSettings(BuildContext context) =>
       context.push('${RoutePaths.prefixOfHome}/${HomePage.settingsSubpage}');
-
-  // ---------------------------------------------------------------------
-  // Offline translation
-
-  /// Translates with [translator], downloading the language models first
-  /// if the user agrees. Returns null if cancelled or failed.
-  static Future<String?> _translateOffline(
-    BuildContext context,
-    OfflineTranslator translator,
-    String text, {
-    required TranslationLanguage from,
-    required TranslationLanguage to,
-  }) async {
-    if (from.code == to.code) return text;
-    final List<TranslationLanguage> missing;
-    try {
-      missing = [
-        for (final language in {from, to})
-          if (!await translator.isModelDownloaded(language.code)) language,
-      ];
-    } on OfflineTranslationException catch (e) {
-      log.warning('Failed to check translation models', e);
-      if (context.mounted) _showMessage(context, t.ai.errors.translationFailed);
-      return null;
-    }
-    if (!context.mounted) return null;
-
-    if (missing.isNotEmpty) {
-      final confirmed = await WritingToolsSheets.confirmModelDownload(
-        context,
-        languages: missing,
-        sizeMb: translator.approximateModelSizeMb,
-      );
-      if (!confirmed || !context.mounted) return null;
-      final download = await runWithProgress(
-        context,
-        message: t.ai.offlineModels.downloading,
-        cancellable: true,
-        task: (onProgress) async {
-          for (final language in missing) {
-            await translator.downloadModel(language.code);
-          }
-        },
-      );
-      if (!context.mounted) return null;
-      switch (download) {
-        case TaskSucceeded():
-          break;
-        case TaskCancelled():
-          return null;
-        case TaskFailed(:final error):
-          log.warning('Failed to download translation models', error);
-          _showMessage(context, t.ai.offlineModels.failed);
-          return null;
-      }
-    }
-
-    final outcome = await runWithProgress(
-      context,
-      message: t.ai.working.translate,
-      cancellable: true,
-      task: (_) => translator.translate(text, from: from.code, to: to.code),
-    );
-    switch (outcome) {
-      case TaskSucceeded(:final value):
-        return value;
-      case TaskCancelled():
-        return null;
-      case TaskFailed(:final error):
-        log.warning('Offline translation failed', error);
-        if (context.mounted) {
-          _showMessage(context, t.ai.errors.translationFailed);
-        }
-        return null;
-    }
-  }
 
   // ---------------------------------------------------------------------
   // Helpers

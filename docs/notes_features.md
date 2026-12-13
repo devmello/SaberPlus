@@ -58,23 +58,21 @@ Recordings and transcripts stay on the device and in your own Nextcloud
 through Saber's sync. Speech is transcribed on the device with Whisper; the
 model (250 MB) is downloaded from huggingface.co only when you ask for it.
 
-Scanning, text recognition, offline translation and handwriting recognition
-(also used by search) run Google ML Kit on the device. ML Kit queues usage
-reports for Google (device and app details, a per-install ID, which feature
+Scanning, text recognition and handwriting recognition (also used by
+search) run Google ML Kit on the device. ML Kit queues usage reports for
+Google (device and app details, a per-install ID, which feature
 ran, timings and error codes), and Google offers no switch to turn them off.
 The Android manifest removes the upload backend (`CctBackendFactory`), so the
-reports are deleted instead of sent. ML Kit still downloads a handwriting or
-translation language from Google when you ask for it. The document scanner
+reports are deleted instead of sent. ML Kit still downloads a handwriting
+language from Google when you ask for it. The document scanner
 runs inside Google Play services, which the app doesn't control.
 
-Offline translation also contacts Google on its own. The first time you
-translate, ML Kit Translate registers a random per-install ID with Firebase
-(`firebaseinstallations.googleapis.com`). It then uses that ID to fetch
-translation fixes from Firebase Remote Config
-(`firebaseremoteconfig.googleapis.com`), sending the app's package name,
-signing-key hash and version. It doesn't send the text: that is translated
-on the device. This code is built into the Translate library with no switch,
-so the only way to stop it is to remove offline translation.
+Translate needs an AI assistant: there is no offline translation. ML Kit
+Translate was removed because, the first time it translated, it registered a
+random per-install ID with Firebase (`firebaseinstallations.googleapis.com`)
+and fetched Remote Config (`firebaseremoteconfig.googleapis.com`) with the
+app's package name, signing-key hash and version, and the library has no
+switch to stop it.
 
 Upstream Saber can send crash reports to its own Sentry project if you agree
 in a dialog. This fork never shows the dialog and never starts Sentry

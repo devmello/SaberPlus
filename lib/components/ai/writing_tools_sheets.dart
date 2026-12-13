@@ -101,60 +101,15 @@ abstract final class WritingToolsSheets {
         _SpellingSheet(typed: typed, handwriting: handwriting, onFix: onFix),
   );
 
-  /// Asks which language to translate into, and from (offline only,
-  /// since ML Kit needs to know).
-  static Future<TranslationChoice?> showTranslateDialog(
+  /// Asks which language to translate into.
+  static Future<TranslationLanguage?> showTranslateDialog(
     BuildContext context, {
-    required bool offline,
-    required TranslationLanguage from,
     required TranslationLanguage to,
-  }) => showDialog<TranslationChoice>(
+  }) => showDialog<TranslationLanguage>(
     context: context,
-    builder: (context) =>
-        _TranslateDialog(offline: offline, from: from, to: to),
+    builder: (context) => _TranslateDialog(to: to),
   );
-
-  /// Asks whether to download the offline translation models for
-  /// [languages].
-  static Future<bool> confirmModelDownload(
-    BuildContext context, {
-    required List<TranslationLanguage> languages,
-    required int sizeMb,
-  }) async {
-    final strings = t.ai.offlineModels;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AdaptiveAlertDialog(
-        title: Text(strings.title),
-        content: Text(
-          strings.body(
-            languages: languages.map((l) => l.nativeName).join(', '),
-            size: sizeMb,
-          ),
-        ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t.common.cancel),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(strings.download),
-          ),
-        ],
-      ),
-    );
-    return confirmed ?? false;
-  }
 }
-
-/// The languages chosen in the translate dialog.
-/// [from] is only set when translating offline.
-class const TranslationChoice({
-  required final TranslationLanguage? from,
-  required final TranslationLanguage to,
-});
 
 class _SheetScaffold extends StatelessWidget {
   const new({
@@ -366,10 +321,8 @@ class _SpellingSheetState extends State<_SpellingSheet> {
 }
 
 class _TranslateDialog extends StatefulWidget {
-  const new({required this.offline, required this.from, required this.to});
+  const new({required this.to});
 
-  final bool offline;
-  final TranslationLanguage from;
   final TranslationLanguage to;
 
   @override
@@ -377,7 +330,6 @@ class _TranslateDialog extends StatefulWidget {
 }
 
 class _TranslateDialogState extends State<_TranslateDialog> {
-  late var _from = widget.from;
   late var _to = widget.to;
 
   Widget _picker({
@@ -412,23 +364,11 @@ class _TranslateDialogState extends State<_TranslateDialog> {
           mainAxisSize: .min,
           crossAxisAlignment: .stretch,
           children: [
-            if (widget.offline) ...[
-              _picker(
-                label: strings.from,
-                value: _from,
-                onChanged: (language) => setState(() => _from = language),
-              ),
-              const SizedBox(height: 8),
-            ],
             _picker(
               label: strings.to,
               value: _to,
               onChanged: (language) => setState(() => _to = language),
             ),
-            if (widget.offline) ...[
-              const SizedBox(height: 12),
-              Text(strings.offline, style: TextTheme.of(context).bodySmall),
-            ],
           ],
         ),
       ),
@@ -439,10 +379,7 @@ class _TranslateDialogState extends State<_TranslateDialog> {
         ),
         CupertinoDialogAction(
           isDefaultAction: true,
-          onPressed: () => Navigator.pop(
-            context,
-            TranslationChoice(from: widget.offline ? _from : null, to: _to),
-          ),
+          onPressed: () => Navigator.pop(context, _to),
           child: Text(strings.translate),
         ),
       ],

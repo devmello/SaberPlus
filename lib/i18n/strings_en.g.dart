@@ -456,7 +456,6 @@ class Translations$ai$en {
 	String get formatTooLong => 'This text is too long to format at once. Select part of it and try again.';
 
 	late final Translations$ai$translateDialog$en translateDialog = Translations$ai$translateDialog$en.internal(_root);
-	late final Translations$ai$offlineModels$en offlineModels = Translations$ai$offlineModels$en.internal(_root);
 	late final Translations$ai$spelling$en spelling = Translations$ai$spelling$en.internal(_root);
 	late final Translations$ai$setup$en setup = Translations$ai$setup$en.internal(_root);
 	late final Translations$ai$errors$en errors = Translations$ai$errors$en.internal(_root);
@@ -2221,41 +2220,11 @@ class Translations$ai$translateDialog$en {
 	/// en: 'Translate'
 	String get title => 'Translate';
 
-	/// en: 'From'
-	String get from => 'From';
-
 	/// en: 'To'
 	String get to => 'To';
 
 	/// en: 'Translate'
 	String get translate => 'Translate';
-
-	/// en: 'Translates on this device. Nothing is sent anywhere.'
-	String get offline => 'Translates on this device. Nothing is sent anywhere.';
-}
-
-// Path: ai.offlineModels
-class Translations$ai$offlineModels$en {
-	Translations$ai$offlineModels$en.internal(this._root);
-
-	final Translations _root; // ignore: unused_field
-
-	// Translations
-
-	/// en: 'Download translation models?'
-	String get title => 'Download translation models?';
-
-	/// en: 'Translating offline needs the models for $languages (about $size MB each). After the download, translation works without internet.'
-	String body({required Object languages, required Object size}) => 'Translating offline needs the models for ${languages} (about ${size} MB each). After the download, translation works without internet.';
-
-	/// en: 'Download'
-	String get download => 'Download';
-
-	/// en: 'Downloading translation models…'
-	String get downloading => 'Downloading translation models…';
-
-	/// en: 'Couldn't download the translation models. Check your connection and try again.'
-	String get failed => 'Couldn\'t download the translation models. Check your connection and try again.';
 }
 
 // Path: ai.spelling
@@ -2429,8 +2398,8 @@ class Translations$ai$settings$en {
 	/// en: 'Enter a URL starting with http:// or https://'
 	String get invalidUrl => 'Enter a URL starting with http:// or https://';
 
-	/// en: 'Without an AI assistant, Translate works on this device and Check spelling uses your device's spell checker, where available.'
-	String get offline => 'Without an AI assistant, Translate works on this device and Check spelling uses your device\'s spell checker, where available.';
+	/// en: 'Without an AI assistant, Check spelling uses your device's spell checker, where available.'
+	String get offline => 'Without an AI assistant, Check spelling uses your device\'s spell checker, where available.';
 }
 
 // Path: quickNote.settings

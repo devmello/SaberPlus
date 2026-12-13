@@ -1,6 +1,6 @@
 /// A language the writing tools can translate into.
 class const TranslationLanguage({
-  /// The BCP-47 code, as used by ML Kit.
+  /// The BCP-47 code.
   required final String code,
 
   /// The English name, for the AI assistant's instructions.
@@ -11,11 +11,10 @@ class const TranslationLanguage({
   required final String nativeName,
 });
 
-/// The languages offered for translation: those ML Kit can translate
-/// on the device, so the list is the same with and without an
-/// AI assistant.
+/// The languages offered for translation.
 ///
-/// Codes are copied from ML Kit's list:
+/// The list was taken from ML Kit's on-device translation, which this
+/// fork no longer uses:
 /// https://developers.google.com/ml-kit/language/translation/translation-language-support
 abstract final class TranslationLanguages {
   static const all = <TranslationLanguage>[

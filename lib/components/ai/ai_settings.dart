@@ -9,7 +9,6 @@ import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
 import 'package:saber/data/ai/ai_client.dart';
 import 'package:saber/data/ai/ai_prefs.dart';
 import 'package:saber/data/ai/anthropic_client.dart';
-import 'package:saber/data/ai/offline_translator.dart';
 import 'package:saber/data/ai/openai_compatible_client.dart';
 import 'package:saber/data/ai/spell_check.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -209,7 +208,7 @@ class _AiSettingsState extends State<AiSettings> {
 
   /// Says what works without an AI assistant, where anything does.
   Widget _offlineHint() {
-    if (!OfflineTranslation.isAvailable && !SpellCheck.isPlatformAvailable) {
+    if (!SpellCheck.isPlatformAvailable) {
       return const SizedBox.shrink();
     }
     return Padding(

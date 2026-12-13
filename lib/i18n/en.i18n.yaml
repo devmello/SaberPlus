@@ -539,16 +539,8 @@ ai:
   formatTooLong: This text is too long to format at once. Select part of it and try again.
   translateDialog:
     title: Translate
-    from: From
     to: To
     translate: Translate
-    offline: Translates on this device. Nothing is sent anywhere.
-  offlineModels:
-    title: Download translation models?
-    body: Translating offline needs the models for $languages (about $size MB each). After the download, translation works without internet.
-    download: Download
-    downloading: Downloading translation models…
-    failed: Couldn't download the translation models. Check your connection and try again.
   spelling:
     title: Spelling
     typed: Typed text
@@ -610,7 +602,7 @@ ai:
     testConnectionDescription: Checks the key, address and model. No note text is sent.
     connected: Connected to $service.
     invalidUrl: Enter a URL starting with http:// or https://
-    offline: Without an AI assistant, Translate works on this device and Check spelling uses your device's spell checker, where available.
+    offline: Without an AI assistant, Check spelling uses your device's spell checker, where available.
 tags:
   title: Tags
   add: Add tag

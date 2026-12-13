@@ -1,6 +1,7 @@
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/ai/writing_tools.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/data/ai/ai_client.dart';
@@ -206,6 +207,56 @@ void main() {
     editor.undo();
     await tester.pump();
     expect(_text(editor, 0), 'teh cat\n');
+  });
+
+  testGoldens('translating without an AI assistant asks to set one up', (
+    tester,
+  ) async {
+    final editor = await _pumpEditor(tester);
+    await _type(tester, editor, 'Bonjour le monde');
+
+    final done = WritingTools.run(
+      editor,
+      WritingTool.translate,
+      const NoteTarget(0),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text(t.ai.setup.title), findsOneWidget);
+    expect(find.text(t.ai.translateDialog.title), findsNothing);
+
+    await tester.tap(find.text(t.common.cancel));
+    await tester.pumpAndSettle();
+    await done;
+  });
+
+  testGoldens('translation goes to the AI assistant', (tester) async {
+    final editor = await _pumpEditor(tester);
+    await _type(tester, editor, 'Bonjour le monde');
+    final client = _FakeAiClient('Hello world');
+
+    final done = WritingTools.run(
+      editor,
+      WritingTool.translate,
+      const NoteTarget(0),
+      client: client,
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text(t.ai.translateDialog.translate).last);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(client.prompts.single, contains('Bonjour le monde'));
+    expect(find.text(t.ai.result.translation), findsOneWidget);
+
+    Navigator.pop(tester.element(find.text(t.ai.result.translation)));
+    await tester.pumpAndSettle();
+    await done;
+    expect(client.closed, isTrue);
   });
 
   test('error messages name the service', () {
