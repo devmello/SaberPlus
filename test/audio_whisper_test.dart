@@ -280,9 +280,17 @@ void main() {
     setUp(() => directory = Directory.systemTemp.createTempSync('saber_audio'));
     tearDown(() => directory.deleteSync(recursive: true));
 
-    File pcm(int frames, {int channels = 1}) =>
-        File(p.join(directory.path, 'audio.pcm'))
-          ..writeAsBytesSync(Uint8List(frames * channels * 2));
+    /// [frames] of a steady -30 dBFS, or of silence if [silent].
+    File pcm(int frames, {int channels = 1, bool silent = false}) {
+      final bytes = ByteData(frames * channels * 2);
+      if (!silent) {
+        for (var i = 0; i < frames * channels; i++) {
+          bytes.setInt16(i * 2, 1036, Endian.little);
+        }
+      }
+      return File(p.join(directory.path, 'audio.pcm'))
+        ..writeAsBytesSync(bytes.buffer.asUint8List());
+    }
 
     test('moves through the audio window by window', () {
       // 40 s: one full window, then the 10 s left.
@@ -346,6 +354,91 @@ void main() {
         onProgress: events.add,
       );
       expect(events, isEmpty);
+    });
+
+    test("doesn't decode silence", () {
+      final reader = PcmReader.open(
+        pcm(16000 * 40, silent: true).path,
+        sampleRate: 16000,
+        channels: 1,
+      );
+      addTearDown(reader.close);
+      final backend = _ScriptedBackend([_ts, _hello, _ts + 50]);
+      final events = <TranscriptionProgress>[];
+      transcribePcm(reader, backend, _tokenizer, onProgress: events.add);
+      expect(events.map((e) => e.upTo), const [
+        Duration(seconds: 30),
+        Duration(seconds: 40),
+      ]);
+      expect(events.expand((e) => e.segments), isEmpty);
+      expect(backend.encoded, 0);
+    });
+
+    test('drops a loop the model thinks is noise', () {
+      final reader = PcmReader.open(
+        pcm(16000 * 20).path,
+        sampleRate: 16000,
+        channels: 1,
+      );
+      addTearDown(reader.close);
+      final events = <TranscriptionProgress>[];
+      transcribePcm(
+        reader,
+        _ScriptedBackend([
+          for (var i = 0; i < 20; i++) ...[
+            _ts + i * 50,
+            _hello,
+            _ts + i * 50 + 50,
+          ],
+        ], noSpeech: 10),
+        _tokenizer,
+        onProgress: events.add,
+      );
+      expect(events.single.upTo, const Duration(seconds: 20));
+      expect(events.single.segments, isEmpty);
+    });
+  });
+
+  group('hasSound', () {
+    test('is false for silence and a quiet room', () {
+      expect(hasSound(Float32List(16000)), isFalse);
+      // -70 dBFS, like the emulator's microphone
+      expect(
+        hasSound(Float32List(16000)..fillRange(0, 16000, 0.0003)),
+        isFalse,
+      );
+    });
+
+    test('is true for 100 ms of sound', () {
+      expect(
+        hasSound(Float32List(16000 * 30)..fillRange(16000, 17600, 0.01)),
+        isTrue,
+      );
+    });
+  });
+
+  group('isNoiseLoop', () {
+    WhisperWindow window(double noSpeech) => WhisperWindow(
+      tokens: const [],
+      language: WhisperTokens.firstLanguage,
+      noSpeechProbability: noSpeech,
+      averageLogProbability: -0.2,
+    );
+    final loop = List.filled(20, ' Thank you.').join();
+
+    test('is true for a repeated phrase the model doubts', () {
+      expect(isNoiseLoop(window(0.74), loop), isTrue);
+    });
+
+    test('keeps speech the model is sure of, even if it repeats', () {
+      expect(isNoiseLoop(window(0.1), loop), isFalse);
+    });
+
+    test("keeps text that doesn't repeat", () {
+      expect(
+        isNoiseLoop(window(0.74), ' The mitochondria is the powerhouse.'),
+        isFalse,
+      );
     });
   });
 

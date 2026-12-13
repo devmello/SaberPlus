@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
@@ -205,17 +206,23 @@ void transcribePcm<H, S>(
       seek,
       min(WhisperLogMel.windowSamples, total - seek),
     );
-    final result = decodeWhisperWindow(
-      backend,
-      WhisperLogMel.compute(window),
-      language: language,
-      isCancelled: isCancelled,
-    );
+    // Whisper writes "Thank you." for silence, and is sure of it, so a
+    // silent window isn't decoded at all.
+    final result = hasSound(window)
+        ? decodeWhisperWindow(
+            backend,
+            WhisperLogMel.compute(window),
+            language: language,
+            isCancelled: isCancelled,
+          )
+        : null;
     // A cancelled window is incomplete: it's done again next time.
     if (isCancelled?.call() ?? false) return;
 
     final WhisperWindowSegments split;
-    if (result.isSilent) {
+    if (result == null ||
+        result.isSilent ||
+        isNoiseLoop(result, tokenizer.decode(result.tokens))) {
       split = WhisperWindowSegments(const [], window.length);
     } else {
       language ??= result.language;
@@ -235,6 +242,31 @@ void transcribePcm<H, S>(
       ),
     );
   }
+}
+
+/// Whether any 100 ms of [samples] is louder than about -50 dBFS, which
+/// speech is, even from across a room, and a quiet room isn't.
+bool hasSound(Float32List samples) {
+  const frame = WhisperLogMel.sampleRate ~/ 10;
+  const threshold = 0.003;
+  for (var start = 0; start < samples.length; start += frame) {
+    final end = min(start + frame, samples.length);
+    var sum = 0.0;
+    for (var i = start; i < end; i++) {
+      sum += samples[i] * samples[i];
+    }
+    if (sum / (end - start) >= threshold * threshold) return true;
+  }
+  return false;
+}
+
+/// Whether [window] is Whisper going round in circles over noise: it
+/// doubts there's speech, and its [text] repeats itself (like OpenAI's
+/// no_speech_threshold and compression_ratio_threshold).
+bool isNoiseLoop(WhisperWindow window, String text) {
+  if (window.noSpeechProbability <= 0.6 || text.isEmpty) return false;
+  final bytes = utf8.encode(text);
+  return bytes.length / zlib.encode(bytes).length > 2.4;
 }
 
 /// Reads 16-bit little-endian PCM as 16 kHz mono, mixing channels down
