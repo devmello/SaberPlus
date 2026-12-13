@@ -1337,6 +1337,9 @@ class EditorState extends State<Editor> {
       createPage(currentPageIndex);
       coreInfo.pages[currentPageIndex].images.addAll(images);
       autosaveAfterDelay();
+      // Fork: without this, the new image and the Select tool only showed
+      // after reopening the note.
+      if (mounted) setState(() {});
     }
 
     if (triedToPickPdf && mounted) {
