@@ -1513,6 +1513,9 @@ class Translations$math$errors$en {
 	/// en: 'The math server sent an unexpected response.'
 	String get badResponse => 'The math server sent an unexpected response.';
 
+	/// en: 'The on-device math model couldn't run: $message'
+	String model({required Object message}) => 'The on-device math model couldn\'t run: ${message}';
+
 	/// en: 'No math was recognized. Try again, or type the LaTeX yourself.'
 	String get empty => 'No math was recognized. Try again, or type the LaTeX yourself.';
 

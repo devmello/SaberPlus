@@ -93,6 +93,15 @@ class MathBadResponse extends MathRecognitionException {
   String toString() => 'MathBadResponse: $message';
 }
 
+/// The on-device model couldn't run.
+class MathModelError extends MathRecognitionException {
+  const new(this.message);
+  final String message;
+
+  @override
+  String toString() => 'MathModelError: $message';
+}
+
 /// The backend recognized nothing.
 class MathEmptyResult extends MathRecognitionException {
   const new();

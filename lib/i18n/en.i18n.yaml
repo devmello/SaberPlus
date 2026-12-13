@@ -405,6 +405,7 @@ math:
     unauthorized: The math server rejected the access token. Check it in Settings.
     server: 'The math server returned an error: $message'
     badResponse: The math server sent an unexpected response.
+    model: "The on-device math model couldn't run: $message"
     empty: No math was recognized. Try again, or type the LaTeX yourself.
     render: Couldn't draw the equation.
   imageOptions:

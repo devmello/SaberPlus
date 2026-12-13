@@ -421,6 +421,10 @@ abstract final class MathConversion {
         [_ErrorAction.retry],
       ),
       MathBadResponse() => (t.math.errors.badResponse, [_ErrorAction.retry]),
+      MathModelError(:final message) => (
+        t.math.errors.model(message: message),
+        [_ErrorAction.typeLatex, _ErrorAction.openSettings],
+      ),
       MathEmptyResult() => (
         t.math.errors.empty,
         [_ErrorAction.retry, _ErrorAction.typeLatex],

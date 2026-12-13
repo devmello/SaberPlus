@@ -70,7 +70,9 @@ class _MathSettingsState extends State<MathSettings> {
         MathServerError(:final message) => t.math.errors.server(
           message: message,
         ),
-        MathBadResponse() || MathEmptyResult() => t.math.errors.badResponse,
+        MathBadResponse() ||
+        MathModelError() ||
+        MathEmptyResult() => t.math.errors.badResponse,
       });
     } finally {
       recognizer.close();
