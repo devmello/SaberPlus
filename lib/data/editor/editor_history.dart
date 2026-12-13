@@ -169,6 +169,23 @@ class const HistoricDelete({
   HistoricAdd reverse() => .new(strokes: strokes, images: images);
 }
 
+/// Some strokes and images were replaced by others in one step,
+/// e.g. handwriting converted to an equation.
+class const HistoricReplace({
+  required final List<Stroke> removedStrokes,
+  required final List<EditorImage> removedImages,
+  required final List<Stroke> addedStrokes,
+  required final List<EditorImage> addedImages,
+}) extends Historic {
+  @override
+  HistoricReplace reverse() => .new(
+    removedStrokes: addedStrokes,
+    removedImages: addedImages,
+    addedStrokes: removedStrokes,
+    addedImages: removedImages,
+  );
+}
+
 /// A stroke or image was moved.
 ///
 /// If [pageIndex] does not equal [prevPageIndex],

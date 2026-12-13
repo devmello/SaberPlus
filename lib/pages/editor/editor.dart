@@ -377,6 +377,23 @@ class EditorState extends State<Editor> {
           image.newImage = true;
         }
 
+      case (final HistoricReplace historic):
+        for (final stroke in historic.addedStrokes) {
+          coreInfo.pages[stroke.pageIndex].strokes.remove(stroke);
+        }
+        for (final image in historic.addedImages) {
+          coreInfo.pages[image.pageIndex].images.remove(image);
+        }
+        for (final stroke in historic.removedStrokes) {
+          createPage(stroke.pageIndex);
+          coreInfo.pages[stroke.pageIndex].insertStroke(stroke);
+        }
+        for (final image in historic.removedImages) {
+          createPage(image.pageIndex);
+          coreInfo.pages[image.pageIndex].images.add(image);
+          image.newImage = true;
+        }
+
       case (final HistoricPageDelete historic):
         // make sure we already have a (blank/otherwise) page at this index
         createPage(historic.pageIndex - 1);
