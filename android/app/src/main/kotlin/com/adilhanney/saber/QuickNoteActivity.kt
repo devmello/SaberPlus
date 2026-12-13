@@ -65,6 +65,7 @@ class QuickNoteActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(plugin)
+        AudioDecoder.register(flutterEngine)
     }
 
     override fun onRestart() {
