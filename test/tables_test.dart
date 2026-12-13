@@ -338,6 +338,39 @@ void main() {
       expect(rect, const Rect.fromLTWH(0, 0, 1000, 50));
     });
 
+    test('goes below what is on the page instead of covering it', () {
+      final rect = TableEditing.placeTable(
+        size: const Size(300, 100),
+        center: const Offset(500, 600),
+        pageSize: const Size(1000, 1400),
+        content: const [
+          Rect.fromLTRB(400, 550, 700, 650),
+          Rect.fromLTRB(100, 100, 200, 800),
+        ],
+      );
+      expect(rect, const Rect.fromLTWH(350, 840, 300, 100));
+    });
+
+    test('stays centered when nothing is in the way', () {
+      final rect = TableEditing.placeTable(
+        size: const Size(300, 100),
+        center: const Offset(500, 600),
+        pageSize: const Size(1000, 1400),
+        content: const [Rect.fromLTRB(0, 0, 1000, 200)],
+      );
+      expect(rect.center, const Offset(500, 600));
+    });
+
+    test('covers the content if there is no room below it', () {
+      final rect = TableEditing.placeTable(
+        size: const Size(300, 100),
+        center: const Offset(500, 600),
+        pageSize: const Size(1000, 1400),
+        content: const [Rect.fromLTRB(400, 550, 700, 1350)],
+      );
+      expect(rect.center, const Offset(500, 600));
+    });
+
     test('is not clamped on an infinite canvas', () {
       final rect = TableEditing.placeTable(
         size: const Size(2000, 100),

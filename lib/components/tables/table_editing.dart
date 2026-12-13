@@ -74,6 +74,7 @@ abstract final class TableEditing {
         size: rendered.size,
         center: _visibleCenter(editor, page),
         pageSize: editor.coreInfo.isInfinite ? .infinite : page.size,
+        content: _contentRects(page, lineHeight: editor.coreInfo.lineHeight),
       ),
     );
     // Images can only be moved with the select tool.
@@ -196,11 +197,16 @@ abstract final class TableEditing {
   /// Where to put a new table of [size] around [center]: scaled down to
   /// fit the page and kept within it, unless [pageSize] is infinite
   /// (an infinite canvas).
+  ///
+  /// On a page, if that would cover any of [content] (what's already on
+  /// the page), the table goes below the lowest content instead, if it
+  /// fits there.
   @visibleForTesting
   static Rect placeTable({
     required Size size,
     required Offset center,
     required Size pageSize,
+    List<Rect> content = const [],
   }) {
     if (!pageSize.isFinite) {
       return Rect.fromCenter(
@@ -214,17 +220,47 @@ abstract final class TableEditing {
       min(pageSize.width / size.width, pageSize.height / size.height),
     );
     final scaled = size * scale;
-    return Offset(
-          (center.dx - scaled.width / 2).clamp(
-            0,
-            pageSize.width - scaled.width,
-          ),
+    final left = (center.dx - scaled.width / 2).clamp(
+      0.0,
+      pageSize.width - scaled.width,
+    );
+    final centered =
+        Offset(
+          left,
           (center.dy - scaled.height / 2).clamp(
-            0,
+            0.0,
             pageSize.height - scaled.height,
           ),
         ) &
         scaled;
+    if (!content.any(centered.overlaps)) return centered;
+
+    final below = Offset(left, content.map((r) => r.bottom).reduce(max) + _gap);
+    if (below.dy + scaled.height > pageSize.height) return centered;
+    return below & scaled;
+  }
+
+  /// The space between a new table and the content above it.
+  static const _gap = 40.0;
+
+  /// The areas of [page] that have ink, images or typed text.
+  static List<Rect> _contentRects(EditorPage page, {required int lineHeight}) {
+    return [
+      for (final stroke in page.strokes)
+        if (!stroke.isEmpty) stroke.lowQualityPath.getBounds(),
+      for (final image in page.images) image.dstRect,
+      if (!page.quill.controller.document.isEmpty())
+        // Like EditorPage.previewHeight, this guesses the text's height
+        // from its number of lines.
+        Rect.fromLTWH(
+          0,
+          0,
+          page.size.width,
+          page.quill.controller.document.toPlainText().split('\n').length *
+              lineHeight *
+              1.5,
+        ),
+    ];
   }
 
   /// The point of [page] in the middle of the editor.
