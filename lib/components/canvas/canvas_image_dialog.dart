@@ -2,15 +2,19 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/adaptive_switch.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pages/editor/editor.dart';
 
 class CanvasImageDialog extends StatefulWidget {
   const new({
@@ -21,6 +25,7 @@ class CanvasImageDialog extends StatefulWidget {
     required this.isBackground,
     required this.toggleAsBackground,
     this.singleRow = false,
+    this.editor,
   });
 
   final String filePath;
@@ -32,11 +37,30 @@ class CanvasImageDialog extends StatefulWidget {
 
   final bool singleRow;
 
+  /// Used to edit equations, or null if they can't be edited here.
+  final EditorState? editor;
+
   @override
   State<CanvasImageDialog> createState() => _CanvasImageDialogState();
 }
 
 class _CanvasImageDialogState extends State<CanvasImageDialog> {
+  /// The LaTeX of an equation, or of a plain image that used to be one.
+  late String? latex = switch (widget.image) {
+    final MathEditorImage image => image.latex,
+    _ => null,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (latex == null) {
+      MathConversion.latexOf(widget.image).then((latex) {
+        if (mounted && latex != null) setState(() => this.latex = latex);
+      });
+    }
+  }
+
   void setInvertible([bool? value]) => setState(() {
     widget.image.invertible = value ?? !widget.image.invertible;
     widget.image.onMiscChange?.call();
@@ -47,6 +71,30 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
   Widget build(BuildContext context) {
     final platform = Theme.of(context).platform;
     final children = <Widget>[
+      if (latex != null) ...[
+        if (widget.editor != null && widget.image is PngEditorImage)
+          _CanvasImageDialogItem(
+            onTap: () {
+              Navigator.of(context).pop();
+              MathConversion.editEquation(
+                widget.editor!,
+                widget.image as PngEditorImage,
+              );
+            },
+            title: t.math.imageOptions.editEquation,
+            child: const Icon(Icons.functions),
+          ),
+        _CanvasImageDialogItem(
+          onTap: () {
+            Clipboard.setData(ClipboardData(text: latex!));
+            ScaffoldMessenger.maybeOf(context)
+                ?.showSnackBar(SnackBar(content: Text(t.math.editor.copied)));
+            Navigator.of(context).pop();
+          },
+          title: t.math.actions.copyLatex,
+          child: const Icon(Icons.content_copy),
+        ),
+      ],
       MergeSemantics(
         child: _CanvasImageDialogItem(
           onTap: stows.editorAutoInvert.value ? setInvertible : null,

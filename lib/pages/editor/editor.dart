@@ -23,6 +23,7 @@ import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/editor/read_only_banner.dart';
+import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
@@ -1613,6 +1614,7 @@ class EditorState extends State<Editor> {
               autosaveAfterDelay();
             });
           },
+          convertMath: () => MathConversion.convertSelection(this),
           deleteSelection: () {
             final select = currentTool as Select;
             if (!select.doneSelecting) {

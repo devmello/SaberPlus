@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:perfect_freehand/perfect_freehand.dart';
+import 'package:saber/components/canvas/_stroke.dart';
 
 /// Turns handwritten math into LaTeX.
 ///
@@ -25,8 +25,8 @@ class MathInput {
   /// The selected strokes rendered black on white (see `SelectionRasterizer`).
   final Uint8List png;
 
-  /// The raw ink in page coordinates, for backends that accept strokes.
-  final List<List<PointVector>> strokes;
+  /// The selected strokes, for backends that accept ink directly.
+  final List<Stroke> strokes;
 }
 
 /// The result of recognizing a [MathInput].

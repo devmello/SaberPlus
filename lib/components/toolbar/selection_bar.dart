@@ -6,11 +6,13 @@ import 'package:saber/i18n/strings.g.dart';
 class SelectionBar extends StatelessWidget {
   final VoidCallback duplicateSelection;
   final VoidCallback deleteSelection;
+  final VoidCallback? convertMath;
 
   const new({
     super.key,
     required this.duplicateSelection,
     required this.deleteSelection,
+    this.convertMath,
   });
 
   @override
@@ -44,6 +46,17 @@ class SelectionBar extends StatelessWidget {
             cupertinoIcon: CupertinoIcons.delete,
           ),
         ),
+        if (convertMath != null)
+          IconButton(
+            onPressed: convertMath,
+            style: TextButton.styleFrom(
+              foregroundColor: ColorScheme.of(context).secondary,
+              backgroundColor: Colors.transparent,
+              shape: const CircleBorder(),
+            ),
+            tooltip: t.math.convert,
+            icon: const Icon(Icons.functions),
+          ),
       ],
     );
   }
