@@ -114,7 +114,7 @@ abstract final class MathGraphs {
           dstRect: placeGraph(
             inkBounds: raster.bounds,
             size: RenderedGraph.logicalSize,
-            pageSize: page.size,
+            pageSize: editor.coreInfo.isInfinite ? .infinite : page.size,
           ),
           srcRect: Offset.zero & rendered.pixelSize,
           naturalSize: rendered.pixelSize,
@@ -139,7 +139,8 @@ abstract final class MathGraphs {
   }
 
   /// Where to put a graph of [size] below handwriting with [inkBounds]:
-  /// aligned with its left edge, and kept within the page.
+  /// aligned with its left edge, and kept within the page unless
+  /// [pageSize] is infinite (an infinite canvas).
   @visibleForTesting
   static Rect placeGraph({
     required Rect inkBounds,
@@ -149,6 +150,9 @@ abstract final class MathGraphs {
     final scaled = size.width > pageSize.width
         ? size * (pageSize.width / size.width)
         : size;
+    if (!pageSize.isFinite) {
+      return Offset(inkBounds.left, inkBounds.bottom + gap) & scaled;
+    }
     return Offset(
           inkBounds.left.clamp(0, max(0, pageSize.width - scaled.width)),
           (inkBounds.bottom + gap).clamp(

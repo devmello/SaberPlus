@@ -215,6 +215,31 @@ Future<void> _graphSelection(
 void main() {
   FlavorConfig.setup();
 
+  group('MathGraphs.placeGraph', () {
+    const size = RenderedGraph.logicalSize;
+
+    test('goes below the ink, within the page', () {
+      final rect = MathGraphs.placeGraph(
+        inkBounds: const Rect.fromLTWH(-50, 1300, 100, 50),
+        size: size,
+        pageSize: EditorPage.defaultSize,
+      );
+      expect(rect.left, 0);
+      expect(rect.bottom, EditorPage.defaultSize.height);
+    });
+
+    test('stays next to the ink on an infinite canvas', () {
+      final rect = MathGraphs.placeGraph(
+        inkBounds: const Rect.fromLTWH(-3000, 5000, 100, 50),
+        size: size,
+        pageSize: .infinite,
+      );
+      expect(rect.left, -3000);
+      expect(rect.top, greaterThan(5050));
+      expect(rect.size, size);
+    });
+  });
+
   group('GraphFunction', () {
     test('graphs an assignment with one undefined variable', () {
       final line = GraphFunction.tryParse('y=2x+1')!;

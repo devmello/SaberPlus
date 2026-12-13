@@ -161,7 +161,7 @@ abstract final class MathConversion {
       dstRect: placeEquation(
         inkBounds: inkBounds,
         equationSize: rendered.size,
-        pageSize: page.size,
+        pageSize: editor.coreInfo.isInfinite ? .infinite : page.size,
         below: !replaceStrokes,
       ),
     );
@@ -295,7 +295,8 @@ abstract final class MathConversion {
   /// Where to put an equation of [equationSize] (including its padding)
   /// that replaces handwriting with [inkBounds]: the equation's glyphs are
   /// scaled to the ink's height and start where the ink starts, or just
-  /// below the ink if [below]. It's kept within the page.
+  /// below the ink if [below]. It's kept within the page, unless
+  /// [pageSize] is infinite (an infinite canvas).
   @visibleForTesting
   static Rect placeEquation({
     required Rect inkBounds,
@@ -315,6 +316,7 @@ abstract final class MathConversion {
     final size = equationSize * scale;
     final left = inkBounds.left - padding * scale;
     final top = below ? inkBounds.bottom : inkBounds.top - padding * scale;
+    if (!pageSize.isFinite) return Offset(left, top) & size;
     return Offset(
           left.clamp(0, max(0, pageSize.width - size.width)),
           top.clamp(0, max(0, pageSize.height - size.height)),

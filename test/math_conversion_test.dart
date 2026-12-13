@@ -165,6 +165,18 @@ void main() {
       expect(rect.left, 0);
       expect(rect.top, 0);
     });
+
+    test('stays next to the ink on an infinite canvas', () {
+      final rect = MathConversion.placeEquation(
+        inkBounds: const Rect.fromLTWH(-3000, -500, 2000, 80),
+        equationSize: equationSize,
+        pageSize: .infinite,
+        below: true,
+      );
+      expect(rect.width, closeTo(equationSize.width * 2, 1e-9));
+      expect(rect.left, closeTo(-3000 - pad * 2, 1e-9));
+      expect(rect.top, -420);
+    });
   });
 
   testWidgets('renderEquation makes a tight PNG with the LaTeX', (
