@@ -5,6 +5,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/canvas_image_dialog.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/canvas/image/graph_editor_image.dart';
+import 'package:saber/components/math/math_graphs.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/prefs.dart';
@@ -119,6 +121,17 @@ class _CanvasImageState extends State<CanvasImage> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
+                // Tapping a selected graph opens it.
+                if (active && widget.image is GraphEditorImage) {
+                  final editor = context.findAncestorStateOfType<EditorState>();
+                  if (editor != null) {
+                    MathGraphs.openGraph(
+                      editor,
+                      widget.image as GraphEditorImage,
+                    );
+                    return;
+                  }
+                }
                 active = !active;
               },
               onLongPress: active ? showModal : null,

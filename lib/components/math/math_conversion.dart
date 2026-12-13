@@ -357,6 +357,23 @@ abstract final class MathConversion {
   /// Stands for "the user will type the LaTeX themselves".
   static const _typed = MathRecognition(latex: '', engine: 'typed');
 
+  /// Recognizes [input], showing progress and errors as Convert math does.
+  /// If [recognizer] is null, recognition isn't set up: says so and offers
+  /// to type the LaTeX instead.
+  ///
+  /// Returns the recognition, one with empty LaTeX if the user chose to
+  /// type the LaTeX themselves, or null if they cancelled.
+  static Future<MathRecognition?> recognizeWithProgress(
+    BuildContext context,
+    MathRecognizer? recognizer,
+    MathInput input,
+  ) async {
+    if (recognizer == null) {
+      return await _showNotSetUp(context) == null ? null : _typed;
+    }
+    return _recognize(context, recognizer, input);
+  }
+
   /// Recognizes [input], showing progress and errors.
   ///
   /// Returns the recognition, [_typed] if the user chose to type the

@@ -346,6 +346,7 @@ class Translations$math$en {
 	late final Translations$math$actions$en actions = Translations$math$actions$en.internal(_root);
 	late final Translations$math$errors$en errors = Translations$math$errors$en.internal(_root);
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
+	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
 }
 
@@ -1536,6 +1537,36 @@ class Translations$math$imageOptions$en {
 
 	/// en: 'Edit equation'
 	String get editEquation => 'Edit equation';
+}
+
+// Path: math.graph
+class Translations$math$graph$en {
+	Translations$math$graph$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Graph'
+	String get button => 'Graph';
+
+	/// en: 'Graph'
+	String get title => 'Graph';
+
+	/// en: 'Open graph'
+	String get open => 'Open graph';
+
+	/// en: 'Reset view'
+	String get resetView => 'Reset view';
+
+	/// en: 'Select a function you wrote, like y = 2x + 1.'
+	String get noStrokes => 'Select a function you wrote, like y = 2x + 1.';
+
+	/// en: 'Can't graph this. Write something like y = 2x + 1.'
+	String get notGraphable => 'Can\'t graph this. Write something like y = 2x + 1.';
+
+	/// en: 'Couldn't draw the graph.'
+	String get render => 'Couldn\'t draw the graph.';
 }
 
 // Path: math.settings

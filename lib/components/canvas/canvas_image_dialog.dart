@@ -6,8 +6,10 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
 import 'package:saber/components/math/math_conversion.dart';
+import 'package:saber/components/math/math_graphs.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/adaptive_switch.dart';
 import 'package:saber/components/theming/saber_theme.dart';
@@ -37,7 +39,8 @@ class CanvasImageDialog extends StatefulWidget {
 
   final bool singleRow;
 
-  /// Used to edit equations, or null if they can't be edited here.
+  /// Used to edit equations and open graphs, or null if they can't be
+  /// edited here.
   final EditorState? editor;
 
   @override
@@ -71,6 +74,18 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
   Widget build(BuildContext context) {
     final platform = Theme.of(context).platform;
     final children = <Widget>[
+      if (widget.editor != null && widget.image is GraphEditorImage)
+        _CanvasImageDialogItem(
+          onTap: () {
+            Navigator.of(context).pop();
+            MathGraphs.openGraph(
+              widget.editor!,
+              widget.image as GraphEditorImage,
+            );
+          },
+          title: t.math.graph.open,
+          child: const Icon(Icons.show_chart),
+        ),
       if (latex != null) ...[
         if (widget.editor != null && widget.image is PngEditorImage)
           _CanvasImageDialogItem(

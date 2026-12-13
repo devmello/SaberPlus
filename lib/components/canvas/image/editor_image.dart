@@ -13,6 +13,7 @@ import 'package:meta/meta.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
+import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
 import 'package:saber/components/canvas/invert_widget.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -121,6 +122,16 @@ sealed class EditorImage extends ChangeNotifier {
     // Equations are PNG images with extra keys (see docs/math_to_latex.md).
     if (json[MathEditorImage.latexKey] is String) {
       return MathEditorImage.fromJson(
+        json,
+        inlineAssets: inlineAssets,
+        isThumbnail: isThumbnail,
+        sbnPath: sbnPath,
+        assetCache: assetCache,
+      );
+    }
+    // So are graphs (see GraphEditorImage).
+    if (json[GraphEditorImage.graphKey] is Map) {
+      return GraphEditorImage.fromJson(
         json,
         inlineAssets: inlineAssets,
         isThumbnail: isThumbnail,

@@ -8,11 +8,15 @@ class SelectionBar extends StatelessWidget {
   final VoidCallback deleteSelection;
   final VoidCallback? convertMath;
 
+  /// Graphs the selected function, e.g. `y = 2x + 1`.
+  final VoidCallback? graphMath;
+
   const new({
     super.key,
     required this.duplicateSelection,
     required this.deleteSelection,
     this.convertMath,
+    this.graphMath,
   });
 
   @override
@@ -56,6 +60,17 @@ class SelectionBar extends StatelessWidget {
             ),
             tooltip: t.math.convert,
             icon: const Icon(Icons.functions),
+          ),
+        if (graphMath != null)
+          IconButton(
+            onPressed: graphMath,
+            style: TextButton.styleFrom(
+              foregroundColor: ColorScheme.of(context).secondary,
+              backgroundColor: Colors.transparent,
+              shape: const CircleBorder(),
+            ),
+            tooltip: t.math.graph.button,
+            icon: const Icon(Icons.show_chart),
           ),
       ],
     );

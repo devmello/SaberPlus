@@ -411,6 +411,14 @@ math:
     render: Couldn't draw the equation.
   imageOptions:
     editEquation: Edit equation
+  graph:
+    button: Graph
+    title: Graph
+    open: Open graph
+    resetView: Reset view
+    noStrokes: Select a function you wrote, like y = 2x + 1.
+    notGraphable: Can't graph this. Write something like y = 2x + 1.
+    render: Couldn't draw the graph.
   settings:
     title: Math recognition
     backend: Recognition backend
