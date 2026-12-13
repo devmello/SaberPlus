@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/ai/ai_settings.dart';
 import 'package:saber/components/handwriting/handwriting_settings.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/settings/app_info.dart';
@@ -550,6 +551,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.autoStraightenLines,
                 ),
                 const MathSettings(),
+                const AiSettings(),
                 SettingsSubtitle(subtitle: t.settings.prefCategories.advanced),
                 if (isSentryAvailable) const SettingsSentryConsent(),
                 if (Platform.isAndroid)
