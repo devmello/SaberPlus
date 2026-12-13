@@ -48,6 +48,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
 	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
 	late final Translations$math$en math = Translations$math$en.internal(_root);
+	late final Translations$tables$en tables = Translations$tables$en.internal(_root);
 }
 
 // Path: common
@@ -388,6 +389,30 @@ class Translations$math$en {
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
 	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
+}
+
+// Path: tables
+class Translations$tables$en {
+	Translations$tables$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Table'
+	String get button => 'Table';
+
+	/// en: 'Edit table'
+	String get edit => 'Edit table';
+
+	/// en: 'Header row'
+	String get headerRow => 'Header row';
+
+	/// en: 'Couldn't draw the table.'
+	String get render => 'Couldn\'t draw the table.';
+
+	late final Translations$tables$size$en size = Translations$tables$size$en.internal(_root);
+	late final Translations$tables$editor$en editor = Translations$tables$editor$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1772,6 +1797,69 @@ class Translations$math$settings$en {
 
 	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
 	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
+}
+
+// Path: tables.size
+class Translations$tables$size$en {
+	Translations$tables$size$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'New table'
+	String get title => 'New table';
+
+	/// en: 'Rows'
+	String get rows => 'Rows';
+
+	/// en: 'Columns'
+	String get columns => 'Columns';
+
+	/// en: 'Fewer rows'
+	String get fewerRows => 'Fewer rows';
+
+	/// en: 'More rows'
+	String get moreRows => 'More rows';
+
+	/// en: 'Fewer columns'
+	String get fewerColumns => 'Fewer columns';
+
+	/// en: 'More columns'
+	String get moreColumns => 'More columns';
+
+	/// en: 'Create'
+	String get create => 'Create';
+}
+
+// Path: tables.editor
+class Translations$tables$editor$en {
+	Translations$tables$editor$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Table'
+	String get title => 'Table';
+
+	/// en: 'Add row below'
+	String get addRow => 'Add row below';
+
+	/// en: 'Delete row'
+	String get deleteRow => 'Delete row';
+
+	/// en: 'Add column to the right'
+	String get addColumn => 'Add column to the right';
+
+	/// en: 'Delete column'
+	String get deleteColumn => 'Delete column';
+
+	/// en: 'Insert'
+	String get insert => 'Insert';
+
+	/// en: 'Save'
+	String get save => 'Save';
 }
 
 // Path: sentry.consent.description

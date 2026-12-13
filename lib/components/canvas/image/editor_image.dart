@@ -15,9 +15,11 @@ import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/canvas/image/table_editor_image.dart';
 import 'package:saber/components/canvas/invert_widget.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tables/table_data.dart';
 import 'package:saber/pages/editor/editor.dart';
 
 part 'pdf_editor_image.dart';
@@ -133,6 +135,17 @@ sealed class EditorImage extends ChangeNotifier {
     if (json[GraphEditorImage.graphKey] is Map) {
       return GraphEditorImage.fromJson(
         json,
+        inlineAssets: inlineAssets,
+        isThumbnail: isThumbnail,
+        sbnPath: sbnPath,
+        assetCache: assetCache,
+      );
+    }
+    // And tables (see TableEditorImage).
+    if (TableData.fromJson(json[TableEditorImage.tableKey]) case final table?) {
+      return TableEditorImage.fromJson(
+        json,
+        table: table,
         inlineAssets: inlineAssets,
         isThumbnail: isThumbnail,
         sbnPath: sbnPath,
