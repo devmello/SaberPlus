@@ -170,19 +170,20 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
           cupertinoIcon: CupertinoIcons.arrow_down_circle_fill,
         ),
       ),
-      _CanvasImageDialogItem(
-        onTap: () {
-          widget.toggleAsBackground?.call();
-          Navigator.of(context).pop();
-        },
-        title: widget.isBackground
-            ? t.editor.imageOptions.removeAsBackground
-            : t.editor.imageOptions.setAsBackground,
-        child: const AdaptiveIcon(
-          icon: Icons.wallpaper,
-          cupertinoIcon: CupertinoIcons.photo_fill_on_rectangle_fill,
+      if (widget.toggleAsBackground != null)
+        _CanvasImageDialogItem(
+          onTap: () {
+            widget.toggleAsBackground?.call();
+            Navigator.of(context).pop();
+          },
+          title: widget.isBackground
+              ? t.editor.imageOptions.removeAsBackground
+              : t.editor.imageOptions.setAsBackground,
+          child: const AdaptiveIcon(
+            icon: Icons.wallpaper,
+            cupertinoIcon: CupertinoIcons.photo_fill_on_rectangle_fill,
+          ),
         ),
-      ),
       _CanvasImageDialogItem(
         onTap: () {
           widget.image.onDeleteImage?.call(widget.image);

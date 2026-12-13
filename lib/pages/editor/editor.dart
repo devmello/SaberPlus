@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show min;
 import 'dart:typed_data';
 
 import 'package:collapsible/collapsible.dart';
@@ -21,6 +22,7 @@ import 'package:saber/components/canvas/canvas.dart';
 import 'package:saber/components/canvas/canvas_gesture_detector.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/canvas/infinite_canvas.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/editor/read_only_banner.dart';
 import 'package:saber/components/handwriting/convert_to_text.dart';
@@ -37,6 +39,7 @@ import 'package:saber/components/toolbar/toolbar.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
 import 'package:saber/data/editor/editor_history.dart';
+import 'package:saber/data/editor/infinite_canvas_geometry.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/extensions/matrix4_extensions.dart';
@@ -59,17 +62,26 @@ import 'package:super_clipboard/super_clipboard.dart';
 class const _PhotoInfo(final Uint8List bytes, final String extension);
 
 class Editor extends StatefulWidget {
-  new({super.key, String? path, this.customTitle, this.pdfPath})
-    : initialPath = path != null
-          ? Future.value(path)
-          : FileManager.newFilePath('/'),
-      needsNaming = path == null;
+  new({
+    super.key,
+    String? path,
+    this.customTitle,
+    this.pdfPath,
+    this.infinite = false,
+  }) : initialPath = path != null
+           ? Future.value(path)
+           : FileManager.newFilePath('/'),
+       needsNaming = path == null;
 
   final Future<String> initialPath;
   final bool needsNaming;
 
   final String? customTitle;
   final String? pdfPath;
+
+  /// Whether a new note should be an infinite canvas instead of pages.
+  /// This has no effect on existing notes.
+  final bool infinite;
 
   /// The file extension used by the app.
   /// Files with this extension are
@@ -225,6 +237,12 @@ class EditorState extends State<Editor> {
     }
 
     if (coreInfo.isEmpty) {
+      if (widget.infinite && !coreInfo.readOnly) {
+        coreInfo
+          ..isInfinite = true
+          // Lines and margins suit pages, a dot grid suits a canvas
+          ..backgroundPattern = .dots;
+      }
       createPage(-1);
     } else {
       for (final page in coreInfo.pages) {
@@ -295,8 +313,12 @@ class EditorState extends State<Editor> {
   }
 
   /// Creates pages until the given page index exists,
-  /// plus an extra blank page
+  /// plus an extra blank page.
+  ///
+  /// An infinite canvas only ever has one page,
+  /// so this just makes sure that page exists.
   void createPage(int pageIndex) {
+    if (coreInfo.isInfinite) pageIndex = -1;
     while (pageIndex >= coreInfo.pages.length - 1) {
       final page = EditorPage();
       coreInfo.pages.add(page);
@@ -518,6 +540,10 @@ class EditorState extends State<Editor> {
   }
 
   int? onWhichPageIsFocalPoint(Offset focalPoint) {
+    if (coreInfo.isInfinite) {
+      // An infinite canvas has no edges, so any point is on it
+      return coreInfo.pages.firstOrNull?.renderBox == null ? null : 0;
+    }
     for (int i = 0; i < coreInfo.pages.length; ++i) {
       if (coreInfo.pages[i].renderBox == null) continue;
       final pageBounds = Offset.zero & coreInfo.pages[i].size;
@@ -855,6 +881,9 @@ class EditorState extends State<Editor> {
   }
 
   void onInteractionEnd(ScaleEndDetails details) {
+    // see [currentInfiniteViewport]
+    if (coreInfo.isInfinite) _lastInfiniteViewport = currentInfiniteViewport;
+
     // reset after 1ms to keep track of the same gesture only
     _lastSeenPointerCountTimer?.cancel();
     _lastSeenPointerCountTimer = Timer(const Duration(milliseconds: 10), () {
@@ -1060,6 +1089,7 @@ class EditorState extends State<Editor> {
     try {
       (bson, assets) = coreInfo.saveToBinary(
         currentPageIndex: currentPageIndex,
+        currentViewport: currentInfiniteViewport,
       );
     } finally {
       coreInfo.assetCache.allowRemovingAssets = true;
@@ -1092,14 +1122,25 @@ class EditorState extends State<Editor> {
     final page = coreInfo.pages.first;
     final previewHeight = page.previewHeight(lineHeight: coreInfo.lineHeight);
     final thumbnailSize = Size(720, 720 * previewHeight / page.size.width);
-    final thumbnail = await EditorExporter.screenshotPage(
-      coreInfo: coreInfo,
-      pageIndex: 0,
-      rasterizeAllStrokes: true,
-      targetSize: thumbnailSize,
-      cropHeight: previewHeight,
-      pixelRatio: 1,
-    );
+    final thumbnail = coreInfo.isInfinite
+        ? await EditorExporter.screenshotInfiniteCanvas(
+            coreInfo: coreInfo,
+            region: InfiniteCanvasGeometry.thumbnailRegion(
+              page,
+              lineHeight: coreInfo.lineHeight,
+            ),
+            rasterizeAllStrokes: true,
+            targetWidth: thumbnailSize.width,
+            pixelRatio: 1,
+          )
+        : await EditorExporter.screenshotPage(
+            coreInfo: coreInfo,
+            pageIndex: 0,
+            rasterizeAllStrokes: true,
+            targetSize: thumbnailSize,
+            cropHeight: previewHeight,
+            pixelRatio: 1,
+          );
     final thumbnailPng = await thumbnail.toByteData(format: .png);
     thumbnail.dispose();
     await FileManager.writeFile(
@@ -1216,6 +1257,23 @@ class EditorState extends State<Editor> {
     photoInfos ??= await _pickPhotosWithFilePicker();
     if (photoInfos.isEmpty) return 0;
 
+    // Images are scaled down to fit in this size...
+    final Size maxImageSize;
+    // ...and their top left corner is placed here.
+    final Offset imagePosition;
+    final visibleRect =
+        _canvasGestureDetectorKey.currentState?.infiniteVisibleRect;
+    if (visibleRect != null) {
+      // On an infinite canvas, place images where the user is looking
+      maxImageSize = visibleRect.size * 0.6;
+      imagePosition =
+          visibleRect.topLeft +
+          Offset(visibleRect.width * 0.2, visibleRect.height * 0.2);
+    } else {
+      maxImageSize = coreInfo.pages[currentPageIndex].size;
+      imagePosition = .zero;
+    }
+
     /// Some Android platforms allow selecting a pdf here.
     /// Tell user to use the Import PDF function instead.
     var triedToPickPdf = false;
@@ -1232,7 +1290,8 @@ class EditorState extends State<Editor> {
             svgString: utf8.decode(photoInfo.bytes),
             svgFile: null,
             pageIndex: currentPageIndex,
-            pageSize: coreInfo.pages[currentPageIndex].size,
+            pageSize: maxImageSize,
+            dstRect: imagePosition & Size.zero,
             onMoveImage: onMoveImage,
             onDeleteImage: onDeleteImage,
             onMiscChange: autosaveAfterDelay,
@@ -1247,7 +1306,8 @@ class EditorState extends State<Editor> {
             extension: photoInfo.extension,
             imageProvider: MemoryImage(photoInfo.bytes),
             pageIndex: currentPageIndex,
-            pageSize: coreInfo.pages[currentPageIndex].size,
+            pageSize: maxImageSize,
+            dstRect: imagePosition & Size.zero,
             onMoveImage: onMoveImage,
             onDeleteImage: onDeleteImage,
             onMiscChange: autosaveAfterDelay,
@@ -1343,6 +1403,11 @@ class EditorState extends State<Editor> {
       return false;
     }
 
+    if (coreInfo.isInfinite) {
+      _importPdfToInfiniteCanvas(pdfDocument, path);
+      return true;
+    }
+
     // insert before the empty page
     final startPageIndex = coreInfo.pages.length - 1;
     final newPages = <EditorPage>[];
@@ -1388,6 +1453,54 @@ class EditorState extends State<Editor> {
     autosaveAfterDelay();
 
     return true;
+  }
+
+  /// Adds the pages of [pdfDocument] to the infinite canvas as images,
+  /// in a column below the existing content.
+  void _importPdfToInfiniteCanvas(PdfDocument pdfDocument, String path) {
+    final page = coreInfo.pages.first;
+    const gap = InfiniteCanvasGeometry.contentPadding;
+    final content = InfiniteCanvasGeometry.contentBounds(
+      page,
+      lineHeight: coreInfo.lineHeight,
+    );
+    var position = content == null
+        ? Offset.zero
+        : Offset(content.left, content.bottom + gap * 2);
+
+    final images = <EditorImage>[];
+    for (final pdfPage in pdfDocument.pages) {
+      // Resize to a similar size to pages
+      final size = EditorPage.normalizePageSize(pdfPage.width, pdfPage.height);
+      images.add(
+        PdfEditorImage(
+          id: coreInfo.nextImageId++,
+          pdfBytes: null,
+          pdfFile: File(path),
+          pdfPage: pdfPage.pageNumber - 1,
+          pageIndex: 0,
+          pageSize: size,
+          dstRect: position & size,
+          naturalSize: pdfPage.size,
+          newImage: false,
+          onMoveImage: onMoveImage,
+          onDeleteImage: onDeleteImage,
+          onMiscChange: autosaveAfterDelay,
+          onLoad: () => setState(() {}),
+          assetCache: coreInfo.assetCache,
+        ),
+      );
+      position = position.translate(0, size.height + gap);
+    }
+
+    history.recordChange(HistoricAdd(strokes: const [], images: images));
+    page.images.addAll(images);
+    if (mounted) setState(() {});
+    autosaveAfterDelay();
+
+    _canvasGestureDetectorKey.currentState?.revealInfiniteRect(
+      images.first.dstRect,
+    );
   }
 
   Future paste() async {
@@ -1456,7 +1569,10 @@ class EditorState extends State<Editor> {
 
   /// Exports the current note as an SBA (Saber Archive) file.
   Future exportAsSba(BuildContext context) async {
-    final sba = await coreInfo.saveToSba(currentPageIndex: currentPageIndex);
+    final sba = await coreInfo.saveToSba(
+      currentPageIndex: currentPageIndex,
+      currentViewport: currentInfiniteViewport,
+    );
     if (!context.mounted) return;
     await FileManager.exportFile(
       '${coreInfo.fileName}.sba',
@@ -1472,6 +1588,8 @@ class EditorState extends State<Editor> {
   /// like selection bounds or the text cursor. It computes a dynamic [pixelRatio]
   /// to ensure high quality while averting Out-Of-Memory exceptions on large canvases.
   Future exportAsPng(BuildContext context) async {
+    if (coreInfo.isInfinite) return _exportInfiniteCanvasAsPng(context);
+
     final page = coreInfo.pages[currentPageIndex];
 
     const maxRasterizableSize = 3000.0;
@@ -1491,6 +1609,39 @@ class EditorState extends State<Editor> {
       if (!context.mounted) return;
       await FileManager.exportFile(
         '${coreInfo.fileName}_page_${currentPageIndex + 1}.png',
+        pngBytes!.buffer.asUint8List(),
+        isImage: true,
+        context: context,
+      );
+    } catch (e, st) {
+      log.severe('Failed to export PNG', e, st);
+    }
+  }
+
+  /// Exports all of the content of an infinite canvas as a PNG image file.
+  Future _exportInfiniteCanvasAsPng(BuildContext context) async {
+    final region = InfiniteCanvasGeometry.exportRegion(
+      coreInfo.pages.first,
+      lineHeight: coreInfo.lineHeight,
+    );
+    final pixelRatio = min(
+      2.0,
+      EditorExporter.maxInfiniteCanvasRasterSize / region.longestSide,
+    );
+
+    try {
+      final image = await EditorExporter.screenshotInfiniteCanvas(
+        coreInfo: coreInfo,
+        region: region,
+        rasterizeAllStrokes: true,
+        pixelRatio: pixelRatio,
+      );
+      final pngBytes = await image.toByteData(format: .png);
+      image.dispose();
+
+      if (!context.mounted) return;
+      await FileManager.exportFile(
+        '${coreInfo.fileName}.png',
         pngBytes!.buffer.asUint8List(),
         isImage: true,
         context: context,
@@ -1540,6 +1691,17 @@ class EditorState extends State<Editor> {
           setAsBackground: null,
           currentTool: currentTool,
           currentScale: double.minPositive,
+        );
+      },
+      isInfinite: coreInfo.isInfinite,
+      initialViewport: coreInfo.initialViewport,
+      infiniteCanvasBuilder: infiniteCanvasBuilder,
+      getInfiniteContentBounds: () {
+        final page = coreInfo.pages.firstOrNull;
+        if (page == null) return null;
+        return InfiniteCanvasGeometry.contentBounds(
+          page,
+          lineHeight: coreInfo.lineHeight,
         );
       },
       transformationController: _transformationController,
@@ -1711,6 +1873,7 @@ class EditorState extends State<Editor> {
               currentTool = Tool.textEditing;
               quillFocus.value = coreInfo.pages[currentPageIndex].quill
                 ..focusNode.requestFocus();
+              if (coreInfo.isInfinite) _revealInfiniteCanvasText();
             }
           }),
           undo: undo,
@@ -1818,40 +1981,43 @@ class EditorState extends State<Editor> {
                   triggerSave: saveToFile,
                 ),
                 actions: [
-                  IconButton(
-                    icon: const AdaptiveIcon(
-                      icon: Icons.insert_page_break,
-                      cupertinoIcon: CupertinoIcons.add,
+                  // An infinite canvas doesn't have pages to manage
+                  if (!coreInfo.isInfinite) ...[
+                    IconButton(
+                      icon: const AdaptiveIcon(
+                        icon: Icons.insert_page_break,
+                        cupertinoIcon: CupertinoIcons.add,
+                      ),
+                      tooltip: t.editor.menu.insertPage,
+                      onPressed: () => setState(() {
+                        final currentPageIndex = this.currentPageIndex;
+                        insertPageAfter(currentPageIndex);
+                        CanvasGestureDetector.scrollToPage(
+                          pageIndex: currentPageIndex + 1,
+                          pages: coreInfo.pages,
+                          screenWidth: MediaQuery.sizeOf(context).width,
+                          transformationController: _transformationController,
+                        );
+                      }),
                     ),
-                    tooltip: t.editor.menu.insertPage,
-                    onPressed: () => setState(() {
-                      final currentPageIndex = this.currentPageIndex;
-                      insertPageAfter(currentPageIndex);
-                      CanvasGestureDetector.scrollToPage(
-                        pageIndex: currentPageIndex + 1,
-                        pages: coreInfo.pages,
-                        screenWidth: MediaQuery.sizeOf(context).width,
-                        transformationController: _transformationController,
-                      );
-                    }),
-                  ),
-                  IconButton(
-                    icon: const AdaptiveIcon(
-                      icon: Icons.grid_view,
-                      cupertinoIcon: CupertinoIcons.rectangle_grid_2x2,
+                    IconButton(
+                      icon: const AdaptiveIcon(
+                        icon: Icons.grid_view,
+                        cupertinoIcon: CupertinoIcons.rectangle_grid_2x2,
+                      ),
+                      tooltip: t.editor.pages,
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => AdaptiveAlertDialog(
+                            title: Text(t.editor.pages),
+                            content: pageManager(context),
+                            actions: const [],
+                          ),
+                        );
+                      },
                     ),
-                    tooltip: t.editor.pages,
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AdaptiveAlertDialog(
-                          title: Text(t.editor.pages),
-                          content: pageManager(context),
-                          actions: const [],
-                        ),
-                      );
-                    },
-                  ),
+                  ],
                   IconButton(
                     icon: const AdaptiveIcon(
                       icon: Icons.more_vert,
@@ -1906,7 +2072,8 @@ class EditorState extends State<Editor> {
         if (coreInfo.readOnly) return;
         final previous = coreInfo.backgroundPattern;
         coreInfo.backgroundPattern = pattern;
-        stows.lastBackgroundPattern.value = pattern;
+        // Infinite canvases have their own default pattern
+        if (!coreInfo.isInfinite) stows.lastBackgroundPattern.value = pattern;
         history.recordChange(
           HistoricBackgroundPatternChange(
             pageIndex: currentPageIndex,
@@ -2012,6 +2179,52 @@ class EditorState extends State<Editor> {
       currentTool: currentTool,
       currentScale: _transformationController.value.approxScale,
     );
+  }
+
+  Widget infiniteCanvasBuilder(
+    BuildContext context,
+    Rect visibleRect,
+    double screenScale,
+  ) {
+    final page = coreInfo.pages.first;
+    // The infinite canvas is always on screen
+    page.isRendered = true;
+    return InfiniteCanvas(
+      originKey: page.innerCanvasKey,
+      page: page,
+      coreInfo: coreInfo,
+      visibleRect: visibleRect,
+      screenScale: screenScale,
+      currentScale: _transformationController.value.approxScale,
+      textEditing: currentTool == Tool.textEditing,
+      currentStroke: Pen.currentStroke,
+      currentSelection: currentTool is Select
+          ? (currentTool as Select).selectResult
+          : null,
+      currentTool: currentTool,
+    );
+  }
+
+  /// Pans an infinite canvas to its text (which starts at the origin)
+  /// if none of it is on screen.
+  void _revealInfiniteCanvasText() {
+    final gestureDetector = _canvasGestureDetectorKey.currentState;
+    final visibleRect = gestureDetector?.infiniteVisibleRect;
+    if (gestureDetector == null || visibleRect == null) return;
+
+    final textBounds =
+        InfiniteCanvasGeometry.textBounds(
+          coreInfo.pages.first,
+          lineHeight: coreInfo.lineHeight,
+        ) ??
+        Rect.fromLTWH(
+          0,
+          0,
+          InfiniteCanvasGeometry.textColumnWidth,
+          coreInfo.lineHeight * 4.0,
+        );
+    if (visibleRect.overlaps(textBounds)) return;
+    gestureDetector.revealInfiniteRect(textBounds);
   }
 
   Widget pageManager(BuildContext context) {
@@ -2143,8 +2356,21 @@ class EditorState extends State<Editor> {
 
   late int _lastCurrentPageIndex = coreInfo.initialPageIndex ?? 0;
 
+  InfiniteViewport? _lastInfiniteViewport;
+
+  /// Where the user is looking on an infinite canvas.
+  ///
+  /// Like [currentPageIndex], the last known value is kept for when the
+  /// canvas isn't available, e.g. when saving as the editor closes.
+  InfiniteViewport? get currentInfiniteViewport {
+    final viewport = _canvasGestureDetectorKey.currentState?.infiniteViewport;
+    if (viewport != null) _lastInfiniteViewport = viewport;
+    return _lastInfiniteViewport;
+  }
+
   /// The index of the page that is currently centered on screen.
   int get currentPageIndex {
+    if (coreInfo.isInfinite) return 0;
     if (!mounted) return _lastCurrentPageIndex;
 
     final screenWidth = MediaQuery.sizeOf(context).width;

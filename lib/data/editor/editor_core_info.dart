@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/data/editor/infinite_canvas_geometry.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
@@ -30,6 +31,7 @@ class EditorCoreInfo {
   /// Increment this if earlier versions of the app can't satisfiably read the file.
   ///
   /// Version history:
+  /// - 20: Infinite canvas notes ([isInfinite])
   /// - 19: Assets are now stored in separate files, and added the `sba` file format.
   /// - 18: [Pencil] tool introduced
   /// - 17: [PdfEditorImage] introduced
@@ -49,7 +51,13 @@ class EditorCoreInfo {
   /// - 3: Store page sizes for each page
   /// - 2: Store width and height in sbn
   /// - 1: Store version in sbn
-  static const sbnVersion = 19;
+  static const sbnVersion = 20;
+
+  /// Paged notes don't use any features introduced after this version,
+  /// so they're saved with this version number instead of [sbnVersion].
+  /// This lets older versions of Saber keep editing them normally,
+  /// while infinite canvases open as read-only in those versions.
+  static const pagedSbnVersion = 19;
 
   /// The reason why the note is read-only,
   /// or `null` if the note is editable.
@@ -75,6 +83,17 @@ class EditorCoreInfo {
   /// Stores the current page index so that it can be restored when the file is reloaded.
   int? initialPageIndex;
 
+  /// Whether this note is a single, infinite canvas instead of
+  /// a stack of pages.
+  ///
+  /// An infinite canvas has exactly one page, whose content can be
+  /// anywhere on the plane (including at negative coordinates).
+  bool isInfinite;
+
+  /// For infinite canvases, stores where the user was looking so that
+  /// it can be restored when the file is reloaded.
+  InfiniteViewport? initialViewport;
+
   static final placeholder =
       EditorCoreInfo._(
         filePath: '',
@@ -99,7 +118,7 @@ class EditorCoreInfo {
   bool get isNotEmpty => !isEmpty;
 
   @visibleForTesting
-  new({required this.filePath, this.readOnlyReason})
+  new({required this.filePath, this.readOnlyReason, this.isInfinite = false})
     : nextImageId = 0,
       backgroundPattern = stows.lastBackgroundPattern.value,
       lineHeight = stows.lastLineHeight.value,
@@ -117,6 +136,8 @@ class EditorCoreInfo {
     required this.lineThickness,
     required this.pages,
     required this.initialPageIndex,
+    this.isInfinite = false,
+    this.initialViewport,
     required AssetCache? assetCache,
   }) : assetCache = assetCache ?? AssetCache() {
     _handleEmptyImageIds();
@@ -192,6 +213,8 @@ class EditorCoreInfo {
           assetCache: assetCache,
         ),
         initialPageIndex: json['c'] as int?,
+        isInfinite: json['inf'] == true,
+        initialViewport: InfiniteViewport.fromJson(json['vp']),
         assetCache: assetCache,
       )
       .._migrateOldStrokesAndImages(
@@ -217,6 +240,7 @@ class EditorCoreInfo {
        lineHeight = stows.lastLineHeight.value,
        lineThickness = stows.lastLineThickness.value,
        pages = [],
+       isInfinite = false,
        assetCache = AssetCache() {
     _migrateOldStrokesAndImages(
       fileVersion: 0,
@@ -328,7 +352,9 @@ class EditorCoreInfo {
 
     // add a page if there are no pages,
     // or if the last page is not empty
-    if (pages.isEmpty || pages.last.isNotEmpty && !onlyFirstPage) {
+    // (infinite canvases only ever have one page)
+    if (pages.isEmpty ||
+        pages.last.isNotEmpty && !onlyFirstPage && !isInfinite) {
       pages.add(EditorPage(size: fallbackPageSize));
     }
 
@@ -474,7 +500,7 @@ class EditorCoreInfo {
     final OrderedAssetCache assets = OrderedAssetCache();
 
     final json = {
-      'v': sbnVersion,
+      'v': isInfinite ? sbnVersion : pagedSbnVersion,
       'ni': nextImageId,
       'b': backgroundColor?.toARGB32(),
       'p': backgroundPattern.name,
@@ -482,6 +508,9 @@ class EditorCoreInfo {
       'lt': lineThickness,
       'z': pages.map((EditorPage page) => page.toJson(assets)).toList(),
       'c': initialPageIndex,
+      if (isInfinite) 'inf': true,
+      if (isInfinite && initialViewport != null)
+        'vp': initialViewport!.toJson(),
     };
 
     return (json, assets);
@@ -496,8 +525,15 @@ class EditorCoreInfo {
   ///
   /// If [currentPageIndex] isn't null,
   /// [initialPageIndex] will be updated to it before saving.
-  Future<List<int>> saveToSba({required int? currentPageIndex}) async {
-    final (bson, assets) = saveToBinary(currentPageIndex: currentPageIndex);
+  /// Likewise for [currentViewport] and [initialViewport].
+  Future<List<int>> saveToSba({
+    required int? currentPageIndex,
+    InfiniteViewport? currentViewport,
+  }) async {
+    final (bson, assets) = saveToBinary(
+      currentPageIndex: currentPageIndex,
+      currentViewport: currentViewport,
+    );
     const filePath = 'main${Editor.extension}';
 
     final archive = Archive();
@@ -520,8 +556,10 @@ class EditorCoreInfo {
   /// Returns the bson bytes and the assets.
   (Uint8List bson, OrderedAssetCache assets) saveToBinary({
     required int? currentPageIndex,
+    InfiniteViewport? currentViewport,
   }) {
     initialPageIndex = currentPageIndex ?? initialPageIndex;
+    initialViewport = currentViewport ?? initialViewport;
     final (json, assets) = toJson();
     final bson = BsonCodec.serialize(json);
     return (bson.byteList, assets);
@@ -543,6 +581,7 @@ class EditorCoreInfo {
     int? lineHeight,
     int? lineThickness,
     List<EditorPage>? pages,
+    bool? isInfinite,
   }) {
     return EditorCoreInfo._(
       filePath: filePath ?? this.filePath,
@@ -554,6 +593,8 @@ class EditorCoreInfo {
       lineThickness: lineThickness ?? this.lineThickness,
       pages: pages ?? this.pages,
       initialPageIndex: initialPageIndex,
+      isInfinite: isInfinite ?? this.isInfinite,
+      initialViewport: initialViewport,
       assetCache: assetCache,
     );
   }

@@ -8,13 +8,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
-import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/components/canvas/pencil_shader.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
 import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:sbn/has_size.dart';
 
-typedef CanvasKey = GlobalKey<State<InnerCanvas>>;
+/// The key of the widget whose local coordinates are this page's coordinates.
+///
+/// For a paged note, this is the page's `InnerCanvas`.
+/// For an infinite canvas, this is the canvas's origin.
+typedef CanvasKey = GlobalKey;
 
 class EditorPage extends ChangeNotifier implements HasSize {
   static const double defaultWidth = 1000;
@@ -38,7 +41,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
   RenderBox? _renderBox;
   RenderBox? get renderBox {
     return _renderBox ??=
-        innerCanvasKey.currentState?.context.findRenderObject() as RenderBox?;
+        innerCanvasKey.currentContext?.findRenderObject() as RenderBox?;
   }
 
   var _isRendered = false;

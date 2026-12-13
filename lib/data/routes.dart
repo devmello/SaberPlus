@@ -18,6 +18,18 @@ abstract class RoutePaths {
     return '$edit?path=${Uri.encodeQueryComponent(filePath)}';
   }
 
+  /// Creates a new infinite canvas note,
+  /// optionally at [filePath] (which shouldn't exist yet).
+  static String editNewInfiniteCanvas([String? filePath]) {
+    final query = [
+      if (filePath != null) 'path=${Uri.encodeQueryComponent(filePath)}',
+      '$infiniteQueryParameter=true',
+    ];
+    return '$edit?${query.join('&')}';
+  }
+
+  static const infiniteQueryParameter = 'infinite';
+
   static String editImportPdf(String filePath, String pdfPath) {
     return '$edit'
         '?path=${Uri.encodeQueryComponent(filePath)}'

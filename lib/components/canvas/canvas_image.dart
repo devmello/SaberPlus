@@ -131,6 +131,13 @@ class _CanvasImageState extends State<CanvasImage> {
               onPanUpdate: active
                   ? (details) {
                       setState(() {
+                        if (!widget.pageSize.isFinite) {
+                          // Infinite canvases don't have edges to clamp to
+                          widget.image.dstRect = widget.image.dstRect.shift(
+                            details.delta,
+                          );
+                          return;
+                        }
                         final fivePercent = min(
                           widget.pageSize.width * 0.05,
                           widget.pageSize.height * 0.05,
@@ -270,9 +277,9 @@ class _CanvasImageState extends State<CanvasImage> {
             redrawImage: () => setState(() {}),
             isBackground: false,
             editor: this.context.findAncestorStateOfType<EditorState>(),
-            toggleAsBackground: () {
-              widget.setAsBackground?.call(widget.image);
-            },
+            toggleAsBackground: widget.setAsBackground == null
+                ? null
+                : () => widget.setAsBackground!(widget.image),
           ),
           actions: const [],
         );

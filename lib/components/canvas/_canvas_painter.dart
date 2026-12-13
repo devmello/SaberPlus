@@ -30,6 +30,8 @@ class CanvasPainter extends CustomPainter {
     required this.totalPages,
     required this.currentScale,
     required this.defaultTextStyle,
+    this.unbounded = false,
+    this.screenScale,
   });
 
   final bool invert;
@@ -45,9 +47,25 @@ class CanvasPainter extends CustomPainter {
   final double currentScale;
   final TextStyle defaultTextStyle;
 
+  /// Whether strokes can be outside of the painter's [Size],
+  /// as on an infinite canvas.
+  final bool unbounded;
+
+  /// How many screen pixels one canvas unit takes up, if strokes should be
+  /// kept at least one pixel wide. Infinite canvases can be zoomed out far
+  /// enough that thin strokes would otherwise fade away.
+  final double? screenScale;
+
+  /// The thinnest a stroke can be drawn (in canvas units), if any.
+  double? get _minStrokeWidth => switch (screenScale) {
+    final screenScale? when screenScale > 0 => 1 / screenScale,
+    _ => null,
+  };
+
   @override
   void paint(Canvas canvas, Size size) {
-    final canvasRect = Offset.zero & size;
+    // A null rect makes highlighter layers as big as the clip (i.e. the screen)
+    final canvasRect = unbounded ? null : Offset.zero & size;
 
     _drawHighlighterStrokes(canvas, canvasRect);
     _drawNonHighlighterStrokes(canvas);
@@ -74,10 +92,12 @@ class CanvasPainter extends CustomPainter {
         showPageIndicator != oldDelegate.showPageIndicator ||
         pageIndex != oldDelegate.pageIndex ||
         totalPages != oldDelegate.totalPages ||
-        currentScale != oldDelegate.currentScale;
+        currentScale != oldDelegate.currentScale ||
+        unbounded != oldDelegate.unbounded ||
+        screenScale != oldDelegate.screenScale;
   }
 
-  void _drawHighlighterStrokes(Canvas canvas, Rect canvasRect) {
+  void _drawHighlighterStrokes(Canvas canvas, Rect? canvasRect) {
     final layerPaint = Paint()
       ..blendMode = invert ? BlendMode.lighten : BlendMode.darken
       ..color = Colors.white.withAlpha(Highlighter.alpha);
@@ -136,7 +156,7 @@ class CanvasPainter extends CustomPainter {
       late final shapePaint = Paint()
         ..color = paint.color
         ..style = .stroke
-        ..strokeWidth = stroke.options.size;
+        ..strokeWidth = max(stroke.options.size, _minStrokeWidth ?? 0);
 
       if (stroke is CircleStroke) {
         canvas.drawCircle(stroke.center, stroke.radius, shapePaint);
@@ -147,9 +167,25 @@ class CanvasPainter extends CustomPainter {
           shapePaint,
         );
       } else {
-        canvas.drawPath(_selectPath(stroke), paint);
+        final path = _selectPath(stroke);
+        canvas.drawPath(path, paint);
+        _outlineIfTooThin(canvas, path, stroke.options.size, paint.color);
       }
     }
+  }
+
+  /// Outlines a stroke's [path] if it is thinner than [_minStrokeWidth],
+  /// so it stays visible when zoomed far out.
+  void _outlineIfTooThin(Canvas canvas, Path path, double size, Color color) {
+    final minStrokeWidth = _minStrokeWidth;
+    if (minStrokeWidth == null || size >= minStrokeWidth) return;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = .stroke
+        ..strokeWidth = minStrokeWidth,
+    );
   }
 
   void _drawCurrentStroke(Canvas canvas) {
@@ -176,6 +212,12 @@ class CanvasPainter extends CustomPainter {
 
     // Current stroke always uses high quality
     canvas.drawPath(currentStroke!.highQualityPath, paint);
+    _outlineIfTooThin(
+      canvas,
+      currentStroke!.highQualityPath,
+      currentStroke!.options.size,
+      color,
+    );
   }
 
   void _drawLaserStroke(Canvas canvas, LaserStroke stroke) {

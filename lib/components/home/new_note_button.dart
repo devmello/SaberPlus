@@ -76,6 +76,21 @@ class _NewNoteButtonState extends State<NewNoteButton> {
           },
         ),
         SpeedDialChild(
+          child: const Icon(Icons.all_inclusive),
+          label: t.home.create.newInfiniteCanvas,
+          onTap: () async {
+            if (widget.path == null) {
+              context.push(RoutePaths.editNewInfiniteCanvas());
+            } else {
+              final newFilePath = await FileManager.newFilePath(
+                '${widget.path}/',
+              );
+              if (!context.mounted) return;
+              context.push(RoutePaths.editNewInfiniteCanvas(newFilePath));
+            }
+          },
+        ),
+        SpeedDialChild(
           child: const Icon(Icons.note_add),
           label: t.home.create.importNote,
           onTap: () async {

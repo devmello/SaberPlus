@@ -166,7 +166,7 @@ void main() {
 
       expect(
         json['v'],
-        EditorCoreInfo.sbnVersion,
+        EditorCoreInfo.pagedSbnVersion,
         reason: 'the note version is unchanged',
       );
       expect(loaded.readOnly, isFalse);

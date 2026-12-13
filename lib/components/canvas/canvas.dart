@@ -44,9 +44,9 @@ class Canvas extends StatelessWidget {
   final double currentScale;
   final bool placeholder;
 
-  OnyxStrokeStyle _getOnyxTool(Tool currentTool) {
-    if (placeholder) return OnyxStrokeStyle.pen;
-    switch (currentTool.toolId) {
+  /// The Onyx pen style that best matches [tool].
+  static OnyxStrokeStyle onyxStrokeStyle(Tool tool) {
+    switch (tool.toolId) {
       case ToolId.fountainPen:
         return OnyxStrokeStyle.brush;
       case ToolId.ballpointPen:
@@ -68,18 +68,20 @@ class Canvas extends StatelessWidget {
     }
   }
 
-  Color _getOnyxColor() {
-    if (currentTool is Pen) {
-      return (currentTool as Pen).color;
+  static Color onyxStrokeColor(Tool tool) {
+    if (tool is Pen) {
+      return tool.color;
     } else {
       return Colors.black;
     }
   }
 
-  double _getOnyxWidth() {
-    if (currentTool is Pen) {
-      final baseSize = (currentTool as Pen).options.size * currentScale;
-      if ((currentTool as Pen).pressureEnabled) {
+  /// The on-screen width of an Onyx pen stroke drawn with [tool]
+  /// when the canvas is zoomed to [scale].
+  static double onyxStrokeWidth(Tool tool, double scale) {
+    if (tool is Pen) {
+      final baseSize = tool.options.size * scale;
+      if (tool.pressureEnabled) {
         return baseSize;
       } else {
         return baseSize * 2;
@@ -111,9 +113,9 @@ class Canvas extends StatelessWidget {
                   height: page.size.height,
                   child: OnyxSdkPenArea(
                     refreshDelay: const Duration(seconds: 1),
-                    strokeStyle: _getOnyxTool(currentTool),
-                    strokeColor: _getOnyxColor(),
-                    strokeWidth: _getOnyxWidth(),
+                    strokeStyle: onyxStrokeStyle(currentTool),
+                    strokeColor: onyxStrokeColor(currentTool),
+                    strokeWidth: onyxStrokeWidth(currentTool, currentScale),
                     child: InnerCanvas(
                       key: page.innerCanvasKey,
                       pageIndex: pageIndex,
