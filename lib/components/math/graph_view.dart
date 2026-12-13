@@ -118,7 +118,13 @@ class _GraphViewState extends State<GraphView> {
                   children: [
                     _buildLegend(invert, colorScheme),
                     for (final parameter in parameters)
-                      _buildSlider(parameter, colorScheme),
+                      GraphParameterSlider(
+                        parameter: parameter,
+                        value: values[parameter]!,
+                        range: ranges[parameter]!,
+                        onChanged: (value) =>
+                            setState(() => values[parameter] = value),
+                      ),
                   ],
                 ),
               ),
@@ -226,43 +232,6 @@ class _GraphViewState extends State<GraphView> {
     );
   }
 
-  Widget _buildSlider(String parameter, ColorScheme colorScheme) {
-    final value = values[parameter]!;
-    final (min, max) = ranges[parameter]!;
-    return Row(
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 96),
-          child: Row(
-            mainAxisSize: .min,
-            children: [
-              MathTypesetter(
-                latex: parameter,
-                fontSize: 18,
-                color: colorScheme.onSurface,
-                onError: (context, error) => Text(parameter),
-              ),
-              Text(' = ${_format(value)}'),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Slider(
-            key: ValueKey('graph-parameter-$parameter'),
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            onChanged: (value) => setState(() => values[parameter] = value),
-          ),
-        ),
-      ],
-    );
-  }
-
-  static String _format(double value) =>
-      LatexCalculator.format(double.parse(value.toStringAsPrecision(3))) ??
-      '$value';
-
   void _onScaleStart(
     ScaleStartDetails details,
     List<double Function(double)?> functions,
@@ -360,4 +329,60 @@ class _GraphViewState extends State<GraphView> {
     }
     return best;
   }
+}
+
+/// A slider for a graph's [parameter], with its name and [value].
+class GraphParameterSlider extends StatelessWidget {
+  const new({
+    super.key,
+    required this.parameter,
+    required this.value,
+    required this.range,
+    required this.onChanged,
+  });
+
+  final String parameter;
+  final double value;
+
+  /// The slider's minimum and maximum (see [GraphView.sliderRange]).
+  final (double, double) range;
+
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final (min, max) = range;
+    return Row(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 96),
+          child: Row(
+            mainAxisSize: .min,
+            children: [
+              MathTypesetter(
+                latex: parameter,
+                fontSize: 18,
+                color: ColorScheme.of(context).onSurface,
+                onError: (context, error) => Text(parameter),
+              ),
+              Text(' = ${_format(value)}'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            key: ValueKey('graph-parameter-$parameter'),
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            onChanged: onChanged,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _format(double value) =>
+      LatexCalculator.format(double.parse(value.toStringAsPrecision(3))) ??
+      '$value';
 }

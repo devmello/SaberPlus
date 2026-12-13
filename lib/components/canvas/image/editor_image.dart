@@ -13,6 +13,7 @@ import 'package:meta/meta.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
+import 'package:saber/components/canvas/image/graph_3d_editor_image.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
 import 'package:saber/components/canvas/image/table_editor_image.dart';
@@ -134,6 +135,15 @@ sealed class EditorImage extends ChangeNotifier {
     // So are graphs (see GraphEditorImage).
     if (json[GraphEditorImage.graphKey] is Map) {
       return GraphEditorImage.fromJson(
+        json,
+        inlineAssets: inlineAssets,
+        isThumbnail: isThumbnail,
+        sbnPath: sbnPath,
+        assetCache: assetCache,
+      );
+    }
+    if (json[Graph3DEditorImage.graph3dKey] is Map) {
+      return Graph3DEditorImage.fromJson(
         json,
         inlineAssets: inlineAssets,
         isThumbnail: isThumbnail,
