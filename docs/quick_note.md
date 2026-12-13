@@ -70,7 +70,7 @@ preferences.
   activities and the tile service.
 - No new permissions or packages. (`BIND_QUICK_SETTINGS_TILE` protects the
   tile service; it isn't requested by the app.)
-- `shortcuts.xml` names the package `com.adilhanney.saber`: change it if the
+- `shortcuts.xml` names the package `com.adilhanney.saber.fork`: change it if the
   `applicationId` changes.
 
 ## Samsung (One UI)
@@ -120,10 +120,10 @@ Build and install as usual, then:
 
 1. Shortcuts: long-press Saber's icon → **New note**. With the app open on
    another note, the new note opens on top and Back returns to that note.
-   Repeat after `adb shell am force-stop com.adilhanney.saber` (cold
+   Repeat after `adb shell am force-stop com.adilhanney.saber.fork` (cold
    start) and with **New canvas** (an infinite canvas opens).
    Same without the launcher:
-   `adb shell am start -n com.adilhanney.saber/.MainActivity -a com.adilhanney.saber.action.NEW_NOTE`
+   `adb shell am start -n com.adilhanney.saber.fork/com.adilhanney.saber.MainActivity -a com.adilhanney.saber.action.NEW_NOTE`
 2. Tile: Settings → Quick note → Quick note tile (or edit Quick Settings).
    Tap it while unlocked: the app opens a new note.
 3. Tile on the lock screen: lock, wake the screen, open Quick Settings,

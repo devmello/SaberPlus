@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Quick note (fork feature): long-press the launcher icon to start a new note.
-     If the applicationId changes, change targetPackage too. -->
+     targetPackage must match applicationId in android/app/build.gradle.kts. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="new_note"
@@ -9,7 +9,7 @@
         android:shortcutShortLabel="@string/quick_note_shortcut_new_note">
         <intent
             android:action="com.adilhanney.saber.action.NEW_NOTE"
-            android:targetPackage="com.adilhanney.saber"
+            android:targetPackage="com.adilhanney.saber.fork"
             android:targetClass="com.adilhanney.saber.QuickNoteShortcutActivity" />
     </shortcut>
     <shortcut
@@ -20,7 +20,7 @@
         android:shortcutLongLabel="@string/quick_note_shortcut_new_infinite_canvas_long">
         <intent
             android:action="com.adilhanney.saber.action.NEW_INFINITE_CANVAS"
-            android:targetPackage="com.adilhanney.saber"
+            android:targetPackage="com.adilhanney.saber.fork"
             android:targetClass="com.adilhanney.saber.QuickNoteShortcutActivity" />
     </shortcut>
 </shortcuts>

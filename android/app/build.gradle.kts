@@ -29,7 +29,10 @@ android {
 
     defaultConfig {
         // https://flutter.dev/to/review-gradle-config
-        applicationId = "com.adilhanney.saber"
+        // Fork: its own ID, so it installs next to upstream Saber, which is
+        // signed with a different key. Also change targetPackage in
+        // res/xml/shortcuts.xml if this changes.
+        applicationId = "com.adilhanney.saber.fork"
         // If you change this minSdk, also update patches/pre/remove_proprietary_dependencies.sh.
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
