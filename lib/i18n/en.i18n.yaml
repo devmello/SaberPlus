@@ -455,7 +455,8 @@ math:
     open: Open graph
     resetView: Reset view
     noStrokes: Select a function you wrote, like y = 2x + 1.
-    notGraphable: Can't graph this. Write something like y = 2x + 1.
+    notGraphable: Can't graph this. Write something like y = 2x + 1, or z = x² − y² for a 3D graph.
+    mixed: A graph can't have both 2D and 3D functions. Select only the handwriting to make a new graph.
     render: Couldn't draw the graph.
   settings:
     title: Math recognition

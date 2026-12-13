@@ -1707,8 +1707,11 @@ class Translations$math$graph$en {
 	/// en: 'Select a function you wrote, like y = 2x + 1.'
 	String get noStrokes => 'Select a function you wrote, like y = 2x + 1.';
 
-	/// en: 'Can't graph this. Write something like y = 2x + 1.'
-	String get notGraphable => 'Can\'t graph this. Write something like y = 2x + 1.';
+	/// en: 'Can't graph this. Write something like y = 2x + 1, or z = x² − y² for a 3D graph.'
+	String get notGraphable => 'Can\'t graph this. Write something like y = 2x + 1, or z = x² − y² for a 3D graph.';
+
+	/// en: 'A graph can't have both 2D and 3D functions. Select only the handwriting to make a new graph.'
+	String get mixed => 'A graph can\'t have both 2D and 3D functions. Select only the handwriting to make a new graph.';
 
 	/// en: 'Couldn't draw the graph.'
 	String get render => 'Couldn\'t draw the graph.';
