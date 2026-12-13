@@ -438,3 +438,5 @@ math:
     replaceStrokesDescription: Remove the handwriting after converting it. If off, the equation is placed below it.
     autoConvert: Convert automatically
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
+    answers: Answers
+    answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."

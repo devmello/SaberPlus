@@ -1000,6 +1000,7 @@ class EditorState extends State<Editor> {
   }
 
   void autosaveAfterDelay() {
+    mathAutoConverter.onNoteChanged();
     if (history.isCurrentStateSaved) return cancelAutosaveAndMarkSaved();
 
     late final void Function() callback;

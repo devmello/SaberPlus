@@ -91,7 +91,16 @@ class EditorHistory {
   /// whether the current state is saved or not.
   void markLastChangeAsSaved() {
     _lastSaved = _past.lastOrNull;
+    _changedOutsideHistory = false;
   }
+
+  /// Whether something changed that isn't in the history,
+  /// such as a math answer: see [markChangedOutsideHistory].
+  var _changedOutsideHistory = false;
+
+  /// Marks the current state as unsaved after a change that
+  /// isn't recorded in the history.
+  void markChangedOutsideHistory() => _changedOutsideHistory = true;
 
   /// Whether the current state is saved to disk.
   ///
@@ -99,7 +108,7 @@ class EditorHistory {
   /// not whether _past is empty. This is because _past items can be discarded
   /// if the history exceeds [maxHistoryLength].
   bool get isCurrentStateSaved {
-    return _past.lastOrNull == _lastSaved;
+    return !_changedOutsideHistory && _past.lastOrNull == _lastSaved;
   }
 
   /// Removes the last history item due to a rejected stroke.

@@ -11,6 +11,7 @@ import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/components/canvas/pencil_shader.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
+import 'package:saber/data/math/math_lines.dart';
 import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:sbn/has_size.dart';
 
@@ -142,7 +143,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
     required AssetCache assetCache,
   }) {
     final size = Size(json['w'] ?? defaultWidth, json['h'] ?? defaultHeight);
-    return EditorPage(
+    final page = EditorPage(
       size: size,
       strokes: parseStrokesJson(
         json['s'] as List?,
@@ -177,6 +178,8 @@ class EditorPage extends ChangeNotifier implements HasSize {
             )
           : null,
     );
+    MathNoteLines.readJson(page, json[MathNoteLines.key]);
+    return page;
   }
 
   Map<String, dynamic> toJson(OrderedAssetCache assets) => {
@@ -189,6 +192,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
     if (!quill.controller.document.isEmpty())
       'q': quill.controller.document.toDelta().toJson(),
     if (backgroundImage != null) 'b': backgroundImage?.toJson(assets),
+    MathNoteLines.key: ?MathNoteLines.toJson(this),
   };
 
   /// Compares two strokes by pen type, then highlighter color.

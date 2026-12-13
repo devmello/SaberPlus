@@ -1590,6 +1590,12 @@ class Translations$math$settings$en {
 
 	/// en: 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.'
 	String get autoConvertDescription => 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.';
+
+	/// en: 'Answers'
+	String get answers => 'Answers';
+
+	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
+	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
 }
 
 // Path: sentry.consent.description

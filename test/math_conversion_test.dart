@@ -5,18 +5,25 @@ import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
+import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/math/math_answers.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_edit_dialog.dart';
 import 'package:saber/components/math/math_typesetter.dart';
+import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/math/handwriting_glyphs.dart';
+import 'package:saber/data/math/math_lines.dart';
+import 'package:saber/data/math/math_prefs.dart';
 import 'package:saber/data/math/math_recognizer.dart';
 import 'package:saber/data/math/png_text_chunk.dart';
+import 'package:saber/data/math/selection_rasterizer.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
@@ -345,7 +352,11 @@ void main() {
         delay: delay ?? Duration.zero,
       );
       MathAutoConverter.debugRecognizer = recognizer;
-      addTearDown(() => MathAutoConverter.debugRecognizer = null);
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() {
+        MathAutoConverter.debugRecognizer = null;
+        MathAnswers.debugGlyphs = null;
+      });
       return recognizer;
     }
 
@@ -493,6 +504,269 @@ void main() {
         const Offset(2, 2),
       ], color: Colors.red);
       expect(MathAutoConverter.dominantColor([blue, red]), Colors.red);
+    });
+  });
+
+  group('Answers', () {
+    MathRecognition read(String latex) =>
+        MathRecognition(latex: latex, confidence: 0.99, engine: 'mock');
+
+    MockMathRecognizer useRecognizer(List<Object> results) {
+      final recognizer = MockMathRecognizer(results);
+      MathAutoConverter.debugRecognizer = recognizer;
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() {
+        MathAutoConverter.debugRecognizer = null;
+        MathAnswers.debugGlyphs = null;
+      });
+      return recognizer;
+    }
+
+    /// Writes an X on the first page, as the pen tool would.
+    List<Stroke> write(
+      EditorState editor, {
+      double left = 100,
+      double top = 100,
+    }) {
+      final page = editor.coreInfo.pages.first;
+      final strokes = [
+        _stroke([Offset(left, top), Offset(left + 60, top + 60)]),
+        _stroke([Offset(left, top + 60), Offset(left + 60, top)]),
+      ];
+      for (final stroke in strokes) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter.onStrokeAdded(stroke);
+      }
+      return strokes;
+    }
+
+    Future<void> pause(WidgetTester tester) async {
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+    }
+
+    MathNoteLine lineOf(EditorPage page, List<Stroke> ink) =>
+        MathNoteLines.of(page)
+            .singleWhere((line) => line.strokes.first == ink.first);
+
+    testGoldens('writes the answer after =, keeping the ink', (tester) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read(r'12\times4=')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+
+      final line = MathNoteLines.of(page).single;
+      expect(line.shown, '48');
+      expect(line.answer, isNotEmpty);
+      expect(page.images, isEmpty);
+      expect(page.strokes, hasLength(ink.length + line.answer.length));
+      expect(page.strokes, containsAll([...ink, ...line.answer]));
+      final inkBounds = SelectionRasterizer.bounds(ink);
+      final answerBounds = SelectionRasterizer.bounds(line.answer);
+      expect(answerBounds.left, greaterThan(inkBounds.right));
+      expect(answerBounds.height, lessThan(inkBounds.height * 1.5));
+      expect(line.answer.every((s) => s.color == Colors.blue), isTrue);
+      expect(editor.history.canUndo, isFalse, reason: 'not an undo step');
+      expect(editor.history.isCurrentStateSaved, isFalse, reason: 'saved');
+    });
+
+    testGoldens('removes the answer with its line, and brings it back', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2+3=')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+      final first = MathNoteLines.of(page).single.answer;
+      expect(first, isNotEmpty);
+
+      page.strokes.removeWhere(ink.contains); // e.g. lasso and delete
+      editor.autosaveAfterDelay();
+      await _settle(tester);
+      expect(page.strokes, isNot(containsAll(first)));
+      expect(page.strokes.where((s) => !ink.contains(s)), isEmpty);
+
+      ink.forEach(page.insertStroke); // undo
+      editor.autosaveAfterDelay();
+      await _settle(tester);
+      final line = MathNoteLines.of(page).single;
+      expect(line.shown, '5');
+      expect(page.strokes, hasLength(ink.length + line.answer.length));
+
+      first.forEach(page.insertStroke); // undo again: the old answer
+      editor.autosaveAfterDelay();
+      await _settle(tester);
+      expect(page.strokes, hasLength(ink.length + line.answer.length));
+    });
+
+    testGoldens('uses variables, and updates answers when they change', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([
+        read('x=5'),
+        read('x^{2}+1='),
+        read('x=7'),
+      ]);
+      final page = editor.coreInfo.pages.first;
+      final definition = write(editor);
+      await pause(tester);
+      final calculation = write(editor, top: 300);
+      await pause(tester);
+      expect(lineOf(page, definition).answer, isEmpty);
+      expect(lineOf(page, calculation).shown, '26');
+      expect(editor.mathAutoConverter.variables, {'x': 5});
+
+      final edit = write(editor, left: 170);
+      await pause(tester);
+      expect(recognizer.inputs.last.strokes, [...definition, ...edit]);
+      expect(MathNoteLines.of(page), hasLength(2));
+      expect(lineOf(page, calculation).shown, '50');
+      expect(editor.mathAutoConverter.variables, {'x': 7});
+    });
+
+    testGoldens('reads a partly erased line again', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([read('12+1='), read('2+1=')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+      expect(MathNoteLines.of(page).single.shown, '13');
+
+      page.strokes.remove(ink.first); // erased
+      editor.autosaveAfterDelay();
+      await pause(tester);
+      expect(recognizer.inputs.last.strokes, [ink.last]);
+      final line = MathNoteLines.of(page).single;
+      expect(line.strokes, [ink.last]);
+      expect(line.shown, '3');
+      expect(page.strokes, hasLength(1 + line.answer.length));
+    });
+
+    testGoldens('keeps a calculation ink when you write your own answer', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2+3='), read('2+3=5')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+      expect(MathNoteLines.of(page).single.shown, '5');
+
+      final own = write(editor, left: 170);
+      await pause(tester);
+      expect(MathNoteLines.hasLines(page), isFalse);
+      expect(page.strokes, unorderedEquals([...ink, ...own]));
+      expect(page.images, isEmpty, reason: 'not converted either');
+    });
+
+    testGoldens('keeps lines with unknown variables without an answer', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('y+1=')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+      expect(MathNoteLines.of(page).single.shown, isNull);
+      expect(page.strokes, ink);
+      expect(page.images, isEmpty);
+    });
+
+    testGoldens('converts calculations as before when answers are off', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      mathStows.answers.value = false;
+      addTearDown(() => mathStows.answers.value = true);
+      useRecognizer([read(r'12\times4=')]);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await pause(tester);
+      expect(page.strokes, isEmpty);
+      expect((page.images.single as MathEditorImage).latex, r'12\times4=');
+      expect(MathNoteLines.hasLines(page), isFalse);
+    });
+  });
+
+  group('MathNoteLines', () {
+    List<Stroke> strokes(int count) => [
+      for (var i = 0; i < count; i++)
+        _stroke([Offset(i * 10, 0), Offset(i * 10 + 5, 5)]),
+    ];
+
+    EditorPage reload(Map<String, dynamic> json) => EditorPage.fromJson(
+      json,
+      inlineAssets: null,
+      readOnly: false,
+      fileVersion: EditorCoreInfo.sbnVersion,
+      sbnPath: '/test',
+      assetCache: AssetCache(),
+    );
+
+    test('saves lines by stroke index and reads them back', () {
+      final page = EditorPage(strokes: strokes(6));
+      MathNoteLines.of(page).add(
+        MathNoteLine(
+          strokes: page.strokes.sublist(1, 4),
+          latex: '2+2=',
+          answer: page.strokes.sublist(4),
+          shown: '4',
+        ),
+      );
+      final json = page.toJson(OrderedAssetCache());
+      expect(json[MathNoteLines.key], {
+        'l': [
+          {
+            't': '2+2=',
+            's': [1, 2, 3],
+            'a': [4, 5],
+            'r': '4',
+          },
+        ],
+      });
+
+      final copy = reload(json);
+      final line = MathNoteLines.of(copy).single;
+      expect(line.latex, '2+2=');
+      expect(line.strokes, copy.strokes.sublist(1, 4));
+      expect(line.answer, copy.strokes.sublist(4));
+      expect(line.shown, '4');
+      expect(line.active, isTrue);
+    });
+
+    test('saves nothing without lines, and skips erased ones', () {
+      final page = EditorPage(strokes: strokes(2));
+      expect(page.toJson(OrderedAssetCache()), isNot(contains('mx')));
+      MathNoteLines.of(page).add(
+        MathNoteLine(strokes: [...page.strokes], latex: 'x=1')..active = false,
+      );
+      expect(page.toJson(OrderedAssetCache()), isNot(contains('mx')));
+    });
+
+    test('older notes, and lines that do not fit, load without lines', () {
+      final json = EditorPage(strokes: strokes(2)).toJson(OrderedAssetCache());
+      expect(MathNoteLines.hasLines(reload(json)), isFalse);
+      json[MathNoteLines.key] = {
+        'l': [
+          {
+            't': '1+1=',
+            's': [0, 9],
+          },
+          {
+            's': [0],
+          },
+          'nonsense',
+        ],
+      };
+      expect(MathNoteLines.hasLines(reload(json)), isFalse);
+      json[MathNoteLines.key] = 'nonsense';
+      expect(MathNoteLines.hasLines(reload(json)), isFalse);
     });
   });
 
