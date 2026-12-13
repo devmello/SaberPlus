@@ -12,11 +12,13 @@ import 'package:path/path.dart' as p;
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/data/audio/audio_recording.dart';
 import 'package:saber/data/editor/infinite_canvas_geometry.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tags/note_tags.dart';
 import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:sbn/canvas_background_pattern.dart';
@@ -94,6 +96,11 @@ class EditorCoreInfo {
   /// it can be restored when the file is reloaded.
   InfiniteViewport? initialViewport;
 
+  /// The note's tags, saved under [NoteTags.key].
+  List<String> tags = const [];
+  /// Audio recorded with this note (fork feature, see [AudioRecording]).
+  var recordings = <AudioRecording>[];
+
   static final placeholder =
       EditorCoreInfo._(
         filePath: '',
@@ -138,6 +145,7 @@ class EditorCoreInfo {
     required this.initialPageIndex,
     this.isInfinite = false,
     this.initialViewport,
+    this.tags = const [],
     required AssetCache? assetCache,
   }) : assetCache = assetCache ?? AssetCache() {
     _handleEmptyImageIds();
@@ -215,6 +223,7 @@ class EditorCoreInfo {
         initialPageIndex: json['c'] as int?,
         isInfinite: json['inf'] == true,
         initialViewport: InfiniteViewport.fromJson(json['vp']),
+        tags: NoteTags.fromJson(json[NoteTags.key]),
         assetCache: assetCache,
       )
       .._migrateOldStrokesAndImages(
@@ -227,8 +236,13 @@ class EditorCoreInfo {
             : null,
         onlyFirstPage: onlyFirstPage,
       )
+      ..recordings = AudioRecording.listFromJson(json[AudioRecording.key])
+      .._applyRecordingStrokeTimes()
       .._sortStrokes();
   }
+
+  void _applyRecordingStrokeTimes() =>
+      AudioRecording.applyStrokeTimes(recordings, pages);
 
   /// Old json format is just a list of strokes
   new fromOldJson(
@@ -511,6 +525,13 @@ class EditorCoreInfo {
       if (isInfinite) 'inf': true,
       if (isInfinite && initialViewport != null)
         'vp': initialViewport!.toJson(),
+      NoteTags.key: ?NoteTags.toJson(tags),
+      AudioRecording.key: ?AudioRecording.listToJson(
+        recordings,
+        pages: pages,
+        assets: assets,
+        sbnPath: filePath,
+      ),
     };
 
     return (json, assets);
@@ -595,6 +616,7 @@ class EditorCoreInfo {
       initialPageIndex: initialPageIndex,
       isInfinite: isInfinite ?? this.isInfinite,
       initialViewport: initialViewport,
+      tags: tags,
       assetCache: assetCache,
     );
   }

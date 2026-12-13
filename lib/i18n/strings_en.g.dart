@@ -48,6 +48,14 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
 	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
 	late final Translations$math$en math = Translations$math$en.internal(_root);
+	late final Translations$tables$en tables = Translations$tables$en.internal(_root);
+	late final Translations$ai$en ai = Translations$ai$en.internal(_root);
+	late final Translations$tags$en tags = Translations$tags$en.internal(_root);
+	late final Translations$noteLinks$en noteLinks = Translations$noteLinks$en.internal(_root);
+	late final Translations$scan$en scan = Translations$scan$en.internal(_root);
+	late final Translations$quickNote$en quickNote = Translations$quickNote$en.internal(_root);
+	late final Translations$search$en search = Translations$search$en.internal(_root);
+	late final Translations$audio$en audio = Translations$audio$en.internal(_root);
 }
 
 // Path: common
@@ -388,6 +396,290 @@ class Translations$math$en {
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
 	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
+}
+
+// Path: tables
+class Translations$tables$en {
+	Translations$tables$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Table'
+	String get button => 'Table';
+
+	/// en: 'Edit table'
+	String get edit => 'Edit table';
+
+	/// en: 'Header row'
+	String get headerRow => 'Header row';
+
+	/// en: 'Couldn't draw the table.'
+	String get render => 'Couldn\'t draw the table.';
+
+	late final Translations$tables$size$en size = Translations$tables$size$en.internal(_root);
+	late final Translations$tables$editor$en editor = Translations$tables$editor$en.internal(_root);
+}
+
+// Path: ai
+class Translations$ai$en {
+	Translations$ai$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Writing tools'
+	String get tools => 'Writing tools';
+
+	/// en: 'Writing tools for the selection'
+	String get selectionTools => 'Writing tools for the selection';
+
+	/// en: 'Summarize'
+	String get summarize => 'Summarize';
+
+	/// en: 'Format text'
+	String get format => 'Format text';
+
+	/// en: 'Translate'
+	String get translate => 'Translate';
+
+	/// en: 'Check spelling'
+	String get spellCheck => 'Check spelling';
+
+	late final Translations$ai$working$en working = Translations$ai$working$en.internal(_root);
+	late final Translations$ai$result$en result = Translations$ai$result$en.internal(_root);
+	late final Translations$ai$empty$en empty = Translations$ai$empty$en.internal(_root);
+
+	/// en: 'This text is too long to format at once. Select part of it and try again.'
+	String get formatTooLong => 'This text is too long to format at once. Select part of it and try again.';
+
+	late final Translations$ai$translateDialog$en translateDialog = Translations$ai$translateDialog$en.internal(_root);
+	late final Translations$ai$offlineModels$en offlineModels = Translations$ai$offlineModels$en.internal(_root);
+	late final Translations$ai$spelling$en spelling = Translations$ai$spelling$en.internal(_root);
+	late final Translations$ai$setup$en setup = Translations$ai$setup$en.internal(_root);
+	late final Translations$ai$errors$en errors = Translations$ai$errors$en.internal(_root);
+	late final Translations$ai$settings$en settings = Translations$ai$settings$en.internal(_root);
+}
+
+// Path: tags
+class Translations$tags$en {
+	Translations$tags$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Tags'
+	String get title => 'Tags';
+
+	/// en: 'Add tag'
+	String get add => 'Add tag';
+
+	/// en: 'Add a tag'
+	String get addTitle => 'Add a tag';
+
+	/// en: 'Tag name'
+	String get hint => 'Tag name';
+
+	/// en: 'Your tags'
+	String get existing => 'Your tags';
+
+	/// en: 'Remove tag'
+	String get remove => 'Remove tag';
+
+	/// en: '+$n'
+	String more({required Object n}) => '+${n}';
+
+	/// en: 'Show notes tagged $tag'
+	String filter({required Object tag}) => 'Show notes tagged ${tag}';
+}
+
+// Path: noteLinks
+class Translations$noteLinks$en {
+	Translations$noteLinks$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Link to a note'
+	String get insert => 'Link to a note';
+
+	/// en: 'Link to a note'
+	String get pickTitle => 'Link to a note';
+
+	/// en: 'Search notes'
+	String get search => 'Search notes';
+
+	/// en: 'You don't have any other notes yet'
+	String get noNotes => 'You don\'t have any other notes yet';
+
+	/// en: 'No notes match your search'
+	String get noMatches => 'No notes match your search';
+
+	/// en: 'Copy link to this note'
+	String get copy => 'Copy link to this note';
+
+	/// en: 'Link copied. Paste it into typed text to link to this note.'
+	String get copied => 'Link copied. Paste it into typed text to link to this note.';
+
+	/// en: 'Couldn't find "$name". It may have been renamed, moved or deleted.'
+	String missing({required Object name}) => 'Couldn\'t find "${name}". It may have been renamed, moved or deleted.';
+}
+
+// Path: scan
+class Translations$scan$en {
+	Translations$scan$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Scan'
+	String get scan => 'Scan';
+
+	/// en: 'Copy text'
+	String get copyText => 'Copy text';
+
+	/// en: 'Insert as text'
+	String get insertText => 'Insert as text';
+
+	/// en: 'Finding text…'
+	String get recognizing => 'Finding text…';
+
+	/// en: 'Text copied'
+	String get textCopied => 'Text copied';
+
+	/// en: 'No text found in this image'
+	String get noText => 'No text found in this image';
+
+	/// en: 'Couldn't find the text in this image'
+	String get recognitionFailed => 'Couldn\'t find the text in this image';
+
+	/// en: 'The scanner isn't available on this device. It needs Google Play services, and an internet connection the first time.'
+	String get unavailable => 'The scanner isn\'t available on this device. It needs Google Play services, and an internet connection the first time.';
+
+	/// en: 'Couldn't scan the pages'
+	String get failed => 'Couldn\'t scan the pages';
+
+	/// en: '(one) {Added the scanned page at the end of the note} (other) {Added $n scanned pages at the end of the note}'
+	String addedPages({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Added the scanned page at the end of the note',
+		other: 'Added ${n} scanned pages at the end of the note',
+	);
+}
+
+// Path: quickNote
+class Translations$quickNote$en {
+	Translations$quickNote$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	late final Translations$quickNote$settings$en settings = Translations$quickNote$settings$en.internal(_root);
+}
+
+// Path: search
+class Translations$search$en {
+	Translations$search$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Search notes'
+	String get tooltip => 'Search notes';
+
+	/// en: 'Search notes'
+	String get hint => 'Search notes';
+
+	/// en: 'Find notes by their title, typed text, equations, graphs and handwriting.'
+	String get prompt => 'Find notes by their title, typed text, equations, graphs and handwriting.';
+
+	/// en: 'Find notes by their title, typed text, equations and graphs. Handwriting can't be searched on this device.'
+	String get promptWithoutHandwriting => 'Find notes by their title, typed text, equations and graphs. Handwriting can\'t be searched on this device.';
+
+	/// en: 'No notes found'
+	String get noResults => 'No notes found';
+
+	/// en: 'Indexing notes… $n left'
+	String indexing({required Object n}) => 'Indexing notes… ${n} left';
+
+	/// en: 'Handwriting isn't searchable yet. Download the handwriting recognition model in Settings.'
+	String get handwritingModelMissing => 'Handwriting isn\'t searchable yet. Download the handwriting recognition model in Settings.';
+
+	/// en: 'Open settings'
+	String get openSettings => 'Open settings';
+
+	/// en: 'Page $n'
+	String page({required Object n}) => 'Page ${n}';
+
+	late final Translations$search$matched$en matched = Translations$search$matched$en.internal(_root);
+}
+
+// Path: audio
+class Translations$audio$en {
+	Translations$audio$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Audio recordings'
+	String get title => 'Audio recordings';
+
+	/// en: 'Record audio'
+	String get record => 'Record audio';
+
+	/// en: 'Stop recording'
+	String get stopRecording => 'Stop recording';
+
+	/// en: 'Recording $time'
+	String recordingFor({required Object time}) => 'Recording ${time}';
+
+	/// en: 'Recordings'
+	String get recordings => 'Recordings';
+
+	/// en: 'No recordings yet'
+	String get noRecordings => 'No recordings yet';
+
+	/// en: 'Play'
+	String get play => 'Play';
+
+	/// en: 'Pause'
+	String get pause => 'Pause';
+
+	/// en: 'Close'
+	String get close => 'Close';
+
+	/// en: 'Play from here'
+	String get playFromHere => 'Play from here';
+
+	/// en: 'Delete recording'
+	String get delete => 'Delete recording';
+
+	/// en: 'Delete this recording?'
+	String get deleteTitle => 'Delete this recording?';
+
+	/// en: 'The audio and its transcript will be removed from this note. This can't be undone.'
+	String get deleteMessage => 'The audio and its transcript will be removed from this note. This can\'t be undone.';
+
+	/// en: 'Saber needs access to the microphone to record.'
+	String get microphoneDenied => 'Saber needs access to the microphone to record.';
+
+	/// en: 'Couldn't start recording.'
+	String get recordingFailed => 'Couldn\'t start recording.';
+
+	/// en: 'Recording stopped because the microphone was interrupted. What was recorded is saved.'
+	String get recordingStopped => 'Recording stopped because the microphone was interrupted. What was recorded is saved.';
+
+	/// en: 'Couldn't play this recording.'
+	String get playbackFailed => 'Couldn\'t play this recording.';
+
+	late final Translations$audio$transcript$en transcript = Translations$audio$transcript$en.internal(_root);
+	late final Translations$audio$settings$en settings = Translations$audio$settings$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1707,8 +1999,11 @@ class Translations$math$graph$en {
 	/// en: 'Select a function you wrote, like y = 2x + 1.'
 	String get noStrokes => 'Select a function you wrote, like y = 2x + 1.';
 
-	/// en: 'Can't graph this. Write something like y = 2x + 1.'
-	String get notGraphable => 'Can\'t graph this. Write something like y = 2x + 1.';
+	/// en: 'Can't graph this. Write something like y = 2x + 1, or z = x² − y² for a 3D graph.'
+	String get notGraphable => 'Can\'t graph this. Write something like y = 2x + 1, or z = x² − y² for a 3D graph.';
+
+	/// en: 'A graph can't have both 2D and 3D functions. Select only the handwriting to make a new graph.'
+	String get mixed => 'A graph can\'t have both 2D and 3D functions. Select only the handwriting to make a new graph.';
 
 	/// en: 'Couldn't draw the graph.'
 	String get render => 'Couldn\'t draw the graph.';
@@ -1772,6 +2067,508 @@ class Translations$math$settings$en {
 
 	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
 	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
+}
+
+// Path: tables.size
+class Translations$tables$size$en {
+	Translations$tables$size$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'New table'
+	String get title => 'New table';
+
+	/// en: 'Rows'
+	String get rows => 'Rows';
+
+	/// en: 'Columns'
+	String get columns => 'Columns';
+
+	/// en: 'Fewer rows'
+	String get fewerRows => 'Fewer rows';
+
+	/// en: 'More rows'
+	String get moreRows => 'More rows';
+
+	/// en: 'Fewer columns'
+	String get fewerColumns => 'Fewer columns';
+
+	/// en: 'More columns'
+	String get moreColumns => 'More columns';
+
+	/// en: 'Create'
+	String get create => 'Create';
+}
+
+// Path: tables.editor
+class Translations$tables$editor$en {
+	Translations$tables$editor$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Table'
+	String get title => 'Table';
+
+	/// en: 'Add row below'
+	String get addRow => 'Add row below';
+
+	/// en: 'Delete row'
+	String get deleteRow => 'Delete row';
+
+	/// en: 'Add column to the right'
+	String get addColumn => 'Add column to the right';
+
+	/// en: 'Delete column'
+	String get deleteColumn => 'Delete column';
+
+	/// en: 'Insert'
+	String get insert => 'Insert';
+
+	/// en: 'Save'
+	String get save => 'Save';
+}
+
+// Path: ai.working
+class Translations$ai$working$en {
+	Translations$ai$working$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Summarizing…'
+	String get summarize => 'Summarizing…';
+
+	/// en: 'Formatting…'
+	String get format => 'Formatting…';
+
+	/// en: 'Translating…'
+	String get translate => 'Translating…';
+
+	/// en: 'Checking spelling…'
+	String get spellCheck => 'Checking spelling…';
+}
+
+// Path: ai.result
+class Translations$ai$result$en {
+	Translations$ai$result$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Summary'
+	String get summary => 'Summary';
+
+	/// en: 'Translation'
+	String get translation => 'Translation';
+
+	/// en: 'Formatted text'
+	String get formatted => 'Formatted text';
+
+	/// en: 'Applying replaces the text. You can undo it.'
+	String get formatHint => 'Applying replaces the text. You can undo it.';
+
+	/// en: 'Copy'
+	String get copy => 'Copy';
+
+	/// en: 'Copied'
+	String get copied => 'Copied';
+
+	/// en: 'Insert'
+	String get insert => 'Insert';
+
+	/// en: 'Insert on a new page'
+	String get insertOnNewPage => 'Insert on a new page';
+
+	/// en: 'Apply'
+	String get apply => 'Apply';
+
+	/// en: 'This note is long, so only its first $count characters were used.'
+	String truncated({required Object count}) => 'This note is long, so only its first ${count} characters were used.';
+}
+
+// Path: ai.empty
+class Translations$ai$empty$en {
+	Translations$ai$empty$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'There's no text in this note yet.'
+	String get note => 'There\'s no text in this note yet.';
+
+	/// en: 'There's no typed text to format here.'
+	String get typed => 'There\'s no typed text to format here.';
+
+	/// en: 'No text was found in the selection.'
+	String get selection => 'No text was found in the selection.';
+}
+
+// Path: ai.translateDialog
+class Translations$ai$translateDialog$en {
+	Translations$ai$translateDialog$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Translate'
+	String get title => 'Translate';
+
+	/// en: 'From'
+	String get from => 'From';
+
+	/// en: 'To'
+	String get to => 'To';
+
+	/// en: 'Translate'
+	String get translate => 'Translate';
+
+	/// en: 'Translates on this device. Nothing is sent anywhere.'
+	String get offline => 'Translates on this device. Nothing is sent anywhere.';
+}
+
+// Path: ai.offlineModels
+class Translations$ai$offlineModels$en {
+	Translations$ai$offlineModels$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Download translation models?'
+	String get title => 'Download translation models?';
+
+	/// en: 'Translating offline needs the models for $languages (about $size MB each). After the download, translation works without internet.'
+	String body({required Object languages, required Object size}) => 'Translating offline needs the models for ${languages} (about ${size} MB each). After the download, translation works without internet.';
+
+	/// en: 'Download'
+	String get download => 'Download';
+
+	/// en: 'Downloading translation models…'
+	String get downloading => 'Downloading translation models…';
+
+	/// en: 'Couldn't download the translation models. Check your connection and try again.'
+	String get failed => 'Couldn\'t download the translation models. Check your connection and try again.';
+}
+
+// Path: ai.spelling
+class Translations$ai$spelling$en {
+	Translations$ai$spelling$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Spelling'
+	String get title => 'Spelling';
+
+	/// en: 'Typed text'
+	String get typed => 'Typed text';
+
+	/// en: 'Handwriting'
+	String get handwriting => 'Handwriting';
+
+	/// en: 'Suggestions only. Your handwriting stays as it is.'
+	String get handwritingHint => 'Suggestions only. Your handwriting stays as it is.';
+
+	/// en: 'No spelling mistakes found.'
+	String get none => 'No spelling mistakes found.';
+
+	/// en: 'No suggestions'
+	String get noSuggestions => 'No suggestions';
+
+	/// en: 'Fixed'
+	String get fixed => 'Fixed';
+
+	/// en: 'The text changed, so this can't be fixed here.'
+	String get changed => 'The text changed, so this can\'t be fixed here.';
+
+	/// en: 'This device has no spell checker that Saber can use. Choose an AI assistant in Settings to check spelling.'
+	String get unavailable => 'This device has no spell checker that Saber can use. Choose an AI assistant in Settings to check spelling.';
+}
+
+// Path: ai.setup
+class Translations$ai$setup$en {
+	Translations$ai$setup$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Set up an AI assistant'
+	String get title => 'Set up an AI assistant';
+
+	/// en: '$tool needs an AI assistant. In Settings, choose Claude, ChatGPT or your own server.'
+	String body({required Object tool}) => '${tool} needs an AI assistant. In Settings, choose Claude, ChatGPT or your own server.';
+
+	/// en: 'Open settings'
+	String get openSettings => 'Open settings';
+}
+
+// Path: ai.errors
+class Translations$ai$errors$en {
+	Translations$ai$errors$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Something went wrong'
+	String get title => 'Something went wrong';
+
+	/// en: 'The AI assistant isn't fully set up. Check the API key, server address and model in Settings.'
+	String get notConfigured => 'The AI assistant isn\'t fully set up. Check the API key, server address and model in Settings.';
+
+	/// en: '$service rejected the API key. Check it in Settings.'
+	String unauthorized({required Object service}) => '${service} rejected the API key. Check it in Settings.';
+
+	/// en: '$service couldn't find the model. Check the model and the server address in Settings.'
+	String notFound({required Object service}) => '${service} couldn\'t find the model. Check the model and the server address in Settings.';
+
+	/// en: '$service is limiting requests or your spending limit was reached. Wait a moment and try again.'
+	String rateLimited({required Object service}) => '${service} is limiting requests or your spending limit was reached. Wait a moment and try again.';
+
+	/// en: 'Couldn't reach $service. Check your internet connection.'
+	String unreachable({required Object service}) => 'Couldn\'t reach ${service}. Check your internet connection.';
+
+	/// en: '$service took too long to respond.'
+	String timeout({required Object service}) => '${service} took too long to respond.';
+
+	/// en: 'This text is too long for $service. Try a shorter selection.'
+	String tooLong({required Object service}) => 'This text is too long for ${service}. Try a shorter selection.';
+
+	/// en: '$service declined this request.'
+	String refused({required Object service}) => '${service} declined this request.';
+
+	/// en: '$service is busy or unavailable. Try again later.'
+	String unavailable({required Object service}) => '${service} is busy or unavailable. Try again later.';
+
+	/// en: '$service returned an error: $message'
+	String server({required Object service, required Object message}) => '${service} returned an error: ${message}';
+
+	/// en: '$service sent an unexpected response.'
+	String badResponse({required Object service}) => '${service} sent an unexpected response.';
+
+	/// en: 'Couldn't translate the text.'
+	String get translationFailed => 'Couldn\'t translate the text.';
+
+	/// en: 'Try again'
+	String get retry => 'Try again';
+}
+
+// Path: ai.settings
+class Translations$ai$settings$en {
+	Translations$ai$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'AI assistant'
+	String get title => 'AI assistant';
+
+	/// en: 'AI assistant'
+	String get provider => 'AI assistant';
+
+	/// en: 'Summarizes, formats, translates and checks spelling with the service you choose. Nothing is sent while this is off, and text is only sent when you use a writing tool.'
+	String get providerDescription => 'Summarizes, formats, translates and checks spelling with the service you choose. Nothing is sent while this is off, and text is only sent when you use a writing tool.';
+
+	late final Translations$ai$settings$providers$en providers = Translations$ai$settings$providers$en.internal(_root);
+	late final Translations$ai$settings$services$en services = Translations$ai$settings$services$en.internal(_root);
+	late final Translations$ai$settings$consent$en consent = Translations$ai$settings$consent$en.internal(_root);
+
+	/// en: 'API key'
+	String get apiKey => 'API key';
+
+	/// en: 'Stored only on this device. Create one at console.anthropic.com. Usage is billed to your Anthropic account.'
+	String get claudeKeyDescription => 'Stored only on this device. Create one at console.anthropic.com. Usage is billed to your Anthropic account.';
+
+	/// en: 'Stored only on this device. Create one at platform.openai.com. Usage is billed to your OpenAI account.'
+	String get openAiKeyDescription => 'Stored only on this device. Create one at platform.openai.com. Usage is billed to your OpenAI account.';
+
+	/// en: 'Model'
+	String get model => 'Model';
+
+	/// en: 'Opus is the most capable, Haiku the fastest and cheapest.'
+	String get claudeModelDescription => 'Opus is the most capable, Haiku the fastest and cheapest.';
+
+	/// en: 'The OpenAI model to use, e.g. $model'
+	String openAiModelDescription({required Object model}) => 'The OpenAI model to use, e.g. ${model}';
+
+	/// en: 'Server URL'
+	String get customUrl => 'Server URL';
+
+	/// en: 'An OpenAI-compatible API, e.g. http://192.168.1.20:11434/v1 for Ollama or http://192.168.1.20:1234/v1 for LM Studio.'
+	String get customUrlDescription => 'An OpenAI-compatible API, e.g. http://192.168.1.20:11434/v1 for Ollama or http://192.168.1.20:1234/v1 for LM Studio.';
+
+	/// en: 'API key'
+	String get customKey => 'API key';
+
+	/// en: 'Optional. Sent as a bearer token.'
+	String get customKeyDescription => 'Optional. Sent as a bearer token.';
+
+	/// en: 'The model's name on your server, e.g. llama3.2'
+	String get customModelDescription => 'The model\'s name on your server, e.g. llama3.2';
+
+	/// en: 'Test connection'
+	String get testConnection => 'Test connection';
+
+	/// en: 'Checks the key, address and model. No note text is sent.'
+	String get testConnectionDescription => 'Checks the key, address and model. No note text is sent.';
+
+	/// en: 'Connected to $service.'
+	String connected({required Object service}) => 'Connected to ${service}.';
+
+	/// en: 'Enter a URL starting with http:// or https://'
+	String get invalidUrl => 'Enter a URL starting with http:// or https://';
+
+	/// en: 'Without an AI assistant, Translate works on this device and Check spelling uses your device's spell checker, where available.'
+	String get offline => 'Without an AI assistant, Translate works on this device and Check spelling uses your device\'s spell checker, where available.';
+}
+
+// Path: quickNote.settings
+class Translations$quickNote$settings$en {
+	Translations$quickNote$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Quick note'
+	String get title => 'Quick note';
+
+	/// en: 'Default notes app'
+	String get notesRole => 'Default notes app';
+
+	/// en: 'Make Saber the app that opens when you start a note from your stylus or the lock screen'
+	String get notesRoleDescription => 'Make Saber the app that opens when you start a note from your stylus or the lock screen';
+
+	/// en: 'Saber opens when you start a note from your stylus or the lock screen'
+	String get notesRoleHeld => 'Saber opens when you start a note from your stylus or the lock screen';
+
+	/// en: 'Quick note tile'
+	String get tile => 'Quick note tile';
+
+	/// en: 'Add a tile to Quick Settings that starts a new note, even on the lock screen'
+	String get tileDescription => 'Add a tile to Quick Settings that starts a new note, even on the lock screen';
+
+	/// en: 'To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile'
+	String get tileManually => 'To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile';
+
+	/// en: 'The Quick note tile is in Quick Settings'
+	String get tileAdded => 'The Quick note tile is in Quick Settings';
+}
+
+// Path: search.matched
+class Translations$search$matched$en {
+	Translations$search$matched$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Title'
+	String get title => 'Title';
+
+	/// en: 'Tag'
+	String get tag => 'Tag';
+
+	/// en: 'Text'
+	String get text => 'Text';
+
+	/// en: 'Handwriting'
+	String get handwriting => 'Handwriting';
+
+	/// en: 'Equation'
+	String get math => 'Equation';
+
+	/// en: 'Graph'
+	String get graph => 'Graph';
+
+	/// en: 'Photo text'
+	String get photoText => 'Photo text';
+
+	/// en: 'Recording'
+	String get recording => 'Recording';
+}
+
+// Path: audio.transcript
+class Translations$audio$transcript$en {
+	Translations$audio$transcript$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Transcribe'
+	String get transcribe => 'Transcribe';
+
+	/// en: 'Continue transcribing'
+	String get resume => 'Continue transcribing';
+
+	/// en: 'Transcribing… $percent%'
+	String transcribing({required Object percent}) => 'Transcribing… ${percent}%';
+
+	/// en: 'Couldn't transcribe: $message'
+	String failed({required Object message}) => 'Couldn\'t transcribe: ${message}';
+
+	/// en: 'No speech found'
+	String get noSpeech => 'No speech found';
+
+	/// en: 'Download the speech-to-text model?'
+	String get downloadTitle => 'Download the speech-to-text model?';
+
+	/// en: 'Recordings are transcribed on this device with OpenAI's Whisper (small). The model is downloaded once from huggingface.co: $size, so use Wi-Fi. Your audio never leaves this device.'
+	String downloadMessage({required Object size}) => 'Recordings are transcribed on this device with OpenAI\'s Whisper (small). The model is downloaded once from huggingface.co: ${size}, so use Wi-Fi. Your audio never leaves this device.';
+
+	/// en: 'Download'
+	String get download => 'Download';
+
+	/// en: 'Downloading the speech-to-text model… $percent%'
+	String downloading({required Object percent}) => 'Downloading the speech-to-text model… ${percent}%';
+
+	/// en: 'Couldn't download the speech-to-text model: $message'
+	String downloadFailed({required Object message}) => 'Couldn\'t download the speech-to-text model: ${message}';
+}
+
+// Path: audio.settings
+class Translations$audio$settings$en {
+	Translations$audio$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Audio recordings'
+	String get title => 'Audio recordings';
+
+	/// en: 'Speech-to-text model'
+	String get model => 'Speech-to-text model';
+
+	/// en: 'Download speech-to-text model'
+	String get download => 'Download speech-to-text model';
+
+	/// en: 'Downloaded ($size). Your audio never leaves this device.'
+	String installed({required Object size}) => 'Downloaded (${size}). Your audio never leaves this device.';
+
+	/// en: 'Needed to transcribe recordings. Downloaded once ($size) from huggingface.co.'
+	String notInstalled({required Object size}) => 'Needed to transcribe recordings. Downloaded once (${size}) from huggingface.co.';
+
+	/// en: 'Delete speech-to-text model'
+	String get delete => 'Delete speech-to-text model';
+
+	/// en: 'Transcribe automatically'
+	String get autoTranscribe => 'Transcribe automatically';
+
+	/// en: 'Transcribe new recordings when they stop, if the model is downloaded'
+	String get autoTranscribeDescription => 'Transcribe new recordings when they stop, if the model is downloaded';
 }
 
 // Path: sentry.consent.description
@@ -2022,4 +2819,61 @@ class Translations$math$settings$model$en {
 
 	/// en: 'Delete model'
 	String get delete => 'Delete model';
+}
+
+// Path: ai.settings.providers
+class Translations$ai$settings$providers$en {
+	Translations$ai$settings$providers$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Off'
+	String get off => 'Off';
+
+	/// en: 'Claude'
+	String get claude => 'Claude';
+
+	/// en: 'ChatGPT'
+	String get openAi => 'ChatGPT';
+
+	/// en: 'Custom server'
+	String get custom => 'Custom server';
+}
+
+// Path: ai.settings.services
+class Translations$ai$settings$services$en {
+	Translations$ai$settings$services$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Anthropic (Claude)'
+	String get claude => 'Anthropic (Claude)';
+
+	/// en: 'OpenAI (ChatGPT)'
+	String get openAi => 'OpenAI (ChatGPT)';
+
+	/// en: 'your server'
+	String get custom => 'your server';
+}
+
+// Path: ai.settings.consent
+class Translations$ai$settings$consent$en {
+	Translations$ai$settings$consent$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Send text to $service?'
+	String title({required Object service}) => 'Send text to ${service}?';
+
+	/// en: 'When you use a writing tool (Summarize, Format text, Translate or Check spelling), the text you chose is sent to $service. That can include typed text, recognized handwriting, equations, and text from images and recordings. Nothing is sent until you use a tool. $service handles the text under its own privacy policy and may charge you for its use.'
+	String body({required Object service}) => 'When you use a writing tool (Summarize, Format text, Translate or Check spelling), the text you chose is sent to ${service}. That can include typed text, recognized handwriting, equations, and text from images and recordings. Nothing is sent until you use a tool. ${service} handles the text under its own privacy policy and may charge you for its use.';
+
+	/// en: 'Turn on'
+	String get confirm => 'Turn on';
 }

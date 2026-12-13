@@ -11,6 +11,7 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/canvas.dart' as page_canvas;
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
+import 'package:saber/components/note_links/note_link_actions.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/infinite_canvas_geometry.dart';
 import 'package:saber/data/editor/page.dart';
@@ -195,6 +196,10 @@ class _InfiniteCanvasState extends State<InfiniteCanvas> {
                       bottom: lineHeight * 0.5,
                     ),
                     showCodeBlockLineNumbers: false,
+                    customRecognizerBuilder: noteLinkRecognizerBuilder(
+                      context,
+                      currentPath: widget.coreInfo.filePath,
+                    ),
                   ),
                   scrollController: _quillScrollController,
                   focusNode: page.quill.focusNode,

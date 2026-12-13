@@ -24,9 +24,11 @@ class FlavorConfig {
   static void setupFromEnvironment() => setup(
     flavor: const String.fromEnvironment('FLAVOR'),
     appStore: const String.fromEnvironment('APP_STORE'),
+    // Fork: off unless a build passes UPDATE_CHECK=true. The check looks at
+    // upstream Saber's releases, not this fork's.
     shouldCheckForUpdatesByDefault: const bool.fromEnvironment(
       'UPDATE_CHECK',
-      defaultValue: true,
+      defaultValue: false,
     ),
   );
 }

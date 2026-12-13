@@ -361,6 +361,8 @@ TexTeller runs inside the app through ONNX Runtime. The handwriting never leaves
 
 Why FFI and not a plugin: `flutter_onnxruntime` needs iOS 16 and macOS 14 (Saber supports iOS 15 and macOS 12), runs inference on Android's main thread, and, like every platform-channel plugin, can't run in `flutter test`. `fonnx` keeps its general session API private. The FFI binding works in tests on Windows with the `onnxruntime.dll` from the Python package. On Android the library comes from Maven (`onnxruntime-android` 1.32.0); other platforms don't offer the backend.
 
+That Maven package also registers a start-up provider, `ai.onnxruntime.TelemetryInitializer`. When the app opens, before any Dart code runs, it creates a client for Microsoft's telemetry collector (`mobile.events.data.microsoft.com`), so `DisableTelemetryEvents` alone comes too late to stop it. `android/app/src/main/AndroidManifest.xml` removes the provider with `tools:node="remove"`, and the binding still calls `DisableTelemetryEvents` when it creates the runtime. With the provider removed, ONNX Runtime logs "Android telemetry is unavailable because the 1DS Java HttpClient was not initialized" and recognition works as before (checked on the emulator).
+
 Preprocessing is pixel-exact against Pillow: it ports Pillow's integer alpha blend and its fixed-point bicubic resampling. Confidence is the geometric mean of the chosen tokens' probabilities.
 
 Measured on this PC (Windows, 4 threads):
@@ -481,6 +483,48 @@ Lasso a function such as `y = 2x + 1` and tap the graph button (after Σ in the 
 ```
 
 Older Saber shows the PNG as a picture and drops `graph` when it saves; the graph then stays a picture in this version too. Unlike equations, the functions aren't also stored inside the PNG.
+
+### 3D graphs
+
+Lasso a function of two variables, such as `z = x^2 - y^2` or `z = \sin(x^2 + y^2)`, and tap the same graph button. You get a 3D surface below the ink, in one undo step, also offline: a shaded surface with a light wireframe in a box with labelled axes, coloured by height (viridis).
+
+- Graphable means `z = …` (any single-letter name) with exactly two variables the note doesn't define. The axes are `x` and `y` when those are used, otherwise the first two of `s, t, u, v`, otherwise the first two alphabetically. Any other variable the note defines is a parameter, as in 2D.
+- Lasso a 3D graph together with another surface to add it to that graph. Several surfaces are coloured by function instead of by height, using the 2D graph colours.
+- 2D and 3D functions can't share a graph. Lassoing a 3D function with a 2D graph, or a 2D function with a 3D graph, shows *"A graph can't have both 2D and 3D functions…"* and changes nothing.
+- Select a 3D graph and tap it again (or use *Open graph*) to open the full-screen 3D view:
+  - drag to rotate, pinch (or scroll) to zoom
+  - tap the surface to read its point `(x, y, z)`
+  - a reset button
+  - parameter sliders that change only the view
+  - *Done* keeps the rotation and zoom and redraws the picture on the page
+- Rotating only re-projects and re-sorts the cached mesh. Zooming or moving a slider samples it again. The default view is x and y from −3 to 3, azimuth −60°, elevation 30°, with z fitted to the surface (2nd–98th percentile, so poles don't flatten the rest).
+- Pure Dart: a 40×40 grid, two triangles per cell, sorted back to front and drawn in one `drawVertices` call.
+  - Where the surface is undefined (`\sqrt{9-x^2-y^2}`), each triangle is cut at the domain's edge, found by bisection.
+  - Triangles that jump across a pole (`y/x`) are left out.
+  - The surface is cut at the top and bottom of the box.
+- Variable changes redraw it like a 2D graph (`Graph3DEditorImage` is a `GraphEditorImage`, so `MathAnswers` refreshes it).
+- Files: `lib/components/math/math_graph_3d.dart` (functions, viewport, mesh, projection, painter, PNG rendering), `lib/components/math/graph_3d_view.dart`, `lib/components/canvas/image/graph_3d_editor_image.dart`. Small hooks: `EditorImage.fromJson` and `MathGraphs`. `renderPainter`, `GraphPainter.paintPoint` and `GraphParameterSlider` are shared with 2D.
+
+**Saved format.** Like a 2D graph, it's a normal PNG image entry (1080×720, transparent, inverted in dark mode), plus one new key:
+
+```jsonc
+"graph3d": {
+  "f": ["z=x^{2}-y^{2}"],        // functions, as in 2D
+  "v": [-3.0, 3.0, -3.0, 3.0],   // xMin, xMax, yMin, yMax
+  "z": [-9.0, 9.0],              // zMin, zMax
+  "r": [-60.0, 30.0]             // azimuth, elevation, in degrees
+}
+```
+
+It deliberately isn't stored under `graph`. Builds of this fork with only 2D graphs would read `z = f(x, y)` there as a curve in `x`, with `y` as a parameter. They would redraw it as a 2D plot as soon as the note defined `y`, or when the graph was opened and closed with *Done*. They would also drop the 3D view on save.
+
+The 3D key also has nothing in common with `sbnVersion` (unchanged). Each version treats it as follows:
+
+| Version | Result |
+|---|---|
+| This version | Loads it as a 3D graph. Missing or invalid `v`, `z` or `r` fall back to the defaults, and non-string functions are skipped. |
+| Older builds of this fork (equations, 2D graphs) and upstream Saber | They know neither `latex` nor `graph` on this entry, so it loads as a plain PNG image. The picture is shown as saved. It can be moved, resized and deleted, but it's never redrawn and has no *Open graph*. |
+| Any of those saves the note | `graph3d` is dropped, and the PNG is kept byte for byte. The graph is a picture from then on, in this version too. |
 
 ### Build, install and test on the tablet
 

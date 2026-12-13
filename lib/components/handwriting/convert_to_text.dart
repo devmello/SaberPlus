@@ -60,13 +60,13 @@ abstract final class HandwritingConversion {
     );
     if (ink.isEmpty) return showMessage(t.handwriting.noHandwriting);
 
-    if (!await _ensureModel(context, recognizer, languageTag)) return;
+    if (!await ensureModel(context, recognizer, languageTag)) return;
     if (!context.mounted) return;
 
     final outcome = await runWithProgress(
       context,
       message: t.handwriting.recognizing,
-      task: (_) => _recognize(recognizer, ink, languageTag),
+      task: (_) => recognize(recognizer, ink, languageTag),
     );
     if (!context.mounted) return;
     final List<List<String>> readings;
@@ -130,7 +130,7 @@ abstract final class HandwritingConversion {
 
   /// Makes sure the model for [languageTag] is downloaded,
   /// asking the user first. Returns false if it isn't.
-  static Future<bool> _ensureModel(
+  static Future<bool> ensureModel(
     BuildContext context,
     HandwritingRecognizer recognizer,
     String languageTag,
@@ -188,7 +188,7 @@ abstract final class HandwritingConversion {
   }
 
   /// Recognizes each line, and returns its readings, best first.
-  static Future<List<List<String>>> _recognize(
+  static Future<List<List<String>>> recognize(
     HandwritingRecognizer recognizer,
     ConvertedInk ink,
     String languageTag,

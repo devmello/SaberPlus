@@ -455,7 +455,8 @@ math:
     open: Open graph
     resetView: Reset view
     noStrokes: Select a function you wrote, like y = 2x + 1.
-    notGraphable: Can't graph this. Write something like y = 2x + 1.
+    notGraphable: Can't graph this. Write something like y = 2x + 1, or z = x² − y² for a 3D graph.
+    mixed: A graph can't have both 2D and 3D functions. Select only the handwriting to make a new graph.
     render: Couldn't draw the graph.
   settings:
     title: Math recognition
@@ -486,3 +487,225 @@ math:
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
     answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+tables:
+  button: Table
+  edit: Edit table
+  headerRow: Header row
+  render: Couldn't draw the table.
+  size:
+    title: New table
+    rows: Rows
+    columns: Columns
+    fewerRows: Fewer rows
+    moreRows: More rows
+    fewerColumns: Fewer columns
+    moreColumns: More columns
+    create: Create
+  editor:
+    title: Table
+    addRow: Add row below
+    deleteRow: Delete row
+    addColumn: Add column to the right
+    deleteColumn: Delete column
+    insert: Insert
+    save: Save
+ai:
+  tools: Writing tools
+  selectionTools: Writing tools for the selection
+  summarize: Summarize
+  format: Format text
+  translate: Translate
+  spellCheck: Check spelling
+  working:
+    summarize: Summarizing…
+    format: Formatting…
+    translate: Translating…
+    spellCheck: Checking spelling…
+  result:
+    summary: Summary
+    translation: Translation
+    formatted: Formatted text
+    formatHint: Applying replaces the text. You can undo it.
+    copy: Copy
+    copied: Copied
+    insert: Insert
+    insertOnNewPage: Insert on a new page
+    apply: Apply
+    truncated: This note is long, so only its first $count characters were used.
+  empty:
+    note: There's no text in this note yet.
+    typed: There's no typed text to format here.
+    selection: No text was found in the selection.
+  formatTooLong: This text is too long to format at once. Select part of it and try again.
+  translateDialog:
+    title: Translate
+    from: From
+    to: To
+    translate: Translate
+    offline: Translates on this device. Nothing is sent anywhere.
+  offlineModels:
+    title: Download translation models?
+    body: Translating offline needs the models for $languages (about $size MB each). After the download, translation works without internet.
+    download: Download
+    downloading: Downloading translation models…
+    failed: Couldn't download the translation models. Check your connection and try again.
+  spelling:
+    title: Spelling
+    typed: Typed text
+    handwriting: Handwriting
+    handwritingHint: Suggestions only. Your handwriting stays as it is.
+    none: No spelling mistakes found.
+    noSuggestions: No suggestions
+    fixed: Fixed
+    changed: The text changed, so this can't be fixed here.
+    unavailable: This device has no spell checker that Saber can use. Choose an AI assistant in Settings to check spelling.
+  setup:
+    title: Set up an AI assistant
+    body: $tool needs an AI assistant. In Settings, choose Claude, ChatGPT or your own server.
+    openSettings: Open settings
+  errors:
+    title: Something went wrong
+    notConfigured: The AI assistant isn't fully set up. Check the API key, server address and model in Settings.
+    unauthorized: $service rejected the API key. Check it in Settings.
+    notFound: $service couldn't find the model. Check the model and the server address in Settings.
+    rateLimited: $service is limiting requests or your spending limit was reached. Wait a moment and try again.
+    unreachable: Couldn't reach $service. Check your internet connection.
+    timeout: $service took too long to respond.
+    tooLong: This text is too long for $service. Try a shorter selection.
+    refused: $service declined this request.
+    unavailable: $service is busy or unavailable. Try again later.
+    server: '$service returned an error: $message'
+    badResponse: $service sent an unexpected response.
+    translationFailed: Couldn't translate the text.
+    retry: Try again
+  settings:
+    title: AI assistant
+    provider: AI assistant
+    providerDescription: Summarizes, formats, translates and checks spelling with the service you choose. Nothing is sent while this is off, and text is only sent when you use a writing tool.
+    providers:
+      off: Off
+      claude: Claude
+      openAi: ChatGPT
+      custom: Custom server
+    services:
+      claude: Anthropic (Claude)
+      openAi: OpenAI (ChatGPT)
+      custom: your server
+    consent:
+      title: Send text to $service?
+      body: When you use a writing tool (Summarize, Format text, Translate or Check spelling), the text you chose is sent to $service. That can include typed text, recognized handwriting, equations, and text from images and recordings. Nothing is sent until you use a tool. $service handles the text under its own privacy policy and may charge you for its use.
+      confirm: Turn on
+    apiKey: API key
+    claudeKeyDescription: Stored only on this device. Create one at console.anthropic.com. Usage is billed to your Anthropic account.
+    openAiKeyDescription: Stored only on this device. Create one at platform.openai.com. Usage is billed to your OpenAI account.
+    model: Model
+    claudeModelDescription: Opus is the most capable, Haiku the fastest and cheapest.
+    openAiModelDescription: The OpenAI model to use, e.g. $model
+    customUrl: Server URL
+    customUrlDescription: An OpenAI-compatible API, e.g. http://192.168.1.20:11434/v1 for Ollama or http://192.168.1.20:1234/v1 for LM Studio.
+    customKey: API key
+    customKeyDescription: Optional. Sent as a bearer token.
+    customModelDescription: The model's name on your server, e.g. llama3.2
+    testConnection: Test connection
+    testConnectionDescription: Checks the key, address and model. No note text is sent.
+    connected: Connected to $service.
+    invalidUrl: Enter a URL starting with http:// or https://
+    offline: Without an AI assistant, Translate works on this device and Check spelling uses your device's spell checker, where available.
+tags:
+  title: Tags
+  add: Add tag
+  addTitle: Add a tag
+  hint: Tag name
+  existing: Your tags
+  remove: Remove tag
+  more: +$n
+  filter: Show notes tagged $tag
+noteLinks:
+  insert: Link to a note
+  pickTitle: Link to a note
+  search: Search notes
+  noNotes: You don't have any other notes yet
+  noMatches: No notes match your search
+  copy: Copy link to this note
+  copied: Link copied. Paste it into typed text to link to this note.
+  missing: Couldn't find "$name". It may have been renamed, moved or deleted.
+scan:
+  scan: Scan
+  copyText: Copy text
+  insertText: Insert as text
+  recognizing: Finding text…
+  textCopied: Text copied
+  noText: No text found in this image
+  recognitionFailed: Couldn't find the text in this image
+  unavailable: The scanner isn't available on this device. It needs Google Play services, and an internet connection the first time.
+  failed: Couldn't scan the pages
+  addedPages(plural):
+    one: Added the scanned page at the end of the note
+    other: Added $n scanned pages at the end of the note
+quickNote:
+  settings:
+    title: Quick note
+    notesRole: Default notes app
+    notesRoleDescription: Make Saber the app that opens when you start a note from your stylus or the lock screen
+    notesRoleHeld: Saber opens when you start a note from your stylus or the lock screen
+    tile: Quick note tile
+    tileDescription: Add a tile to Quick Settings that starts a new note, even on the lock screen
+    tileManually: To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile
+    tileAdded: The Quick note tile is in Quick Settings
+search:
+  tooltip: Search notes
+  hint: Search notes
+  prompt: Find notes by their title, typed text, equations, graphs and handwriting.
+  promptWithoutHandwriting: Find notes by their title, typed text, equations and graphs. Handwriting can't be searched on this device.
+  noResults: No notes found
+  indexing: Indexing notes… $n left
+  handwritingModelMissing: Handwriting isn't searchable yet. Download the handwriting recognition model in Settings.
+  openSettings: Open settings
+  page: Page $n
+  matched:
+    title: Title
+    tag: Tag
+    text: Text
+    handwriting: Handwriting
+    math: Equation
+    graph: Graph
+    photoText: Photo text
+    recording: Recording
+audio:
+  title: Audio recordings
+  record: Record audio
+  stopRecording: Stop recording
+  recordingFor: Recording $time
+  recordings: Recordings
+  noRecordings: No recordings yet
+  play: Play
+  pause: Pause
+  close: Close
+  playFromHere: Play from here
+  delete: Delete recording
+  deleteTitle: Delete this recording?
+  deleteMessage: The audio and its transcript will be removed from this note. This can't be undone.
+  microphoneDenied: Saber needs access to the microphone to record.
+  recordingFailed: Couldn't start recording.
+  recordingStopped: Recording stopped because the microphone was interrupted. What was recorded is saved.
+  playbackFailed: Couldn't play this recording.
+  transcript:
+    transcribe: Transcribe
+    resume: Continue transcribing
+    transcribing: Transcribing… $percent%
+    failed: "Couldn't transcribe: $message"
+    noSpeech: No speech found
+    downloadTitle: Download the speech-to-text model?
+    downloadMessage: "Recordings are transcribed on this device with OpenAI's Whisper (small). The model is downloaded once from huggingface.co: $size, so use Wi-Fi. Your audio never leaves this device."
+    download: Download
+    downloading: Downloading the speech-to-text model… $percent%
+    downloadFailed: "Couldn't download the speech-to-text model: $message"
+  settings:
+    title: Audio recordings
+    model: Speech-to-text model
+    download: Download speech-to-text model
+    installed: Downloaded ($size). Your audio never leaves this device.
+    notInstalled: Needed to transcribe recordings. Downloaded once ($size) from huggingface.co.
+    delete: Delete speech-to-text model
+    autoTranscribe: Transcribe automatically
+    autoTranscribeDescription: Transcribe new recordings when they stop, if the model is downloaded

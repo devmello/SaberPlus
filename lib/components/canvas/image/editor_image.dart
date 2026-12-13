@@ -13,11 +13,14 @@ import 'package:meta/meta.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
+import 'package:saber/components/canvas/image/graph_3d_editor_image.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/canvas/image/table_editor_image.dart';
 import 'package:saber/components/canvas/invert_widget.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/tables/table_data.dart';
 import 'package:saber/pages/editor/editor.dart';
 
 part 'pdf_editor_image.dart';
@@ -92,6 +95,13 @@ sealed class EditorImage extends ChangeNotifier {
   /// The BoxFit used if this is a page's background image
   BoxFit backgroundFit;
 
+  /// The text found in the image (e.g. a scan), saved as [ocrKey], or null
+  /// if it hasn't been looked for. See docs/scan_and_text.md.
+  String? ocr;
+
+  /// The JSON key for [ocr]. Older Saber versions ignore it.
+  static const ocrKey = 'ocr';
+
   @protected
   new({
     required this.id,
@@ -119,6 +129,24 @@ sealed class EditorImage extends ChangeNotifier {
     required String sbnPath,
     required AssetCache assetCache,
   }) {
+    final image = _fromJsonByType(
+      json,
+      inlineAssets: inlineAssets,
+      isThumbnail: isThumbnail,
+      sbnPath: sbnPath,
+      assetCache: assetCache,
+    );
+    if (json[ocrKey] case final String text) image.ocr = text;
+    return image;
+  }
+
+  static EditorImage _fromJsonByType(
+    Map<String, dynamic> json, {
+    required List<Uint8List>? inlineAssets,
+    required bool isThumbnail,
+    required String sbnPath,
+    required AssetCache assetCache,
+  }) {
     // Equations are PNG images with extra keys (see docs/math_to_latex.md).
     if (json[MathEditorImage.latexKey] is String) {
       return MathEditorImage.fromJson(
@@ -133,6 +161,26 @@ sealed class EditorImage extends ChangeNotifier {
     if (json[GraphEditorImage.graphKey] is Map) {
       return GraphEditorImage.fromJson(
         json,
+        inlineAssets: inlineAssets,
+        isThumbnail: isThumbnail,
+        sbnPath: sbnPath,
+        assetCache: assetCache,
+      );
+    }
+    if (json[Graph3DEditorImage.graph3dKey] is Map) {
+      return Graph3DEditorImage.fromJson(
+        json,
+        inlineAssets: inlineAssets,
+        isThumbnail: isThumbnail,
+        sbnPath: sbnPath,
+        assetCache: assetCache,
+      );
+    }
+    // And tables (see TableEditorImage).
+    if (TableData.fromJson(json[TableEditorImage.tableKey]) case final table?) {
+      return TableEditorImage.fromJson(
+        json,
+        table: table,
         inlineAssets: inlineAssets,
         isThumbnail: isThumbnail,
         sbnPath: sbnPath,
@@ -186,6 +234,7 @@ sealed class EditorImage extends ChangeNotifier {
     if (srcRect.height != 0) 'sh': srcRect.height,
     if (naturalSize.width != 0) 'nw': naturalSize.width,
     if (naturalSize.height != 0) 'nh': naturalSize.height,
+    ocrKey: ?ocr,
   };
 
   /// Images are loaded out after 5 seconds of not being visible.

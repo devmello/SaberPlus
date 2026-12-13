@@ -14,6 +14,8 @@ import 'package:saber/components/home/new_note_button.dart';
 import 'package:saber/components/home/rename_note_button.dart';
 import 'package:saber/components/home/syncing_button.dart';
 import 'package:saber/components/home/welcome.dart';
+import 'package:saber/components/search/note_search_button.dart';
+import 'package:saber/components/tags/tag_filter.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
@@ -136,7 +138,11 @@ class _RecentPageState extends State<RecentPage> {
                   bottom: 16,
                 ),
               ),
-              actions: const [HomeLayoutButton(), SyncingButton()],
+              actions: const [
+                NoteSearchButton(),
+                HomeLayoutButton(),
+                SyncingButton(),
+              ],
             ),
           ),
           if (failed) ...[
@@ -147,10 +153,14 @@ class _RecentPageState extends State<RecentPage> {
                 // Allow space for the FloatingActionButton
                 bottom: 70,
               ),
-              sliver: MasonryFiles(
-                crossAxisCount: crossAxisCount,
+              sliver: TagFilter(
                 files: [for (final filePath in filePaths) filePath],
                 selectedFiles: selectedFiles,
+                builder: (context, files) => MasonryFiles(
+                  crossAxisCount: crossAxisCount,
+                  files: files,
+                  selectedFiles: selectedFiles,
+                ),
               ),
             ),
           ],

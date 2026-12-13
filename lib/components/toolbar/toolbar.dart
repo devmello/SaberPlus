@@ -8,6 +8,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:keybinder/keybinder.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/note_links/note_link_actions.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/theming/uni_icon.dart';
@@ -45,12 +46,16 @@ class Toolbar extends StatefulWidget {
     required this.isRedoPossible,
     required this.toggleFingerDrawing,
     required this.pickPhoto,
+    this.insertTable,
     required this.paste,
     required this.duplicateSelection,
     required this.deleteSelection,
     this.convertSelectionToText,
     this.convertMath,
     this.graphMath,
+    this.writingTools,
+    this.playSelection,
+    this.audioButton,
     required this.exportAsSba,
     required this.exportAsPdf,
     required this.exportAsPng,
@@ -75,6 +80,9 @@ class Toolbar extends StatefulWidget {
 
   final VoidCallback pickPhoto;
 
+  /// Inserts a table. Hidden if null.
+  final VoidCallback? insertTable;
+
   final VoidCallback paste;
 
   final VoidCallback duplicateSelection;
@@ -82,8 +90,17 @@ class Toolbar extends StatefulWidget {
   final VoidCallback? convertMath;
   final VoidCallback? graphMath;
 
+  /// Opens the AI writing tools for the selection. Hidden if null.
+  final VoidCallback? writingTools;
+
   /// Converts selected handwriting to text. Hidden if null.
   final VoidCallback? convertSelectionToText;
+
+  /// Plays the recording from the selected ink. Hidden if null.
+  final VoidCallback? playSelection;
+
+  /// Builds the audio recording button. Hidden if null.
+  final Widget Function(EdgeInsets padding)? audioButton;
 
   final Future Function(BuildContext)? exportAsSba;
   final Future Function(BuildContext)? exportAsPdf;
@@ -253,6 +270,8 @@ class _ToolbarState extends State<Toolbar> {
                 convertToText: widget.convertSelectionToText,
                 convertMath: widget.convertMath,
                 graphMath: widget.graphMath,
+                writingTools: widget.writingTools,
+                playFromHere: widget.playSelection,
               ),
             },
           );
@@ -316,6 +335,9 @@ class _ToolbarState extends State<Toolbar> {
                       showFontSize: false,
                       showFontFamily: false,
                       showClearFormat: false,
+                      customButtons: [
+                        noteLinkToolbarButton(context, quill.controller),
+                      ],
                     ),
                   )
                 : const SizedBox.shrink(),
@@ -469,6 +491,15 @@ class _ToolbarState extends State<Toolbar> {
                   cupertinoIcon: CupertinoIcons.photo,
                 ),
               ),
+              if (widget.insertTable != null)
+                ToolbarIconButton(
+                  tooltip: t.tables.button,
+                  enabled: !widget.readOnly,
+                  onPressed: widget.insertTable,
+                  padding: buttonPadding,
+                  child: const Icon(Symbols.table),
+                ),
+              ?widget.audioButton?.call(buttonPadding),
               ToolbarIconButton(
                 tooltip: t.editor.toolbar.text,
                 selected: widget.textEditing,

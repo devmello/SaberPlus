@@ -34,6 +34,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos to add to your notes</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record audio in your notes while you write</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Include your photos in your notes</string>
 	<key>CFBundleLocalizations</key>

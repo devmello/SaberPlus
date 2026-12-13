@@ -21,13 +21,16 @@ import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/nextcloud/nc_http_overrides.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/quick_note/quick_note.dart';
 import 'package:saber/data/routes.dart';
+import 'package:saber/data/search/search_indexer.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
 import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/home.dart';
 import 'package:saber/pages/logs.dart';
+import 'package:saber/pages/quick_note/quick_note_app.dart';
 import 'package:saber/pages/user/login.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:worker_manager/worker_manager.dart';
@@ -48,7 +51,9 @@ Future<void> main(List<String> args) async {
 Future<void> appRunner(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final parser = ArgParser()..addFlag('verbose', abbr: 'v', negatable: false);
+  final parser = ArgParser()
+    ..addFlag('verbose', abbr: 'v', negatable: false)
+    ..addOption(QuickNoteApp.arg, hide: true);
   final parsedArgs = parser.parse(args);
 
   Logger.root.level = (kDebugMode || parsedArgs.flag('verbose'))
@@ -122,9 +127,17 @@ Future<void> appRunner(List<String> args) async {
   });
 
   HttpOverrides.global = NcHttpOverrides();
+  if (parsedArgs.option(QuickNoteApp.arg) case final quickNoteMode?) {
+    // Started by Android's QuickNoteActivity, maybe over the lock screen:
+    // show only a new note, and don't start syncing everything
+    final quickNote = await QuickNoteApp.create(quickNoteMode);
+    runApp(SentryWidget(child: TranslationProvider(child: quickNote)));
+    return;
+  }
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
   startSyncAfterLoaded();
   setupBackgroundSync();
+  SearchIndexer.instance.startAfterLaunch();
 }
 
 void startSyncAfterLoaded() async {
@@ -315,6 +328,7 @@ class _AppState extends State<App> {
   @override
   void initState() {
     setupSharingIntent();
+    QuickNote.listen((location) => App._router.push(location));
     super.initState();
   }
 

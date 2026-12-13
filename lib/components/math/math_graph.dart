@@ -522,6 +522,26 @@ class GraphPainter extends CustomPainter {
       ..strokeWidth = 1;
     canvas.drawLine(Offset(point.dx, 0), Offset(point.dx, size.height), line);
     canvas.drawLine(Offset(0, point.dy), Offset(size.width, point.dy), line);
+
+    final x = formatCoordinate(trace.x, viewport.width / size.width);
+    paintPoint(
+      canvas,
+      size,
+      point,
+      '($x, ${formatCoordinate(y, viewport.height / size.height)})',
+      color,
+    );
+  }
+
+  /// Highlights [point] in a graph of [size]: a dot in [color], and [text]
+  /// in a box next to it.
+  static void paintPoint(
+    Canvas canvas,
+    Size size,
+    Offset point,
+    String text,
+    Color color,
+  ) {
     canvas.drawCircle(point, 5, Paint()..color = color);
     canvas.drawCircle(
       point,
@@ -532,12 +552,7 @@ class GraphPainter extends CustomPainter {
         ..strokeWidth = 1.5,
     );
 
-    final x = formatCoordinate(trace.x, viewport.width / size.width);
-    final label = _text(
-      '($x, ${formatCoordinate(y, viewport.height / size.height)})',
-      const Color(0xFF000000),
-      13,
-    );
+    final label = _text(text, const Color(0xFF000000), 13);
     const padding = 4.0, distance = 10.0;
     var left = point.dx + distance;
     if (left + label.width + padding > size.width) {
@@ -598,7 +613,6 @@ class GraphPainter extends CustomPainter {
   }
 
   /// A round step near [rough]: 1, 2 or 5 times a power of ten.
-  @visibleForTesting
   static double niceStep(double rough) {
     if (!(rough > 0) || !rough.isFinite) return 1;
     final power = math
@@ -616,14 +630,12 @@ class GraphPainter extends CustomPainter {
   }
 
   /// [value], a multiple of [step], as a tick label.
-  @visibleForTesting
   static String formatTick(double value, double step) {
     final decimals = (-(math.log(step) / math.ln10).floor()).clamp(0, 12);
     return _number(value, decimals);
   }
 
   /// [value] rounded to the [resolution] of one pixel.
-  @visibleForTesting
   static String formatCoordinate(double value, double resolution) {
     final decimals = (-(math.log(resolution) / math.ln10).floor()).clamp(0, 12);
     return _number(value, decimals);
@@ -670,10 +682,22 @@ Future<RenderedGraph> renderGraph({
   required GraphViewport viewport,
   Size size = RenderedGraph.logicalSize,
   double pixelRatio = RenderedGraph.pixelRatio,
+}) => renderPainter(
+  GraphPainter(functions: functions, viewport: viewport),
+  size: size,
+  pixelRatio: pixelRatio,
+);
+
+/// Draws [painter] to a PNG with a transparent background, [size] logical
+/// pixels at [pixelRatio].
+Future<RenderedGraph> renderPainter(
+  CustomPainter painter, {
+  Size size = RenderedGraph.logicalSize,
+  double pixelRatio = RenderedGraph.pixelRatio,
 }) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(pixelRatio);
-  GraphPainter(functions: functions, viewport: viewport).paint(canvas, size);
+  painter.paint(canvas, size);
   final picture = recorder.endRecording();
   final width = (size.width * pixelRatio).round();
   final height = (size.height * pixelRatio).round();
