@@ -64,6 +64,8 @@ does not handle this one yet.
   vertical placement approximate.
 - ML Kit doesn't report download progress, so the progress bar is
   indeterminate.
+- Undoing the inserted text opens the keyboard. Saber's undo does this for
+  any text change; this feature doesn't change it.
 
 ## Try it on an Android tablet
 
@@ -80,6 +82,11 @@ does not handle this one yet.
 
    The APK is `build\app\outputs\flutter-apk\app-release.apk`. Gradle
    downloads the NDK and build tools it needs on the first build.
+
+   If the project and the pub cache are on different drives (for example
+   `D:` and `C:`), Kotlin's incremental build fails with "this and base
+   files have different roots". Add `-P kotlin.incremental=false` to the
+   build command.
 3. On the tablet, turn on USB debugging (Settings > About tablet >
    Software information > tap Build number 7 times, then Settings >
    Developer options > USB debugging), plug it in and allow the computer.
