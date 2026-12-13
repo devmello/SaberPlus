@@ -403,6 +403,21 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
 
+  /// The BCP-47 tag for handwriting recognition,
+  /// or empty to follow the app language.
+  final handwritingLanguage = PlainStow(
+    'handwritingLanguage',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
+
+  /// Whether converting handwriting to text removes the original strokes.
+  final handwritingReplaceStrokes = PlainStow(
+    'handwritingReplaceStrokes',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+
   @pragma('vm:platform-const')
   static final isDesktop =
       Platform.isLinux || Platform.isWindows || Platform.isMacOS;

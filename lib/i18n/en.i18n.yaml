@@ -378,3 +378,38 @@ editor:
   pages: Pages
   untitled: Untitled
   needsToSaveBeforeExiting: Saving your changes… You can safely exit the editor when it's done
+handwriting:
+  convertToText: Convert to text
+  settings:
+    title: Handwriting recognition
+    language: Recognition language
+    languageAuto: Same as app ($language)
+    model: Language model
+    modelNotDownloaded: Not downloaded (about $size MB)
+    modelNotDownloadedUnknownSize: Not downloaded
+    modelDownloading: Downloading…
+    modelDownloaded: Downloaded. Works offline.
+    modelCheckFailed: Couldn't check the language model
+    download: Download
+    delete: Delete
+    replaceStrokes: Replace handwriting with text
+    replaceStrokesDescription: Removes the strokes after converting them
+  noHandwriting: No handwriting in the selection
+  unsupported: Handwriting recognition isn't available on this device
+  invalidLanguage: This language isn't supported for handwriting recognition
+  download:
+    title: Download language model?
+    body: Converting handwriting needs the $language model (about $size MB). After the download, it works offline.
+    bodyUnknownSize: Converting handwriting needs the $language model. After the download, it works offline.
+    confirm: Download
+    inProgress: Downloading the $language model…
+    failed: Couldn't download the language model. Check your connection and try again.
+  recognizing: Recognizing handwriting…
+  recognitionFailed: Couldn't recognize the handwriting
+  nothingRecognized: No text was recognized
+  result:
+    title: Recognized text
+    alternatives: Other readings
+    removeHandwriting: Remove handwriting
+    insert: Insert
+  retry: Retry

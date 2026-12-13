@@ -46,6 +46,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$appInfo$en appInfo = Translations$appInfo$en.internal(_root);
 	late final Translations$update$en update = Translations$update$en.internal(_root);
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
+	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
 }
 
 // Path: common
@@ -325,6 +326,45 @@ class Translations$editor$en {
 
 	/// en: 'Saving your changes… You can safely exit the editor when it's done'
 	String get needsToSaveBeforeExiting => 'Saving your changes… You can safely exit the editor when it\'s done';
+}
+
+// Path: handwriting
+class Translations$handwriting$en {
+	Translations$handwriting$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Convert to text'
+	String get convertToText => 'Convert to text';
+
+	late final Translations$handwriting$settings$en settings = Translations$handwriting$settings$en.internal(_root);
+
+	/// en: 'No handwriting in the selection'
+	String get noHandwriting => 'No handwriting in the selection';
+
+	/// en: 'Handwriting recognition isn't available on this device'
+	String get unsupported => 'Handwriting recognition isn\'t available on this device';
+
+	/// en: 'This language isn't supported for handwriting recognition'
+	String get invalidLanguage => 'This language isn\'t supported for handwriting recognition';
+
+	late final Translations$handwriting$download$en download = Translations$handwriting$download$en.internal(_root);
+
+	/// en: 'Recognizing handwriting…'
+	String get recognizing => 'Recognizing handwriting…';
+
+	/// en: 'Couldn't recognize the handwriting'
+	String get recognitionFailed => 'Couldn\'t recognize the handwriting';
+
+	/// en: 'No text was recognized'
+	String get nothingRecognized => 'No text was recognized';
+
+	late final Translations$handwriting$result$en result = Translations$handwriting$result$en.internal(_root);
+
+	/// en: 'Retry'
+	String get retry => 'Retry';
 }
 
 // Path: home.tabs
@@ -1400,6 +1440,102 @@ class Translations$editor$hud$en {
 
 	/// en: 'Lock panning to horizontal or vertical'
 	String get lockAxisAlignedPan => 'Lock panning to horizontal or vertical';
+}
+
+// Path: handwriting.settings
+class Translations$handwriting$settings$en {
+	Translations$handwriting$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Handwriting recognition'
+	String get title => 'Handwriting recognition';
+
+	/// en: 'Recognition language'
+	String get language => 'Recognition language';
+
+	/// en: 'Same as app ($language)'
+	String languageAuto({required Object language}) => 'Same as app (${language})';
+
+	/// en: 'Language model'
+	String get model => 'Language model';
+
+	/// en: 'Not downloaded (about $size MB)'
+	String modelNotDownloaded({required Object size}) => 'Not downloaded (about ${size} MB)';
+
+	/// en: 'Not downloaded'
+	String get modelNotDownloadedUnknownSize => 'Not downloaded';
+
+	/// en: 'Downloading…'
+	String get modelDownloading => 'Downloading…';
+
+	/// en: 'Downloaded. Works offline.'
+	String get modelDownloaded => 'Downloaded. Works offline.';
+
+	/// en: 'Couldn't check the language model'
+	String get modelCheckFailed => 'Couldn\'t check the language model';
+
+	/// en: 'Download'
+	String get download => 'Download';
+
+	/// en: 'Delete'
+	String get delete => 'Delete';
+
+	/// en: 'Replace handwriting with text'
+	String get replaceStrokes => 'Replace handwriting with text';
+
+	/// en: 'Removes the strokes after converting them'
+	String get replaceStrokesDescription => 'Removes the strokes after converting them';
+}
+
+// Path: handwriting.download
+class Translations$handwriting$download$en {
+	Translations$handwriting$download$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Download language model?'
+	String get title => 'Download language model?';
+
+	/// en: 'Converting handwriting needs the $language model (about $size MB). After the download, it works offline.'
+	String body({required Object language, required Object size}) => 'Converting handwriting needs the ${language} model (about ${size} MB). After the download, it works offline.';
+
+	/// en: 'Converting handwriting needs the $language model. After the download, it works offline.'
+	String bodyUnknownSize({required Object language}) => 'Converting handwriting needs the ${language} model. After the download, it works offline.';
+
+	/// en: 'Download'
+	String get confirm => 'Download';
+
+	/// en: 'Downloading the $language model…'
+	String inProgress({required Object language}) => 'Downloading the ${language} model…';
+
+	/// en: 'Couldn't download the language model. Check your connection and try again.'
+	String get failed => 'Couldn\'t download the language model. Check your connection and try again.';
+}
+
+// Path: handwriting.result
+class Translations$handwriting$result$en {
+	Translations$handwriting$result$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Recognized text'
+	String get title => 'Recognized text';
+
+	/// en: 'Other readings'
+	String get alternatives => 'Other readings';
+
+	/// en: 'Remove handwriting'
+	String get removeHandwriting => 'Remove handwriting';
+
+	/// en: 'Insert'
+	String get insert => 'Insert';
 }
 
 // Path: sentry.consent.description
