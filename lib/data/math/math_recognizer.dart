@@ -31,7 +31,12 @@ class MathInput {
 
 /// The result of recognizing a [MathInput].
 class MathRecognition {
-  const new({required this.latex, this.confidence, required this.engine});
+  const new({
+    required this.latex,
+    this.confidence,
+    required this.engine,
+    this.tokens = const [],
+  });
 
   /// Normalized LaTeX (see `normalizeLatex`). It may still be invalid:
   /// the UI validates it and lets the user fix it.
@@ -42,6 +47,49 @@ class MathRecognition {
 
   /// The engine that produced [latex], e.g. `texteller`.
   final String engine;
+
+  /// The recognized symbols in [latex], each with how sure the
+  /// recognizer was and what else it might be. Empty if the backend
+  /// doesn't report them (the server doesn't).
+  final List<MathToken> tokens;
+}
+
+/// A recognized symbol: `latex.substring(start, end)`.
+class MathToken {
+  const new({
+    required this.start,
+    required this.end,
+    required this.confidence,
+    this.alternatives = const [],
+  });
+
+  final int start, end;
+
+  /// From 0 to 1.
+  final double confidence;
+
+  /// What else the symbol might be, most likely first.
+  final List<MathAlternative> alternatives;
+
+  MathToken shifted(int offset) => MathToken(
+    start: start + offset,
+    end: end + offset,
+    confidence: confidence,
+    alternatives: alternatives,
+  );
+
+  @override
+  String toString() => 'MathToken($start-$end, $confidence, $alternatives)';
+}
+
+class MathAlternative {
+  const new(this.latex, this.confidence);
+
+  final String latex;
+  final double confidence;
+
+  @override
+  String toString() => '$latex ($confidence)';
 }
 
 sealed class MathRecognitionException implements Exception {

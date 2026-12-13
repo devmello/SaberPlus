@@ -391,6 +391,7 @@ math:
     insert: Insert
     save: Save
     copied: LaTeX copied
+    check: Not sure about the underlined symbols. Tap one to swap it in.
   actions:
     retry: Try again
     copyLatex: Copy LaTeX

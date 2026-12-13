@@ -127,12 +127,106 @@ void main() {
       expect(backend.released, [2, 'encoded']);
     });
 
+    test('keeps the runners-up at each step', () {
+      final backend = _FakeBackend([5, TexTellerTokens.end], runnerUp: 6);
+      final result = generateTexTeller(backend, Float32List(0));
+      final step = result.steps.single;
+      expect(step.id, 5);
+      expect(step.alternatives.first.$1, 6);
+      expect(step.alternatives, hasLength(4));
+      final total =
+          step.probability + step.alternatives.fold(0.0, (a, b) => a + b.$2);
+      expect(total, lessThanOrEqualTo(1 + 1e-9));
+      expect(step.alternatives.first.$2, greaterThan(step.alternatives[1].$2));
+    });
+
     test('stops at the token limit', () {
       final backend = _FakeBackend(List.filled(10, 7));
       final result = generateTexTeller(backend, Float32List(0), maxTokens: 3);
       expect(result.ids, [7, 7, 7]);
       expect(result.complete, isFalse);
       expect(backend.released, [2, 'encoded']);
+    });
+  });
+
+  group('OnDeviceMathRecognizer.locateTokens', () {
+    // \[x^{2}=4\] as TexTeller writes it, one piece per token.
+    const pieces = [r'\[', 'x', '^{', '2', '}', '=', '4', r'\]'];
+    TexTellerStep step(
+      int id,
+      double p, [
+      List<(int, double)> alt = const [],
+    ]) => TexTellerStep(id, p, alt);
+    const pieceOf = {
+      100: r'\[',
+      101: 'x',
+      102: '^{',
+      103: '2',
+      104: '}',
+      105: '=',
+      106: '4',
+      107: r'\]',
+      108: ' x',
+      109: r' \times',
+      110: 'X',
+      111: '',
+      112: '{',
+    };
+
+    test('finds each token in the normalized LaTeX', () {
+      final tokens = OnDeviceMathRecognizer.locateTokens(
+        latex: 'x^{2}=4',
+        pieces: pieces,
+        steps: [
+          step(100, 1),
+          step(101, 0.6, [
+            (109, 0.2),
+            (108, 0.1),
+            (112, 0.06),
+            (110, 0.01),
+            (111, 0.05),
+          ]),
+          for (var id = 102; id <= 107; id++) step(id, 0.99),
+        ],
+        pieceOf: (id) => pieceOf[id]!,
+      );
+      expect(
+        [for (final t in tokens) 'x^{2}=4'.substring(t.start, t.end)],
+        ['x', '^{', '2', '}', '=', '4'],
+        reason: r'\[ and \] are stripped by normalizeLatex',
+      );
+      final x = tokens.first;
+      expect(x.confidence, closeTo(0.7, 1e-9), reason: 'x and " x" merge');
+      expect(x.alternatives.single.latex, r'\times');
+      expect(x.alternatives.single.confidence, closeTo(0.2, 1e-9));
+    });
+
+    test('clips tokens that include the stripped delimiters', () {
+      final tokens = OnDeviceMathRecognizer.locateTokens(
+        latex: r'\frac{1}{2}',
+        pieces: const [r'\[\', 'frac', '{', '1', '}{', '2', r'}\]'],
+        steps: [
+          for (var i = 0; i < 7; i++) step(i, 0.5, [(110, 0.4)]),
+        ],
+        pieceOf: (id) => pieceOf[id]!,
+      );
+      expect(
+        [for (final t in tokens) r'\frac{1}{2}'.substring(t.start, t.end)],
+        ['\\', 'frac', '{', '1', '}{', '2', '}'],
+      );
+      expect(tokens.first.alternatives, isEmpty);
+      expect(tokens.last.alternatives, isEmpty);
+      expect(tokens[1].alternatives.single.latex, 'X');
+    });
+
+    test('handles tokens with a leading space', () {
+      final tokens = OnDeviceMathRecognizer.locateTokens(
+        latex: r'a= \pi',
+        pieces: const ['a', '=', r' \pi'],
+        steps: [step(1, 1), step(2, 1), step(3, 1)],
+        pieceOf: (_) => '',
+      );
+      expect((tokens.last.start, tokens.last.end), (3, 6));
     });
   });
 
@@ -231,6 +325,7 @@ void main() {
             expect(result.ids, _expected(slug)['ids'], reason: slug);
             expect(result.complete, isTrue);
             expect(result.confidence, inInclusiveRange(0.5, 1));
+            expect(result.steps, hasLength(result.ids.length));
           }
         } finally {
           encoder.close();
@@ -252,6 +347,16 @@ void main() {
             reason: slug,
           );
           expect(result.engine, 'on-device');
+          expect(
+            result.tokens
+                .map((t) => result.latex.substring(t.start, t.end))
+                .join(),
+            result.latex.replaceAll(' ', ''),
+            reason: 'every symbol is located',
+          );
+          for (final token in result.tokens) {
+            expect(token.confidence, inInclusiveRange(0, 1));
+          }
         }
       }, timeout: const Timeout(Duration(minutes: 3)));
 
@@ -272,7 +377,10 @@ void main() {
 /// Emits [script] one token per step, with logits of 10 for that token
 /// and 0 for the rest. Its cache is the step number.
 class _FakeBackend implements TexTellerBackend<String, int> {
-  new(this.script);
+  new(this.script, {this.runnerUp});
+
+  /// A token scoring 9 at every step, just behind the chosen one.
+  final int? runnerUp;
 
   static const vocabSize = 8;
 
@@ -287,7 +395,10 @@ class _FakeBackend implements TexTellerBackend<String, int> {
   (Float32List, int) decode(int token, String encoded, int? cache) {
     inputs.add(token);
     final step = cache == null ? 0 : cache + 1;
-    return (Float32List(vocabSize)..[script[step]] = 10, step);
+    final logits = Float32List(vocabSize);
+    if (runnerUp != null) logits[runnerUp!] = 9;
+    logits[script[step]] = 10;
+    return (logits, step);
   }
 
   @override

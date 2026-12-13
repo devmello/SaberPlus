@@ -80,29 +80,33 @@ abstract final class MathConversion {
     if (!context.mounted) return;
     final input = MathInput(png: raster.png, strokes: strokes);
 
-    final String? latex;
+    final MathRecognition? recognition;
     if (activeRecognizer == null) {
-      latex = await _showNotSetUp(context);
+      final typed = await _showNotSetUp(context);
+      recognition = typed == null ? null : _typed;
     } else {
-      latex = await _recognize(context, activeRecognizer, input);
+      recognition = await _recognize(context, activeRecognizer, input);
     }
-    if (latex == null || !context.mounted) return;
+    if (recognition == null || !context.mounted) return;
 
     final edited = await showDialog<String>(
       context: context,
       builder: (_) => MathEditDialog(
-        initialLatex: latex!,
+        initialLatex: recognition!.latex,
+        tokens: recognition.tokens,
         handwriting: raster.png,
         confirmLabel: t.math.editor.insert,
         onRetry: activeRecognizer == null
             ? null
             : () async {
-                final latex = await _recognize(
+                final retried = await _recognize(
                   context,
                   activeRecognizer,
                   input,
                 );
-                return latex?.isEmpty ?? true ? null : latex;
+                return retried == null || retried.latex.isEmpty
+                    ? null
+                    : retried;
               },
       ),
     );
@@ -322,11 +326,14 @@ abstract final class MathConversion {
     editor.undo(change.reverse());
   }
 
+  /// Stands for "the user will type the LaTeX themselves".
+  static const _typed = MathRecognition(latex: '', engine: 'typed');
+
   /// Recognizes [input], showing progress and errors.
   ///
-  /// Returns the LaTeX, an empty string if the user chose to type it
-  /// themselves, or null if they cancelled.
-  static Future<String?> _recognize(
+  /// Returns the recognition, [_typed] if the user chose to type the
+  /// LaTeX themselves, or null if they cancelled.
+  static Future<MathRecognition?> _recognize(
     BuildContext context,
     MathRecognizer recognizer,
     MathInput input,
@@ -334,11 +341,7 @@ abstract final class MathConversion {
     while (true) {
       if (!context.mounted) return null;
       try {
-        final result = await _withProgress(
-          context,
-          recognizer.recognize(input),
-        );
-        return result?.latex;
+        return await _withProgress(context, recognizer.recognize(input));
       } on MathRecognitionException catch (e) {
         log.info('Math recognition failed: $e');
         if (!context.mounted) return null;
@@ -346,7 +349,7 @@ abstract final class MathConversion {
           case .retry:
             continue;
           case .typeLatex:
-            return '';
+            return _typed;
           case .openSettings:
             if (context.mounted) _openSettings(context);
             return null;
@@ -374,7 +377,10 @@ abstract final class MathConversion {
           title: Text(t.math.recognizing),
           content: const Padding(
             padding: .all(16),
-            child: Center(child: CircularProgressIndicator.adaptive()),
+            child: Row(
+              mainAxisAlignment: .center,
+              children: [CircularProgressIndicator.adaptive()],
+            ),
           ),
           actions: [
             CupertinoDialogAction(

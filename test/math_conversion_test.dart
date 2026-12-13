@@ -216,6 +216,93 @@ void main() {
       expect(find.text(t.math.editor.empty), findsOneWidget);
       expect(okButton(tester).onPressed, isNull);
     });
+
+    testWidgets('offers one-tap fixes for uncertain symbols', (tester) async {
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: const MaterialApp(
+            home: Scaffold(
+              body: MathEditDialog(
+                initialLatex: 'axb=c',
+                tokens: [
+                  MathToken(start: 0, end: 1, confidence: 0.99),
+                  MathToken(
+                    start: 1,
+                    end: 2,
+                    confidence: 0.55,
+                    alternatives: [
+                      MathAlternative(r'\times', 0.4),
+                      MathAlternative('X', 0.03),
+                    ],
+                  ),
+                  MathToken(
+                    start: 2,
+                    end: 3,
+                    confidence: 0.9,
+                    alternatives: [MathAlternative('6', 0.1)],
+                  ),
+                ],
+                confirmLabel: 'OK',
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text(t.math.editor.check), findsOneWidget);
+      expect(find.text('x →'), findsOneWidget);
+      expect(find.text('b →'), findsNothing, reason: 'confident enough');
+
+      await tester.tap(find.widgetWithText(ActionChip, r'\times'));
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        r'a\times b=c',
+      );
+      expect(find.text(t.math.editor.check), findsNothing);
+      expect(okButton(tester).onPressed, isNotNull);
+    });
+  });
+
+  group('UncertainLatexController', () {
+    const x = MathToken(start: 1, end: 2, confidence: 0.5);
+    const y = MathToken(start: 4, end: 5, confidence: 0.5);
+
+    test('keeps flags in place while editing elsewhere', () {
+      expect(UncertainLatexController.remap([x, y], 'axb=y', 'axb=y'), [x, y]);
+      final moved = UncertainLatexController.remap([x, y], 'axb=y', 'axb+1=y');
+      expect(moved.first, same(x));
+      expect((moved.last.start, moved.last.end), (6, 7));
+    });
+
+    test('drops flags whose symbol was edited', () {
+      expect(
+        UncertainLatexController.remap([x, y], 'axb=y', 'ab=y'),
+        hasLength(1),
+      );
+      expect(
+        UncertainLatexController.remap([x, y], 'axb=y', 'aXb=y'),
+        hasLength(1),
+      );
+      expect(UncertainLatexController.remap([x, y], 'axb=y', ''), isEmpty);
+    });
+
+    test('fixes add a space only where LaTeX needs one', () {
+      String fixed(String text, MathToken flag, String alternative) =>
+          (UncertainLatexController(
+            text: text,
+            flags: [flag],
+          )..fix(flag, alternative)).text;
+      expect(fixed('2x3', x, r'\times'), r'2\times3');
+      expect(fixed('axb', x, r'\times'), r'a\times b');
+      expect(
+        fixed(r'\pi xb', const MathToken(start: 4, end: 5, confidence: 0), 'y'),
+        r'\pi yb',
+      );
+      expect(
+        fixed(r'\pi|b', const MathToken(start: 3, end: 4, confidence: 0), 'l'),
+        r'\pi lb',
+      );
+    });
   });
 
   group('Convert math in the editor', () {

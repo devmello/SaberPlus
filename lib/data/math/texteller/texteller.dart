@@ -35,7 +35,10 @@ class TexTellerTokenizer {
   final Map<int, String> _tokens;
   final Map<int, String> _added;
 
-  String decode(Iterable<int> ids) {
+  /// The text of one token on its own, e.g. ` x` for `Ġx`.
+  String piece(int id) => decode([id], trim: false);
+
+  String decode(Iterable<int> ids, {bool trim = true}) {
     final text = StringBuffer();
     final bytes = <int>[];
     void flush() {
@@ -58,7 +61,7 @@ class TexTellerTokenizer {
       }
     }
     flush();
-    return text.toString().trim();
+    return trim ? text.toString().trim() : text.toString();
   }
 
   /// GPT-2's table from printable characters back to bytes.
@@ -97,9 +100,17 @@ abstract interface class TexTellerBackend<H, S> {
 }
 
 class TexTellerResult {
-  const new(this.ids, {required this.confidence, required this.complete});
+  const new(
+    this.ids, {
+    required this.steps,
+    required this.confidence,
+    required this.complete,
+  });
 
   final List<int> ids;
+
+  /// How sure the model was of each of [ids], and what else it considered.
+  final List<TexTellerStep> steps;
 
   /// The geometric mean of the chosen tokens' probabilities.
   final double confidence;
@@ -108,35 +119,56 @@ class TexTellerResult {
   final bool complete;
 }
 
+/// One generated token.
+class TexTellerStep {
+  const new(this.id, this.probability, this.alternatives);
+
+  final int id;
+  final double probability;
+
+  /// The next most likely tokens at this position, most likely first.
+  /// They come from the same model run: nothing extra is computed.
+  final List<(int id, double probability)> alternatives;
+}
+
 /// Greedy decoding, as TexTeller does by default (one beam).
+///
+/// Each step keeps the [alternatives] most likely runners-up, so the UI
+/// can offer them as fixes.
 TexTellerResult generateTexTeller<H, S>(
   TexTellerBackend<H, S> backend,
   Float32List pixels, {
   int maxTokens = 512,
+  int alternatives = 4,
 }) {
   final encoded = backend.encode(pixels);
   S? cache;
   try {
     final ids = <int>[];
+    final steps = <TexTellerStep>[];
     var logProbability = 0.0;
     var token = TexTellerTokens.start;
     for (var step = 0; step < maxTokens; step++) {
       final (logits, next) = backend.decode(token, encoded, cache);
       cache = next;
-      final (best, logProb) = _argmax(logits);
-      logProbability += logProb;
+      final top = _top(logits, alternatives + 1);
+      final (best, probability) = top.first;
+      logProbability += log(probability);
       if (best == TexTellerTokens.end) {
         return TexTellerResult(
           ids,
+          steps: steps,
           confidence: exp(logProbability / (ids.length + 1)),
           complete: true,
         );
       }
       ids.add(best);
+      steps.add(TexTellerStep(best, probability, top.sublist(1)));
       token = best;
     }
     return TexTellerResult(
       ids,
+      steps: steps,
       confidence: exp(logProbability / max(ids.length, 1)),
       complete: false,
     );
@@ -146,18 +178,24 @@ TexTellerResult generateTexTeller<H, S>(
   }
 }
 
-/// The best token and its log probability.
-(int, double) _argmax(Float32List logits) {
-  var best = 0;
-  for (var i = 1; i < logits.length; i++) {
-    if (logits[i] > logits[best]) best = i;
+/// The [count] most likely tokens and their probabilities (softmax).
+List<(int, double)> _top(Float32List logits, int count) {
+  final best = <int>[];
+  for (var i = 0; i < logits.length; i++) {
+    if (best.length == count && logits[i] <= logits[best.last]) continue;
+    var j = best.length;
+    while (j > 0 && logits[best[j - 1]] < logits[i]) {
+      j--;
+    }
+    best.insert(j, i);
+    if (best.length > count) best.removeLast();
   }
+  final max = logits[best.first];
   var sum = 0.0;
-  final top = logits[best];
   for (final logit in logits) {
-    sum += exp(logit - top);
+    sum += exp(logit - max);
   }
-  return (best, -log(sum));
+  return [for (final i in best) (i, exp(logits[i] - max) / sum)];
 }
 
 /// [TexTellerBackend] on ONNX Runtime, with the encoder and the merged

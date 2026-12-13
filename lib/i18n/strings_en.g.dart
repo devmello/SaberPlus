@@ -1458,6 +1458,9 @@ class Translations$math$editor$en {
 
 	/// en: 'LaTeX copied'
 	String get copied => 'LaTeX copied';
+
+	/// en: 'Not sure about the underlined symbols. Tap one to swap it in.'
+	String get check => 'Not sure about the underlined symbols. Tap one to swap it in.';
 }
 
 // Path: math.actions
