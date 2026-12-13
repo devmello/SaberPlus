@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/data/audio/audio_recording.dart';
 import 'package:saber/data/editor/infinite_canvas_geometry.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -97,6 +98,8 @@ class EditorCoreInfo {
 
   /// The note's tags, saved under [NoteTags.key].
   List<String> tags = const [];
+  /// Audio recorded with this note (fork feature, see [AudioRecording]).
+  var recordings = <AudioRecording>[];
 
   static final placeholder =
       EditorCoreInfo._(
@@ -233,8 +236,13 @@ class EditorCoreInfo {
             : null,
         onlyFirstPage: onlyFirstPage,
       )
+      ..recordings = AudioRecording.listFromJson(json[AudioRecording.key])
+      .._applyRecordingStrokeTimes()
       .._sortStrokes();
   }
+
+  void _applyRecordingStrokeTimes() =>
+      AudioRecording.applyStrokeTimes(recordings, pages);
 
   /// Old json format is just a list of strokes
   new fromOldJson(
@@ -518,6 +526,12 @@ class EditorCoreInfo {
       if (isInfinite && initialViewport != null)
         'vp': initialViewport!.toJson(),
       NoteTags.key: ?NoteTags.toJson(tags),
+      AudioRecording.key: ?AudioRecording.listToJson(
+        recordings,
+        pages: pages,
+        assets: assets,
+        sbnPath: filePath,
+      ),
     };
 
     return (json, assets);

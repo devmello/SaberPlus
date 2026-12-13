@@ -54,6 +54,8 @@ class Toolbar extends StatefulWidget {
     this.convertMath,
     this.graphMath,
     this.writingTools,
+    this.playSelection,
+    this.audioButton,
     required this.exportAsSba,
     required this.exportAsPdf,
     required this.exportAsPng,
@@ -93,6 +95,12 @@ class Toolbar extends StatefulWidget {
 
   /// Converts selected handwriting to text. Hidden if null.
   final VoidCallback? convertSelectionToText;
+
+  /// Plays the recording from the selected ink. Hidden if null.
+  final VoidCallback? playSelection;
+
+  /// Builds the audio recording button. Hidden if null.
+  final Widget Function(EdgeInsets padding)? audioButton;
 
   final Future Function(BuildContext)? exportAsSba;
   final Future Function(BuildContext)? exportAsPdf;
@@ -263,6 +271,7 @@ class _ToolbarState extends State<Toolbar> {
                 convertMath: widget.convertMath,
                 graphMath: widget.graphMath,
                 writingTools: widget.writingTools,
+                playFromHere: widget.playSelection,
               ),
             },
           );
@@ -490,6 +499,7 @@ class _ToolbarState extends State<Toolbar> {
                   padding: buttonPadding,
                   child: const Icon(Symbols.table),
                 ),
+              ?widget.audioButton?.call(buttonPadding),
               ToolbarIconButton(
                 tooltip: t.editor.toolbar.text,
                 selected: widget.textEditing,

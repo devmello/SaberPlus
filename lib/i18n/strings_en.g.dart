@@ -55,6 +55,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$scan$en scan = Translations$scan$en.internal(_root);
 	late final Translations$quickNote$en quickNote = Translations$quickNote$en.internal(_root);
 	late final Translations$search$en search = Translations$search$en.internal(_root);
+	late final Translations$audio$en audio = Translations$audio$en.internal(_root);
 }
 
 // Path: common
@@ -616,6 +617,69 @@ class Translations$search$en {
 	String page({required Object n}) => 'Page ${n}';
 
 	late final Translations$search$matched$en matched = Translations$search$matched$en.internal(_root);
+}
+
+// Path: audio
+class Translations$audio$en {
+	Translations$audio$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Audio recordings'
+	String get title => 'Audio recordings';
+
+	/// en: 'Record audio'
+	String get record => 'Record audio';
+
+	/// en: 'Stop recording'
+	String get stopRecording => 'Stop recording';
+
+	/// en: 'Recording $time'
+	String recordingFor({required Object time}) => 'Recording ${time}';
+
+	/// en: 'Recordings'
+	String get recordings => 'Recordings';
+
+	/// en: 'No recordings yet'
+	String get noRecordings => 'No recordings yet';
+
+	/// en: 'Play'
+	String get play => 'Play';
+
+	/// en: 'Pause'
+	String get pause => 'Pause';
+
+	/// en: 'Close'
+	String get close => 'Close';
+
+	/// en: 'Play from here'
+	String get playFromHere => 'Play from here';
+
+	/// en: 'Delete recording'
+	String get delete => 'Delete recording';
+
+	/// en: 'Delete this recording?'
+	String get deleteTitle => 'Delete this recording?';
+
+	/// en: 'The audio and its transcript will be removed from this note. This can't be undone.'
+	String get deleteMessage => 'The audio and its transcript will be removed from this note. This can\'t be undone.';
+
+	/// en: 'Saber needs access to the microphone to record.'
+	String get microphoneDenied => 'Saber needs access to the microphone to record.';
+
+	/// en: 'Couldn't start recording.'
+	String get recordingFailed => 'Couldn\'t start recording.';
+
+	/// en: 'Recording stopped because the microphone was interrupted. What was recorded is saved.'
+	String get recordingStopped => 'Recording stopped because the microphone was interrupted. What was recorded is saved.';
+
+	/// en: 'Couldn't play this recording.'
+	String get playbackFailed => 'Couldn\'t play this recording.';
+
+	late final Translations$audio$transcript$en transcript = Translations$audio$transcript$en.internal(_root);
+	late final Translations$audio$settings$en settings = Translations$audio$settings$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -2433,6 +2497,78 @@ class Translations$search$matched$en {
 
 	/// en: 'Recording'
 	String get recording => 'Recording';
+}
+
+// Path: audio.transcript
+class Translations$audio$transcript$en {
+	Translations$audio$transcript$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Transcribe'
+	String get transcribe => 'Transcribe';
+
+	/// en: 'Continue transcribing'
+	String get resume => 'Continue transcribing';
+
+	/// en: 'Transcribing… $percent%'
+	String transcribing({required Object percent}) => 'Transcribing… ${percent}%';
+
+	/// en: 'Couldn't transcribe: $message'
+	String failed({required Object message}) => 'Couldn\'t transcribe: ${message}';
+
+	/// en: 'No speech found'
+	String get noSpeech => 'No speech found';
+
+	/// en: 'Download the speech-to-text model?'
+	String get downloadTitle => 'Download the speech-to-text model?';
+
+	/// en: 'Recordings are transcribed on this device with OpenAI's Whisper (small). The model is downloaded once from huggingface.co: $size, so use Wi-Fi. Your audio never leaves this device.'
+	String downloadMessage({required Object size}) => 'Recordings are transcribed on this device with OpenAI\'s Whisper (small). The model is downloaded once from huggingface.co: ${size}, so use Wi-Fi. Your audio never leaves this device.';
+
+	/// en: 'Download'
+	String get download => 'Download';
+
+	/// en: 'Downloading the speech-to-text model… $percent%'
+	String downloading({required Object percent}) => 'Downloading the speech-to-text model… ${percent}%';
+
+	/// en: 'Couldn't download the speech-to-text model: $message'
+	String downloadFailed({required Object message}) => 'Couldn\'t download the speech-to-text model: ${message}';
+}
+
+// Path: audio.settings
+class Translations$audio$settings$en {
+	Translations$audio$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Audio recordings'
+	String get title => 'Audio recordings';
+
+	/// en: 'Speech-to-text model'
+	String get model => 'Speech-to-text model';
+
+	/// en: 'Download speech-to-text model'
+	String get download => 'Download speech-to-text model';
+
+	/// en: 'Downloaded ($size). Your audio never leaves this device.'
+	String installed({required Object size}) => 'Downloaded (${size}). Your audio never leaves this device.';
+
+	/// en: 'Needed to transcribe recordings. Downloaded once ($size) from huggingface.co.'
+	String notInstalled({required Object size}) => 'Needed to transcribe recordings. Downloaded once (${size}) from huggingface.co.';
+
+	/// en: 'Delete speech-to-text model'
+	String get delete => 'Delete speech-to-text model';
+
+	/// en: 'Transcribe automatically'
+	String get autoTranscribe => 'Transcribe automatically';
+
+	/// en: 'Transcribe new recordings when they stop, if the model is downloaded'
+	String get autoTranscribeDescription => 'Transcribe new recordings when they stop, if the model is downloaded';
 }
 
 // Path: sentry.consent.description

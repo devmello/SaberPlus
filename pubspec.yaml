@@ -180,6 +180,10 @@ dependencies:
   # Only imported by lib/data/scan/mlkit_scan.dart.
   google_mlkit_document_scanner: ^0.7.2
   google_mlkit_text_recognition: ^1.0.3
+  # Audio recordings (fork feature): record and play audio in notes.
+  # Only imported by lib/components/audio/note_audio*.dart.
+  record: ^7.2.0
+  just_audio: ^0.10.6
 
 dev_dependencies:
   flutter_test:

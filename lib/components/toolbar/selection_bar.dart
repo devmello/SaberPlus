@@ -16,6 +16,8 @@ class SelectionBar extends StatelessWidget {
 
   /// Opens the AI writing tools for the selection. Hidden if null.
   final VoidCallback? writingTools;
+  /// Plays the recording from the selected ink. Hidden if null.
+  final VoidCallback? playFromHere;
 
   const new({
     super.key,
@@ -25,6 +27,7 @@ class SelectionBar extends StatelessWidget {
     this.convertToText,
     this.graphMath,
     this.writingTools,
+    this.playFromHere,
   });
 
   @override
@@ -104,6 +107,17 @@ class SelectionBar extends StatelessWidget {
             ),
             tooltip: t.ai.tools,
             icon: const Icon(Icons.auto_awesome),
+          ),
+        if (playFromHere != null)
+          IconButton(
+            onPressed: playFromHere,
+            style: TextButton.styleFrom(
+              foregroundColor: ColorScheme.of(context).secondary,
+              backgroundColor: Colors.transparent,
+              shape: const CircleBorder(),
+            ),
+            tooltip: t.audio.playFromHere,
+            icon: const Icon(Icons.play_arrow),
           ),
       ],
     );

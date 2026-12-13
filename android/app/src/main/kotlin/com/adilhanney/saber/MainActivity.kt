@@ -24,6 +24,7 @@ class MainActivity: FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        AudioDecoder.register(flutterEngine)
         flutterEngine.plugins.add(QuickNotePlugin()) // Quick note (fork feature)
     }
 }

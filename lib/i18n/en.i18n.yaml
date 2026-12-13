@@ -671,3 +671,41 @@ search:
     graph: Graph
     photoText: Photo text
     recording: Recording
+audio:
+  title: Audio recordings
+  record: Record audio
+  stopRecording: Stop recording
+  recordingFor: Recording $time
+  recordings: Recordings
+  noRecordings: No recordings yet
+  play: Play
+  pause: Pause
+  close: Close
+  playFromHere: Play from here
+  delete: Delete recording
+  deleteTitle: Delete this recording?
+  deleteMessage: The audio and its transcript will be removed from this note. This can't be undone.
+  microphoneDenied: Saber needs access to the microphone to record.
+  recordingFailed: Couldn't start recording.
+  recordingStopped: Recording stopped because the microphone was interrupted. What was recorded is saved.
+  playbackFailed: Couldn't play this recording.
+  transcript:
+    transcribe: Transcribe
+    resume: Continue transcribing
+    transcribing: Transcribing… $percent%
+    failed: "Couldn't transcribe: $message"
+    noSpeech: No speech found
+    downloadTitle: Download the speech-to-text model?
+    downloadMessage: "Recordings are transcribed on this device with OpenAI's Whisper (small). The model is downloaded once from huggingface.co: $size, so use Wi-Fi. Your audio never leaves this device."
+    download: Download
+    downloading: Downloading the speech-to-text model… $percent%
+    downloadFailed: "Couldn't download the speech-to-text model: $message"
+  settings:
+    title: Audio recordings
+    model: Speech-to-text model
+    download: Download speech-to-text model
+    installed: Downloaded ($size). Your audio never leaves this device.
+    notInstalled: Needed to transcribe recordings. Downloaded once ($size) from huggingface.co.
+    delete: Delete speech-to-text model
+    autoTranscribe: Transcribe automatically
+    autoTranscribeDescription: Transcribe new recordings when they stop, if the model is downloaded

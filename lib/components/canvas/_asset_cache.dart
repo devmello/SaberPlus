@@ -148,6 +148,13 @@ class OrderedAssetCache {
     }
   }
 
+  /// Whether the item at [index] is the file at [path] itself,
+  /// so writing it to [path] would change nothing.
+  bool isFileAt(int index, String path) {
+    final item = _cache[index];
+    return item is File && item.path == path;
+  }
+
   /// The number of (distinct) items in the cache.
   int get length => _cache.length;
   bool get isEmpty => _cache.isEmpty;

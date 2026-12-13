@@ -17,6 +17,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:saber/components/ai/writing_tools.dart';
+import 'package:saber/components/audio/note_audio.dart';
+import 'package:saber/components/audio/note_audio_bar.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/canvas.dart';
@@ -142,6 +144,8 @@ class EditorState extends State<Editor> {
 
   late final mathAutoConverter = MathAutoConverter(this);
 
+  late final audio = NoteAudio(this);
+
   late bool needsNaming = widget.needsNaming && stows.editorPromptRename.value;
 
   late Tool _currentTool = () {
@@ -232,6 +236,7 @@ class EditorState extends State<Editor> {
 
   Future _loadCoreInfo(String filePath) async {
     coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
+    unawaited(audio.onNoteLoaded());
     if (coreInfo.readOnly) {
       log.info('Loaded file as read-only: ${coreInfo.readOnlyReason}');
     }
@@ -618,6 +623,7 @@ class EditorState extends State<Editor> {
     final position = page.renderBox!.globalToLocal(details.focalPoint);
     history.canRedo = false;
     mathAutoConverter.onDrawStart();
+    audio.onDrawStart();
 
     if (currentTool is Pen) {
       (currentTool as Pen).onDragStart(
@@ -828,6 +834,7 @@ class EditorState extends State<Editor> {
             newStroke.isStraightLine()) {
           newStroke.convertToLine();
         }
+        if (audio.onPenStroke(newStroke)) return; // tapped to play
 
         createPage(newStroke.pageIndex);
         page.insertStroke(newStroke);
@@ -1100,18 +1107,17 @@ class EditorState extends State<Editor> {
       coreInfo.assetCache.allowRemovingAssets = true;
     }
     try {
+      // Read every asset before writing any, since assets can move to
+      // another number. Skip files already in place (not re-uploaded).
+      final assetBytes = await Future.wait([
+        for (int i = 0; i < assets.length; ++i)
+          if (!assets.isFileAt(i, FileManager.getFile('$filePath.$i').path))
+            assets.getBytes(i).then((bytes) => (i, bytes)),
+      ]);
       await Future.wait([
         FileManager.writeFile(filePath, bson, awaitWrite: true),
-        for (int i = 0; i < assets.length; ++i)
-          assets
-              .getBytes(i)
-              .then(
-                (bytes) => FileManager.writeFile(
-                  '$filePath.$i',
-                  bytes,
-                  awaitWrite: true,
-                ),
-              ),
+        for (final (i, bytes) in assetBytes)
+          FileManager.writeFile('$filePath.$i', bytes, awaitWrite: true),
         FileManager.removeUnusedAssets(filePath, numAssets: assets.length),
       ]);
       savingState.value = .saved;
@@ -1896,6 +1902,10 @@ class EditorState extends State<Editor> {
           pickPhoto: _pickPhotos,
           insertTable: () => TableEditing.insertTable(this),
           paste: paste,
+          playSelection: audio.playSelection,
+          audioButton: NoteAudio.isSupported
+              ? (padding) => NoteAudioButton(audio: audio, padding: padding)
+              : null,
           exportAsSba: exportAsSba,
           exportAsPdf: exportAsPdf,
           exportAsPng: exportAsPng,
@@ -1920,6 +1930,7 @@ class EditorState extends State<Editor> {
                     child: canvas,
                   ),
                 ),
+                NoteAudioBar(audio: audio),
                 readonlyBanner,
               ],
             ),
@@ -1938,6 +1949,7 @@ class EditorState extends State<Editor> {
               child: canvas,
             ),
           ),
+          NoteAudioBar(audio: audio),
           toolbar,
           readonlyBanner,
         ],
@@ -2418,6 +2430,7 @@ class EditorState extends State<Editor> {
 
   @override
   void dispose() {
+    audio.dispose(); // first, so the last save has its changes
     unawaited(_cleanUpAsync());
 
     DynamicMaterialApp.removeFullscreenListener(_setState);
