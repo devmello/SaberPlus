@@ -486,3 +486,12 @@ math:
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
     answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+tags:
+  title: Tags
+  add: Add tag
+  addTitle: Add a tag
+  hint: Tag name
+  existing: Your tags
+  remove: Remove tag
+  more: +$n
+  filter: Show notes tagged $tag

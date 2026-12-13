@@ -48,6 +48,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
 	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
 	late final Translations$math$en math = Translations$math$en.internal(_root);
+	late final Translations$tags$en tags = Translations$tags$en.internal(_root);
 }
 
 // Path: common
@@ -388,6 +389,39 @@ class Translations$math$en {
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
 	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
+}
+
+// Path: tags
+class Translations$tags$en {
+	Translations$tags$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Tags'
+	String get title => 'Tags';
+
+	/// en: 'Add tag'
+	String get add => 'Add tag';
+
+	/// en: 'Add a tag'
+	String get addTitle => 'Add a tag';
+
+	/// en: 'Tag name'
+	String get hint => 'Tag name';
+
+	/// en: 'Your tags'
+	String get existing => 'Your tags';
+
+	/// en: 'Remove tag'
+	String get remove => 'Remove tag';
+
+	/// en: '+$n'
+	String more({required Object n}) => '+${n}';
+
+	/// en: 'Show notes tagged $tag'
+	String filter({required Object tag}) => 'Show notes tagged ${tag}';
 }
 
 // Path: home.tabs

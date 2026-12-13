@@ -4,6 +4,7 @@ import 'package:saber/components/canvas/canvas_background_preview.dart';
 import 'package:saber/components/canvas/canvas_image_dialog.dart';
 import 'package:saber/components/canvas/infinite_canvas.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
+import 'package:saber/components/tags/note_tags_section.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
@@ -32,6 +33,7 @@ class EditorBottomSheet extends StatefulWidget {
     required this.canRasterPdf,
     required this.getIsWatchingServer,
     required this.setIsWatchingServer,
+    required this.setTags,
   });
 
   final bool invert;
@@ -50,6 +52,7 @@ class EditorBottomSheet extends StatefulWidget {
   final bool canRasterPdf;
   final bool Function() getIsWatchingServer;
   final void Function(bool) setIsWatchingServer;
+  final ValueChanged<List<String>> setTags;
 
   @override
   State<EditorBottomSheet> createState() => _EditorBottomSheetState();
@@ -87,6 +90,7 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
           shrinkWrap: true,
           children: [
             const SizedBox(height: 16),
+            NoteTagsSection(coreInfo: widget.coreInfo, setTags: widget.setTags),
             Wrap(
               spacing: 8,
               children: [
