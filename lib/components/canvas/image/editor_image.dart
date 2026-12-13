@@ -95,6 +95,13 @@ sealed class EditorImage extends ChangeNotifier {
   /// The BoxFit used if this is a page's background image
   BoxFit backgroundFit;
 
+  /// The text found in the image (e.g. a scan), saved as [ocrKey], or null
+  /// if it hasn't been looked for. See docs/scan_and_text.md.
+  String? ocr;
+
+  /// The JSON key for [ocr]. Older Saber versions ignore it.
+  static const ocrKey = 'ocr';
+
   @protected
   new({
     required this.id,
@@ -119,6 +126,24 @@ sealed class EditorImage extends ChangeNotifier {
     Map<String, dynamic> json, {
     required List<Uint8List>? inlineAssets,
     bool isThumbnail = false,
+    required String sbnPath,
+    required AssetCache assetCache,
+  }) {
+    final image = _fromJsonByType(
+      json,
+      inlineAssets: inlineAssets,
+      isThumbnail: isThumbnail,
+      sbnPath: sbnPath,
+      assetCache: assetCache,
+    );
+    if (json[ocrKey] case final String text) image.ocr = text;
+    return image;
+  }
+
+  static EditorImage _fromJsonByType(
+    Map<String, dynamic> json, {
+    required List<Uint8List>? inlineAssets,
+    required bool isThumbnail,
     required String sbnPath,
     required AssetCache assetCache,
   }) {
@@ -209,6 +234,7 @@ sealed class EditorImage extends ChangeNotifier {
     if (srcRect.height != 0) 'sh': srcRect.height,
     if (naturalSize.width != 0) 'nw': naturalSize.width,
     if (naturalSize.height != 0) 'nh': naturalSize.height,
+    ocrKey: ?ocr,
   };
 
   /// Images are loaded out after 5 seconds of not being visible.

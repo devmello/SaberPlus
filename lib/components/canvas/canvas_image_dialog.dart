@@ -12,12 +12,14 @@ import 'package:saber/components/canvas/image/math_editor_image.dart';
 import 'package:saber/components/canvas/image/table_editor_image.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_graphs.dart';
+import 'package:saber/components/scan/image_text_actions.dart';
 import 'package:saber/components/tables/table_editing.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/adaptive_switch.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/scan/image_text.dart';
 import 'package:saber/data/tables/table_data.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
@@ -136,6 +138,25 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
           title: t.math.actions.copyLatex,
           child: const Icon(Icons.content_copy),
         ),
+      ],
+      if (widget.editor != null && ImageText.hasTextActions(widget.image)) ...[
+        _CanvasImageDialogItem(
+          onTap: () {
+            Navigator.of(context).pop();
+            ImageTextActions.copyText(widget.editor!, widget.image);
+          },
+          title: t.scan.copyText,
+          child: const Icon(Icons.copy_all),
+        ),
+        if (!widget.editor!.coreInfo.readOnly)
+          _CanvasImageDialogItem(
+            onTap: () {
+              Navigator.of(context).pop();
+              ImageTextActions.insertText(widget.editor!, widget.image);
+            },
+            title: t.scan.insertText,
+            child: const Icon(Icons.text_fields),
+          ),
       ],
       MergeSemantics(
         child: _CanvasImageDialogItem(

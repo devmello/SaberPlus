@@ -175,6 +175,11 @@ dependencies:
   # AI writing tools (fork feature): translates on the device when no AI
   # assistant is chosen. Only imported by lib/data/ai/mlkit_translator.dart.
   google_mlkit_translation: ^1.0.3
+  # Scanning and text from photos (fork feature): ML Kit's document scanner
+  # (runs in Google Play services) and on-device text recognition.
+  # Only imported by lib/data/scan/mlkit_scan.dart.
+  google_mlkit_document_scanner: ^0.7.2
+  google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:
   flutter_test:
