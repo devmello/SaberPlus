@@ -486,3 +486,13 @@ math:
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
     answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+quickNote:
+  settings:
+    title: Quick note
+    notesRole: Default notes app
+    notesRoleDescription: Make Saber the app that opens when you start a note from your stylus or the lock screen
+    notesRoleHeld: Saber opens when you start a note from your stylus or the lock screen
+    tile: Quick note tile
+    tileDescription: Add a tile to Quick Settings that starts a new note, even on the lock screen
+    tileManually: To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile
+    tileAdded: The Quick note tile is in Quick Settings

@@ -48,6 +48,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
 	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
 	late final Translations$math$en math = Translations$math$en.internal(_root);
+	late final Translations$quickNote$en quickNote = Translations$quickNote$en.internal(_root);
 }
 
 // Path: common
@@ -388,6 +389,16 @@ class Translations$math$en {
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
 	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
+}
+
+// Path: quickNote
+class Translations$quickNote$en {
+	Translations$quickNote$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	late final Translations$quickNote$settings$en settings = Translations$quickNote$settings$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1772,6 +1783,39 @@ class Translations$math$settings$en {
 
 	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
 	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
+}
+
+// Path: quickNote.settings
+class Translations$quickNote$settings$en {
+	Translations$quickNote$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Quick note'
+	String get title => 'Quick note';
+
+	/// en: 'Default notes app'
+	String get notesRole => 'Default notes app';
+
+	/// en: 'Make Saber the app that opens when you start a note from your stylus or the lock screen'
+	String get notesRoleDescription => 'Make Saber the app that opens when you start a note from your stylus or the lock screen';
+
+	/// en: 'Saber opens when you start a note from your stylus or the lock screen'
+	String get notesRoleHeld => 'Saber opens when you start a note from your stylus or the lock screen';
+
+	/// en: 'Quick note tile'
+	String get tile => 'Quick note tile';
+
+	/// en: 'Add a tile to Quick Settings that starts a new note, even on the lock screen'
+	String get tileDescription => 'Add a tile to Quick Settings that starts a new note, even on the lock screen';
+
+	/// en: 'To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile'
+	String get tileManually => 'To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile';
+
+	/// en: 'The Quick note tile is in Quick Settings'
+	String get tileAdded => 'The Quick note tile is in Quick Settings';
 }
 
 // Path: sentry.consent.description
