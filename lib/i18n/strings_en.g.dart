@@ -48,6 +48,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
 	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
 	late final Translations$math$en math = Translations$math$en.internal(_root);
+	late final Translations$search$en search = Translations$search$en.internal(_root);
 }
 
 // Path: common
@@ -388,6 +389,44 @@ class Translations$math$en {
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
 	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
+}
+
+// Path: search
+class Translations$search$en {
+	Translations$search$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Search notes'
+	String get tooltip => 'Search notes';
+
+	/// en: 'Search notes'
+	String get hint => 'Search notes';
+
+	/// en: 'Find notes by their title, typed text, equations, graphs and handwriting.'
+	String get prompt => 'Find notes by their title, typed text, equations, graphs and handwriting.';
+
+	/// en: 'Find notes by their title, typed text, equations and graphs. Handwriting can't be searched on this device.'
+	String get promptWithoutHandwriting => 'Find notes by their title, typed text, equations and graphs. Handwriting can\'t be searched on this device.';
+
+	/// en: 'No notes found'
+	String get noResults => 'No notes found';
+
+	/// en: 'Indexing notes… $n left'
+	String indexing({required Object n}) => 'Indexing notes… ${n} left';
+
+	/// en: 'Handwriting isn't searchable yet. Download the handwriting recognition model in Settings.'
+	String get handwritingModelMissing => 'Handwriting isn\'t searchable yet. Download the handwriting recognition model in Settings.';
+
+	/// en: 'Open settings'
+	String get openSettings => 'Open settings';
+
+	/// en: 'Page $n'
+	String page({required Object n}) => 'Page ${n}';
+
+	late final Translations$search$matched$en matched = Translations$search$matched$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1772,6 +1811,39 @@ class Translations$math$settings$en {
 
 	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
 	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
+}
+
+// Path: search.matched
+class Translations$search$matched$en {
+	Translations$search$matched$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Title'
+	String get title => 'Title';
+
+	/// en: 'Tag'
+	String get tag => 'Tag';
+
+	/// en: 'Text'
+	String get text => 'Text';
+
+	/// en: 'Handwriting'
+	String get handwriting => 'Handwriting';
+
+	/// en: 'Equation'
+	String get math => 'Equation';
+
+	/// en: 'Graph'
+	String get graph => 'Graph';
+
+	/// en: 'Photo text'
+	String get photoText => 'Photo text';
+
+	/// en: 'Recording'
+	String get recording => 'Recording';
 }
 
 // Path: sentry.consent.description

@@ -486,3 +486,22 @@ math:
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
     answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+search:
+  tooltip: Search notes
+  hint: Search notes
+  prompt: Find notes by their title, typed text, equations, graphs and handwriting.
+  promptWithoutHandwriting: Find notes by their title, typed text, equations and graphs. Handwriting can't be searched on this device.
+  noResults: No notes found
+  indexing: Indexing notes… $n left
+  handwritingModelMissing: Handwriting isn't searchable yet. Download the handwriting recognition model in Settings.
+  openSettings: Open settings
+  page: Page $n
+  matched:
+    title: Title
+    tag: Tag
+    text: Text
+    handwriting: Handwriting
+    math: Equation
+    graph: Graph
+    photoText: Photo text
+    recording: Recording
