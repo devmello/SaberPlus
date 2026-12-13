@@ -14,6 +14,9 @@ class SelectionBar extends StatelessWidget {
   /// Graphs the selected function, e.g. `y = 2x + 1`.
   final VoidCallback? graphMath;
 
+  /// Plays the recording from the selected ink. Hidden if null.
+  final VoidCallback? playFromHere;
+
   const new({
     super.key,
     required this.duplicateSelection,
@@ -21,6 +24,7 @@ class SelectionBar extends StatelessWidget {
     this.convertMath,
     this.convertToText,
     this.graphMath,
+    this.playFromHere,
   });
 
   @override
@@ -89,6 +93,17 @@ class SelectionBar extends StatelessWidget {
             ),
             tooltip: t.math.graph.button,
             icon: const Icon(Icons.show_chart),
+          ),
+        if (playFromHere != null)
+          IconButton(
+            onPressed: playFromHere,
+            style: TextButton.styleFrom(
+              foregroundColor: ColorScheme.of(context).secondary,
+              backgroundColor: Colors.transparent,
+              shape: const CircleBorder(),
+            ),
+            tooltip: t.audio.playFromHere,
+            icon: const Icon(Icons.play_arrow),
           ),
       ],
     );

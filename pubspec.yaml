@@ -172,6 +172,11 @@ dependencies:
   # recognition. Only imported by lib/data/math/onnx_runtime.dart.
   ffi: ^2.2.0
 
+  # Audio recordings (fork feature): record and play audio in notes.
+  # Only imported by lib/components/audio/note_audio*.dart.
+  record: ^7.2.0
+  just_audio: ^0.10.6
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
