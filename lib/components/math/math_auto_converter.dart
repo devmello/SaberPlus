@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -274,9 +275,9 @@ class MathAutoConverter {
     return generation == _generation ? .unsure : null;
   }
 
-  /// Groups strokes whose [bounds] are close: horizontally within
-  /// 0.6 line heights, vertically within 0.4, so an equation's symbols,
-  /// superscripts and fractions stay together but separate lines don't.
+  /// Groups strokes whose [bounds] are close (see [joins]), so an
+  /// equation's symbols, superscripts and fractions stay together but
+  /// separate lines don't.
   ///
   /// The line height is the 75th percentile of the strokes' heights,
   /// since flat strokes like `-` and `=` would make the median too small.
@@ -285,11 +286,6 @@ class MathAutoConverter {
     if (bounds.isEmpty) return const [];
     final heights = bounds.map((b) => b.height).toList()..sort();
     final lineHeight = heights[heights.length * 3 ~/ 4].clamp(10.0, 150.0);
-    final dx = lineHeight * 0.3, dy = lineHeight * 0.2;
-    final grown = [
-      for (final b in bounds)
-        Rect.fromLTRB(b.left - dx, b.top - dy, b.right + dx, b.bottom + dy),
-    ];
 
     final parent = List.generate(bounds.length, (i) => i);
     int root(int i) {
@@ -299,9 +295,11 @@ class MathAutoConverter {
       return i;
     }
 
-    for (var i = 0; i < grown.length; i++) {
-      for (var j = i + 1; j < grown.length; j++) {
-        if (grown[i].overlaps(grown[j])) parent[root(i)] = root(j);
+    for (var i = 0; i < bounds.length; i++) {
+      for (var j = i + 1; j < bounds.length; j++) {
+        if (joins(bounds[i], bounds[j], lineHeight)) {
+          parent[root(i)] = root(j);
+        }
       }
     }
     final groups = <int, List<int>>{};
@@ -309,6 +307,20 @@ class MathAutoConverter {
       (groups[root(i)] ??= []).add(i);
     }
     return groups.values.toList();
+  }
+
+  /// Whether strokes with bounds [a] and [b] belong together, given
+  /// the handwriting's [lineHeight]:
+  /// - within 0.6 line heights horizontally and 0.4 vertically, which
+  ///   keeps superscripts and fractions together, or
+  /// - on the same line (centers within half a line height) and within
+  ///   1.2 line heights, since operators are often spaced out: `1 + 2 =`.
+  static bool joins(Rect a, Rect b, double lineHeight) {
+    final gapX = math.max(a.left, b.left) - math.min(a.right, b.right);
+    final gapY = math.max(a.top, b.top) - math.min(a.bottom, b.bottom);
+    if (gapX < lineHeight * 0.6 && gapY < lineHeight * 0.4) return true;
+    return (a.center.dy - b.center.dy).abs() < lineHeight * 0.5 &&
+        gapX < lineHeight * 1.2;
   }
 
   /// Commands and characters that only math has.

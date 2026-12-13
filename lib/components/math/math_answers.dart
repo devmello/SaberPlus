@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/math/handwriting_glyphs.dart';
 import 'package:saber/data/math/latex_calculator.dart';
@@ -99,22 +100,15 @@ class MathAnswers {
     for (final line in MathNoteLines.of(page)) {
       final ink = line.strokes.where(onPage.contains).toList();
       if (ink.isEmpty) continue;
-      final lineBounds = SelectionRasterizer.bounds([
-        ...ink,
-        ...line.answer.where(onPage.contains),
-      ]);
-      // As close as MathAutoConverter.group needs to join them.
       final height = _digitHeight(ink);
-      if (lineBounds.overlaps(
-        Rect.fromLTRB(
-          bounds.left - height * 0.6,
-          bounds.top - height * 0.4,
-          bounds.right + height * 0.6,
-          bounds.bottom + height * 0.4,
+      final near = [...ink, ...line.answer.where(onPage.contains)].any(
+        (s) => MathAutoConverter.joins(
+          SelectionRasterizer.bounds([s]),
+          bounds,
+          height,
         ),
-      )) {
-        result.addAll(ink);
-      }
+      );
+      if (near) result.addAll(ink);
     }
     return result;
   }

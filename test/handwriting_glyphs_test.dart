@@ -182,6 +182,31 @@ void main() {
       expect(style.options.isComplete, isFalse);
     });
 
+    test("writes with the ink's typical pressure", () {
+      final style = Stroke(
+        color: Colors.black,
+        pressureEnabled: true,
+        options: StrokeOptions(),
+        pageIndex: 0,
+        page: const HasSize(Size(300, 400)),
+        toolId: .fountainPen,
+      );
+      for (final pressure in [0.2, 0.3, 0.9]) {
+        style.addPoint(.zero, pressure);
+      }
+      final strokes = glyphs.write(
+        '7',
+        origin: .zero,
+        height: 40,
+        style: style,
+      );
+      for (final stroke in strokes) {
+        // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+        expect(stroke.points.map((p) => p.pressure).toSet(), {0.3});
+        expect(stroke.options.simulatePressure, isFalse);
+      }
+    });
+
     test('throws on unsupported characters', () {
       for (final text in ['1+1', 'x', '1 2', '½']) {
         expect(

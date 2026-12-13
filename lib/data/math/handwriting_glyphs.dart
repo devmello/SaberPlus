@@ -131,6 +131,7 @@ class HandwritingGlyphs {
     required Stroke style,
   }) {
     final strokes = <Stroke>[];
+    final pressure = _typicalPressure(style);
     var x = origin.dx;
     for (final glyph in _glyphsOf(text)) {
       for (final points in glyph.strokes) {
@@ -145,6 +146,7 @@ class HandwritingGlyphs {
         for (final point in points) {
           stroke.addPoint(
             Offset(x + point.dx * height, origin.dy + (point.dy - 1) * height),
+            pressure,
           );
         }
         strokes.add(stroke);
@@ -152,6 +154,16 @@ class HandwritingGlyphs {
       x += (glyph.width + _spacing) * height;
     }
     return strokes;
+  }
+
+  /// The median pen pressure of [style], so answers are as thick as the
+  /// ink, or null if it has none (then pressure is simulated).
+  static double? _typicalPressure(Stroke style) {
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    final pressures = style.points.map((p) => p.pressure).nonNulls.toList()
+      ..sort();
+    if (pressures.isEmpty) return null;
+    return pressures[pressures.length ~/ 2];
   }
 
   /// The width [write] would use for [text] at [height].

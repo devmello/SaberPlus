@@ -118,6 +118,19 @@ void main() {
       ]);
     });
 
+    test('keeps spaced-out operators on a line together', () {
+      // 1  +  2  =, with gaps of about one symbol height
+      final bounds = [
+        symbol(100),
+        bar(150, 114, 25),
+        symbol(162, top: 102, h: 25, w: 3),
+        symbol(210),
+        bar(265, 108, 25),
+        bar(265, 118, 25),
+      ];
+      expect(MathAutoConverter.group(bounds), hasLength(1));
+    });
+
     test('keeps fractions and superscripts together', () {
       final bounds = [
         symbol(100, top: 100), // numerator
