@@ -4,13 +4,17 @@ import 'package:saber/components/canvas/canvas_background_preview.dart';
 import 'package:saber/components/canvas/canvas_image_dialog.dart';
 import 'package:saber/components/canvas/infinite_canvas.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
+import 'package:saber/components/scan/image_text_actions.dart';
+import 'package:saber/components/scan/scan_to_note.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/scan/image_text.dart';
 import 'package:saber/i18n/extensions/box_fit_localized.dart';
 import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pages/editor/editor.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 class EditorBottomSheet extends StatefulWidget {
@@ -32,6 +36,7 @@ class EditorBottomSheet extends StatefulWidget {
     required this.canRasterPdf,
     required this.getIsWatchingServer,
     required this.setIsWatchingServer,
+    this.editor,
   });
 
   final bool invert;
@@ -50,6 +55,10 @@ class EditorBottomSheet extends StatefulWidget {
   final bool canRasterPdf;
   final bool Function() getIsWatchingServer;
   final void Function(bool) setIsWatchingServer;
+
+  /// Used to scan pages and to find the text in the background image,
+  /// or null if they aren't offered.
+  final EditorState? editor;
 
   @override
   State<EditorBottomSheet> createState() => _EditorBottomSheetState();
@@ -195,6 +204,12 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                 toggleAsBackground: widget.removeBackgroundImage,
                 singleRow: true,
               ),
+              if (widget.editor != null &&
+                  ImageText.hasTextActions(backgroundImage))
+                ImageTextButtons(
+                  editor: widget.editor!,
+                  image: backgroundImage,
+                ),
               const SizedBox(height: 16),
             ],
             Text(
@@ -323,6 +338,14 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                       }
                     },
                     child: const Text('PDF'),
+                  ),
+                if (widget.editor != null && ScanToNote.isAvailable)
+                  ElevatedButton(
+                    onPressed: () async {
+                      final scanned = await ScanToNote.scan(widget.editor!);
+                      if (scanned && context.mounted) Navigator.pop(context);
+                    },
+                    child: Text(t.scan.scan),
                   ),
               ],
             ),

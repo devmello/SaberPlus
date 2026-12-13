@@ -486,3 +486,16 @@ math:
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
     answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+scan:
+  scan: Scan
+  copyText: Copy text
+  insertText: Insert as text
+  recognizing: Finding text…
+  textCopied: Text copied
+  noText: No text found in this image
+  recognitionFailed: Couldn't find the text in this image
+  unavailable: The scanner isn't available on this device. It needs Google Play services, and an internet connection the first time.
+  failed: Couldn't scan the pages
+  addedPages(plural):
+    one: Added the scanned page at the end of the note
+    other: Added $n scanned pages at the end of the note

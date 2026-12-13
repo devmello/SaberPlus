@@ -48,6 +48,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
 	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
 	late final Translations$math$en math = Translations$math$en.internal(_root);
+	late final Translations$scan$en scan = Translations$scan$en.internal(_root);
 }
 
 // Path: common
@@ -388,6 +389,48 @@ class Translations$math$en {
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
 	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
+}
+
+// Path: scan
+class Translations$scan$en {
+	Translations$scan$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Scan'
+	String get scan => 'Scan';
+
+	/// en: 'Copy text'
+	String get copyText => 'Copy text';
+
+	/// en: 'Insert as text'
+	String get insertText => 'Insert as text';
+
+	/// en: 'Finding text…'
+	String get recognizing => 'Finding text…';
+
+	/// en: 'Text copied'
+	String get textCopied => 'Text copied';
+
+	/// en: 'No text found in this image'
+	String get noText => 'No text found in this image';
+
+	/// en: 'Couldn't find the text in this image'
+	String get recognitionFailed => 'Couldn\'t find the text in this image';
+
+	/// en: 'The scanner isn't available on this device. It needs Google Play services, and an internet connection the first time.'
+	String get unavailable => 'The scanner isn\'t available on this device. It needs Google Play services, and an internet connection the first time.';
+
+	/// en: 'Couldn't scan the pages'
+	String get failed => 'Couldn\'t scan the pages';
+
+	/// en: '(one) {Added the scanned page at the end of the note} (other) {Added $n scanned pages at the end of the note}'
+	String addedPages({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Added the scanned page at the end of the note',
+		other: 'Added ${n} scanned pages at the end of the note',
+	);
 }
 
 // Path: home.tabs
