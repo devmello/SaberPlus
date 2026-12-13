@@ -59,9 +59,22 @@ through Saber's sync. Speech is transcribed on the device with Whisper; the
 model (250 MB) is downloaded from huggingface.co only when you ask for it.
 
 Scanning, text recognition, offline translation and handwriting recognition
-(also used by search) run Google ML Kit on the device. ML Kit's terms say it sends usage and
-performance metrics to Google and may download model updates, with no opt-out.
-The document scanner runs in Google Play services.
+(also used by search) run Google ML Kit on the device. ML Kit queues usage
+reports for Google (device and app details, a per-install ID, which feature
+ran, timings and error codes), and Google offers no switch to turn them off.
+The Android manifest removes the upload backend (`CctBackendFactory`), so the
+reports are deleted instead of sent. ML Kit still downloads a handwriting or
+translation language from Google when you ask for it. The document scanner
+runs inside Google Play services, which the app doesn't control.
+
+Upstream Saber can send crash reports to its own Sentry project if you agree
+in a dialog. This fork never shows the dialog and never starts Sentry
+(`isSentryAvailable` in `lib/data/sentry/sentry_init.dart`).
+
+The only other automatic request is upstream Saber's update check, which
+downloads upstream's version file from GitHub when the app starts. It sends
+nothing about you or your notes, and it checks upstream Saber's releases, not
+this fork's. "Check for Saber updates" in Settings turns it off.
 
 The on-device math recognizer's ONNX Runtime library ships a Microsoft
 telemetry client that starts with the app. The Android manifest removes it (see
