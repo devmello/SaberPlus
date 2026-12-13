@@ -179,6 +179,14 @@
            android:grantUriPermissions="true" >
        </provider>
 
+        <!-- ONNX Runtime (on-device math, fork feature) starts a Microsoft
+             telemetry client when the app opens. Nothing may be sent without
+             the user's say, so leave it out. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

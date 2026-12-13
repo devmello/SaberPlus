@@ -361,6 +361,8 @@ TexTeller runs inside the app through ONNX Runtime. The handwriting never leaves
 
 Why FFI and not a plugin: `flutter_onnxruntime` needs iOS 16 and macOS 14 (Saber supports iOS 15 and macOS 12), runs inference on Android's main thread, and, like every platform-channel plugin, can't run in `flutter test`. `fonnx` keeps its general session API private. The FFI binding works in tests on Windows with the `onnxruntime.dll` from the Python package. On Android the library comes from Maven (`onnxruntime-android` 1.32.0); other platforms don't offer the backend.
 
+That Maven package also registers a start-up provider, `ai.onnxruntime.TelemetryInitializer`. When the app opens, before any Dart code runs, it creates a client for Microsoft's telemetry collector (`mobile.events.data.microsoft.com`), so `DisableTelemetryEvents` alone comes too late to stop it. `android/app/src/main/AndroidManifest.xml` removes the provider with `tools:node="remove"`, and the binding still calls `DisableTelemetryEvents` when it creates the runtime. With the provider removed, ONNX Runtime logs "Android telemetry is unavailable because the 1DS Java HttpClient was not initialized" and recognition works as before (checked on the emulator).
+
 Preprocessing is pixel-exact against Pillow: it ports Pillow's integer alpha blend and its fixed-point bicubic resampling. Confidence is the geometric mean of the chosen tokens' probabilities.
 
 Measured on this PC (Windows, 4 threads):
