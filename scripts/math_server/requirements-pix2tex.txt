@@ -1,0 +1,3 @@
+# pix2tex / LaTeX-OCR (MIT). Weak on handwriting; included for comparison.
+pix2tex
+pillow

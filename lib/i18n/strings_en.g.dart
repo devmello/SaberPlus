@@ -47,6 +47,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$update$en update = Translations$update$en.internal(_root);
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
 	late final Translations$handwriting$en handwriting = Translations$handwriting$en.internal(_root);
+	late final Translations$math$en math = Translations$math$en.internal(_root);
 }
 
 // Path: common
@@ -365,6 +366,27 @@ class Translations$handwriting$en {
 
 	/// en: 'Retry'
 	String get retry => 'Retry';
+}
+
+// Path: math
+class Translations$math$en {
+	Translations$math$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Convert math'
+	String get convert => 'Convert math';
+
+	/// en: 'Recognizing math…'
+	String get recognizing => 'Recognizing math…';
+
+	late final Translations$math$editor$en editor = Translations$math$editor$en.internal(_root);
+	late final Translations$math$actions$en actions = Translations$math$actions$en.internal(_root);
+	late final Translations$math$errors$en errors = Translations$math$errors$en.internal(_root);
+	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
+	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1538,6 +1560,174 @@ class Translations$handwriting$result$en {
 	String get insert => 'Insert';
 }
 
+// Path: math.editor
+class Translations$math$editor$en {
+	Translations$math$editor$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Equation'
+	String get title => 'Equation';
+
+	/// en: 'Your handwriting'
+	String get handwriting => 'Your handwriting';
+
+	/// en: 'LaTeX'
+	String get latex => 'LaTeX';
+
+	/// en: 'Preview'
+	String get preview => 'Preview';
+
+	/// en: 'Type some LaTeX'
+	String get empty => 'Type some LaTeX';
+
+	/// en: 'Can't typeset this LaTeX'
+	String get invalid => 'Can\'t typeset this LaTeX';
+
+	/// en: 'Insert'
+	String get insert => 'Insert';
+
+	/// en: 'Save'
+	String get save => 'Save';
+
+	/// en: 'LaTeX copied'
+	String get copied => 'LaTeX copied';
+
+	/// en: 'Not sure about the underlined symbols. Tap one to swap it in.'
+	String get check => 'Not sure about the underlined symbols. Tap one to swap it in.';
+}
+
+// Path: math.actions
+class Translations$math$actions$en {
+	Translations$math$actions$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Try again'
+	String get retry => 'Try again';
+
+	/// en: 'Copy LaTeX'
+	String get copyLatex => 'Copy LaTeX';
+
+	/// en: 'Type LaTeX instead'
+	String get typeLatex => 'Type LaTeX instead';
+
+	/// en: 'Open settings'
+	String get openSettings => 'Open settings';
+}
+
+// Path: math.errors
+class Translations$math$errors$en {
+	Translations$math$errors$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Couldn't convert math'
+	String get title => 'Couldn\'t convert math';
+
+	/// en: 'Math recognition isn't set up. In Settings, choose a backend or download the on-device model. Or type the LaTeX yourself.'
+	String get notSetUp => 'Math recognition isn\'t set up. In Settings, choose a backend or download the on-device model. Or type the LaTeX yourself.';
+
+	/// en: 'Select some handwriting to convert.'
+	String get noStrokes => 'Select some handwriting to convert.';
+
+	/// en: 'Couldn't reach the math server at $url. Check that it's running and that this device is on the same network.'
+	String unreachable({required Object url}) => 'Couldn\'t reach the math server at ${url}. Check that it\'s running and that this device is on the same network.';
+
+	/// en: 'The math server took too long to respond.'
+	String get timeout => 'The math server took too long to respond.';
+
+	/// en: 'The math server rejected the access token. Check it in Settings.'
+	String get unauthorized => 'The math server rejected the access token. Check it in Settings.';
+
+	/// en: 'The math server returned an error: $message'
+	String server({required Object message}) => 'The math server returned an error: ${message}';
+
+	/// en: 'The math server sent an unexpected response.'
+	String get badResponse => 'The math server sent an unexpected response.';
+
+	/// en: 'The on-device math model couldn't run: $message'
+	String model({required Object message}) => 'The on-device math model couldn\'t run: ${message}';
+
+	/// en: 'No math was recognized. Try again, or type the LaTeX yourself.'
+	String get empty => 'No math was recognized. Try again, or type the LaTeX yourself.';
+
+	/// en: 'Couldn't draw the equation.'
+	String get render => 'Couldn\'t draw the equation.';
+}
+
+// Path: math.imageOptions
+class Translations$math$imageOptions$en {
+	Translations$math$imageOptions$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Edit equation'
+	String get editEquation => 'Edit equation';
+}
+
+// Path: math.settings
+class Translations$math$settings$en {
+	Translations$math$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Math recognition'
+	String get title => 'Math recognition';
+
+	/// en: 'Recognition backend'
+	String get backend => 'Recognition backend';
+
+	/// en: 'Where handwritten math is sent to be converted to LaTeX. Nothing is sent while this is off.'
+	String get backendDescription => 'Where handwritten math is sent to be converted to LaTeX. Nothing is sent while this is off.';
+
+	late final Translations$math$settings$backends$en backends = Translations$math$settings$backends$en.internal(_root);
+	late final Translations$math$settings$model$en model = Translations$math$settings$model$en.internal(_root);
+
+	/// en: 'Server URL'
+	String get serverUrl => 'Server URL';
+
+	/// en: 'The address of your math server, e.g. http://192.168.1.20:8765'
+	String get serverUrlDescription => 'The address of your math server, e.g. http://192.168.1.20:8765';
+
+	/// en: 'Access token'
+	String get token => 'Access token';
+
+	/// en: 'Optional. Must match SABER_MATH_TOKEN on the server.'
+	String get tokenDescription => 'Optional. Must match SABER_MATH_TOKEN on the server.';
+
+	/// en: 'Test connection'
+	String get testConnection => 'Test connection';
+
+	/// en: 'Connected to the math server ($engine)'
+	String connected({required Object engine}) => 'Connected to the math server (${engine})';
+
+	/// en: 'Enter a URL starting with http:// or https://'
+	String get invalidUrl => 'Enter a URL starting with http:// or https://';
+
+	/// en: 'Replace handwriting'
+	String get replaceStrokes => 'Replace handwriting';
+
+	/// en: 'Remove the handwriting after converting it. If off, the equation is placed below it.'
+	String get replaceStrokesDescription => 'Remove the handwriting after converting it. If off, the equation is placed below it.';
+
+	/// en: 'Convert automatically'
+	String get autoConvert => 'Convert automatically';
+
+	/// en: 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.'
+	String get autoConvertDescription => 'When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.';
+}
+
 // Path: sentry.consent.description
 class Translations$sentry$consent$description$en {
 	Translations$sentry$consent$description$en.internal(this._root);
@@ -1738,4 +1928,52 @@ class Translations$editor$menu$bgPatterns$en {
 
 	/// en: 'Cornell'
 	String get cornell => 'Cornell';
+}
+
+// Path: math.settings.backends
+class Translations$math$settings$backends$en {
+	Translations$math$settings$backends$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Off'
+	String get off => 'Off';
+
+	/// en: 'Self-hosted server'
+	String get server => 'Self-hosted server';
+
+	/// en: 'On this device'
+	String get onDevice => 'On this device';
+}
+
+// Path: math.settings.model
+class Translations$math$settings$model$en {
+	Translations$math$settings$model$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'On-device model'
+	String get title => 'On-device model';
+
+	/// en: 'Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.'
+	String notInstalled({required Object size}) => 'Download it once (${size}, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.';
+
+	/// en: 'Installed ($size). Your handwriting never leaves this device.'
+	String installed({required Object size}) => 'Installed (${size}). Your handwriting never leaves this device.';
+
+	/// en: 'Downloading… $percent%'
+	String downloading({required Object percent}) => 'Downloading… ${percent}%';
+
+	/// en: 'Download failed: $message'
+	String failed({required Object message}) => 'Download failed: ${message}';
+
+	/// en: 'Download model'
+	String get download => 'Download model';
+
+	/// en: 'Delete model'
+	String get delete => 'Delete model';
 }

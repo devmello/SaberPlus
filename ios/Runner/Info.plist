@@ -61,6 +61,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos to add to your notes</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Send handwritten math to your own math server on your network to convert it to LaTeX</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Include your photos in your notes</string>
 	<key>UIApplicationSceneManifest</key>

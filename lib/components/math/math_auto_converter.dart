@@ -1,0 +1,305 @@
+import 'dart:async';
+
+import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/canvas/_circle_stroke.dart';
+import 'package:saber/components/canvas/_rectangle_stroke.dart';
+import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/math/math_conversion.dart';
+import 'package:saber/components/math/math_edit_dialog.dart';
+import 'package:saber/data/math/math_prefs.dart';
+import 'package:saber/data/math/math_recognizer.dart';
+import 'package:saber/data/math/selection_rasterizer.dart';
+import 'package:saber/data/tools/_tool.dart';
+import 'package:saber/pages/editor/editor.dart';
+import 'package:sbn/tool_id.dart';
+
+/// What new handwriting turned out to be.
+enum MathVerdict {
+  /// Confidently math: convert it.
+  math,
+
+  /// Words: never look at these strokes again.
+  text,
+
+  /// Not sure yet, e.g. too short or uncertain symbols: look again
+  /// when more is written next to it.
+  unsure,
+}
+
+/// Converts handwriting that looks like math to equations, after a
+/// pause in writing (see [MathStows.autoConvert]).
+///
+/// Only strokes written since the note was opened are considered. After
+/// each pause, they're grouped by distance and each group with new
+/// strokes is recognized in the background. A group is converted only if
+/// it's clearly math and every symbol is confident: anything doubtful is
+/// left as ink for the user to convert by hand, with the fixes the
+/// equation dialog offers. Each conversion is one undo step, and undone
+/// strokes aren't converted again.
+///
+/// Nothing runs while the user is writing: a new stroke postpones the
+/// check, and a result that arrives after the user started writing again
+/// is thrown away.
+class MathAutoConverter {
+  new(this.editor);
+
+  static final log = Logger('MathAutoConverter');
+
+  final EditorState editor;
+
+  /// How long the pen must rest before new handwriting is checked.
+  static const pause = Duration(seconds: 2);
+
+  /// The overall confidence below which nothing is converted.
+  static const minConfidence = 0.9;
+
+  /// Groups with more strokes than this aren't recognized.
+  static const maxStrokes = 80;
+
+  /// At most this many strokes are kept as candidates.
+  static const maxCandidates = 200;
+
+  /// Replaces the recognizer from settings, and enables this class on
+  /// any platform, for tests.
+  @visibleForTesting
+  static MathRecognizer? debugRecognizer;
+
+  /// Strokes that may still become part of an equation, oldest first.
+  final _candidates = <Stroke>[];
+
+  /// Candidates written since the last check.
+  final _new = <Stroke>{};
+
+  Timer? _timer;
+  var _running = false;
+  var _checkedModel = false;
+
+  /// Increased whenever the user starts a stroke, to discard results
+  /// for handwriting that has changed since.
+  var _generation = 0;
+
+  bool get _enabled => debugRecognizer != null || mathStows.autoConvertsNow;
+
+  /// Call when a stroke starts: postpones the check.
+  void onDrawStart() {
+    _generation++;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  /// Call when [stroke] has been added to the note.
+  void onStrokeAdded(Stroke stroke) {
+    if (!_checkedModel && debugRecognizer == null) {
+      _checkedModel = true;
+      unawaited(mathStows.downloadModelIfNeeded());
+    }
+    if (!_enabled || !isCandidate(stroke)) return;
+    _candidates.add(stroke);
+    if (_candidates.length > maxCandidates) {
+      _new.remove(_candidates.removeAt(0));
+    }
+    _new.add(stroke);
+    _schedule();
+  }
+
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
+    _generation++;
+  }
+
+  /// Handwriting from pens, without shapes or highlighting.
+  @visibleForTesting
+  static bool isCandidate(Stroke stroke) =>
+      const <ToolId>{
+        .fountainPen,
+        .ballpointPen,
+        .pencil,
+      }.contains(stroke.toolId) &&
+      stroke is! CircleStroke &&
+      stroke is! RectangleStroke;
+
+  void _schedule() {
+    _timer?.cancel();
+    _timer = Timer(pause, () => unawaited(_check()));
+  }
+
+  Future<void> _check() async {
+    _timer = null;
+    if (_running || !editor.mounted || _new.isEmpty) return;
+    if (editor.currentTool == Tool.textEditing) {
+      _schedule();
+      return;
+    }
+    final recognizer = debugRecognizer ?? await mathStows.createRecognizer();
+    if (recognizer == null) return; // e.g. the model is still downloading
+    _running = true;
+    final generation = _generation;
+    try {
+      _candidates.removeWhere((stroke) => !_isOnPage(stroke));
+      _new.removeWhere((stroke) => !_isOnPage(stroke));
+      for (final group in _groups()) {
+        if (generation != _generation || !editor.mounted) return;
+        if (!group.any(_new.contains)) continue;
+        _new.removeAll(group);
+        final verdict = await _convert(recognizer, group, generation);
+        if (verdict == null) {
+          _new.addAll(group); // try again after the next pause
+        } else if (verdict != .unsure) {
+          group.forEach(_candidates.remove);
+        }
+      }
+    } finally {
+      _running = false;
+      if (generation != _generation && _new.isNotEmpty && editor.mounted) {
+        _schedule();
+      }
+    }
+  }
+
+  bool _isOnPage(Stroke stroke) {
+    final pages = editor.coreInfo.pages;
+    return stroke.pageIndex < pages.length &&
+        pages[stroke.pageIndex].strokes.contains(stroke);
+  }
+
+  /// The candidates grouped by page and by distance (see [group]).
+  List<List<Stroke>> _groups() {
+    final byPage = <int, List<Stroke>>{};
+    for (final stroke in _candidates) {
+      (byPage[stroke.pageIndex] ??= []).add(stroke);
+    }
+    return [
+      for (final strokes in byPage.values)
+        for (final indices in group([
+          for (final stroke in strokes) SelectionRasterizer.bounds([stroke]),
+        ]))
+          [for (final i in indices) strokes[i]],
+    ];
+  }
+
+  /// Recognizes [strokes] and converts them if they're math.
+  ///
+  /// Returns null if the user started writing in the meantime.
+  Future<MathVerdict?> _convert(
+    MathRecognizer recognizer,
+    List<Stroke> strokes,
+    int generation,
+  ) async {
+    if (strokes.length > maxStrokes) return .unsure;
+    final MathRecognition recognition;
+    final RasterizedSelection raster;
+    try {
+      raster = await SelectionRasterizer.rasterize(strokes);
+      recognition = await recognizer.recognize(
+        MathInput(png: raster.png, strokes: strokes),
+      );
+    } on MathRecognitionException catch (e) {
+      log.info('Could not recognize handwriting: $e');
+      return .unsure;
+    }
+    if (generation != _generation || !editor.mounted) return null;
+
+    final verdict = classify(recognition);
+    if (verdict != .math) return verdict;
+    final inserted = await MathConversion.insertEquation(
+      editor,
+      latex: recognition.latex,
+      color: dominantColor(strokes),
+      strokes: strokes,
+      pageIndex: strokes.first.pageIndex,
+      inkBounds: raster.bounds,
+      shouldApply: () => generation == _generation && strokes.every(_isOnPage),
+    );
+    if (inserted) return .math;
+    return generation == _generation ? .unsure : null;
+  }
+
+  /// Groups strokes whose [bounds] are close: horizontally within
+  /// 0.6 line heights, vertically within 0.4, so an equation's symbols,
+  /// superscripts and fractions stay together but separate lines don't.
+  ///
+  /// The line height is the 75th percentile of the strokes' heights,
+  /// since flat strokes like `-` and `=` would make the median too small.
+  @visibleForTesting
+  static List<List<int>> group(List<Rect> bounds) {
+    if (bounds.isEmpty) return const [];
+    final heights = bounds.map((b) => b.height).toList()..sort();
+    final lineHeight = heights[heights.length * 3 ~/ 4].clamp(10.0, 150.0);
+    final dx = lineHeight * 0.3, dy = lineHeight * 0.2;
+    final grown = [
+      for (final b in bounds)
+        Rect.fromLTRB(b.left - dx, b.top - dy, b.right + dx, b.bottom + dy),
+    ];
+
+    final parent = List.generate(bounds.length, (i) => i);
+    int root(int i) {
+      while (parent[i] != i) {
+        i = parent[i] = parent[parent[i]];
+      }
+      return i;
+    }
+
+    for (var i = 0; i < grown.length; i++) {
+      for (var j = i + 1; j < grown.length; j++) {
+        if (grown[i].overlaps(grown[j])) parent[root(i)] = root(j);
+      }
+    }
+    final groups = <int, List<int>>{};
+    for (var i = 0; i < bounds.length; i++) {
+      (groups[root(i)] ??= []).add(i);
+    }
+    return groups.values.toList();
+  }
+
+  /// Commands and characters that only math has.
+  static const _mathSigns = {
+    '=', '+', '-', '<', '>', '/', '^', '_', '|', //
+    r'\times', r'\cdot', r'\div', r'\pm', r'\mp', r'\neq', r'\ne',
+    r'\leq', r'\le', r'\geq', r'\ge', r'\approx', r'\equiv', r'\sim',
+    r'\to', r'\rightarrow', r'\Rightarrow', r'\infty', r'\partial',
+    r'\frac', r'\dfrac', r'\sqrt', r'\int', r'\sum', r'\prod', r'\lim',
+    r'\sin', r'\cos', r'\tan', r'\log', r'\ln', r'\exp',
+  };
+
+  static final _atom = RegExp(r'\\[a-zA-Z]+|\\.|[^\s{}]');
+  static final _letter = RegExp(r'^[a-zA-Z]$');
+
+  /// Whether [recognition] is math worth converting without asking.
+  ///
+  /// TexTeller writes handwritten words as runs of letters ("hello",
+  /// "meetingnotes"), so four letters in a row mean text. Math needs an
+  /// operator or structure, at least three symbols, and confidence.
+  @visibleForTesting
+  static MathVerdict classify(MathRecognition recognition) {
+    final latex = recognition.latex;
+    if (latex.contains(r'\text')) return .text;
+    final atoms = [for (final m in _atom.allMatches(latex)) m[0]!];
+    var letters = 0;
+    for (final atom in atoms) {
+      letters = _letter.hasMatch(atom) ? letters + 1 : 0;
+      if (letters >= 4) return .text;
+    }
+    if (atoms.length < 3 || !atoms.any(_mathSigns.contains)) return .unsure;
+    if ((recognition.confidence ?? 0) < minConfidence) return .unsure;
+    if (UncertainLatexController.uncertain(recognition.tokens).isNotEmpty) {
+      return .unsure;
+    }
+    return .math;
+  }
+
+  /// The color covering the most of [strokes], by number of points.
+  @visibleForTesting
+  static Color dominantColor(List<Stroke> strokes) {
+    final points = <Color, int>{};
+    for (final stroke in strokes) {
+      points.update(
+        stroke.color,
+        (n) => n + stroke.length,
+        ifAbsent: () => stroke.length,
+      );
+    }
+    return points.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+  }
+}

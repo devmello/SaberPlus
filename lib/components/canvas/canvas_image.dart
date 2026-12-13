@@ -9,6 +9,7 @@ import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pages/editor/editor.dart';
 
 class CanvasImage extends StatefulHookWidget {
   new({
@@ -268,6 +269,7 @@ class _CanvasImageState extends State<CanvasImage> {
             image: widget.image,
             redrawImage: () => setState(() {}),
             isBackground: false,
+            editor: this.context.findAncestorStateOfType<EditorState>(),
             toggleAsBackground: () {
               widget.setAsBackground?.call(widget.image);
             },

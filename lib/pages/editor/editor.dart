@@ -24,6 +24,8 @@ import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/editor/read_only_banner.dart';
 import 'package:saber/components/handwriting/convert_to_text.dart';
+import 'package:saber/components/math/math_auto_converter.dart';
+import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
@@ -121,6 +123,8 @@ class EditorState extends State<Editor> {
   }
 
   var history = EditorHistory();
+
+  late final mathAutoConverter = MathAutoConverter(this);
 
   late bool needsNaming = widget.needsNaming && stows.editorPromptRename.value;
 
@@ -378,6 +382,23 @@ class EditorState extends State<Editor> {
           image.newImage = true;
         }
 
+      case (final HistoricReplace historic):
+        for (final stroke in historic.addedStrokes) {
+          coreInfo.pages[stroke.pageIndex].strokes.remove(stroke);
+        }
+        for (final image in historic.addedImages) {
+          coreInfo.pages[image.pageIndex].images.remove(image);
+        }
+        for (final stroke in historic.removedStrokes) {
+          createPage(stroke.pageIndex);
+          coreInfo.pages[stroke.pageIndex].insertStroke(stroke);
+        }
+        for (final image in historic.removedImages) {
+          createPage(image.pageIndex);
+          coreInfo.pages[image.pageIndex].images.add(image);
+          image.newImage = true;
+        }
+
       case (final HistoricPageDelete historic):
         // make sure we already have a (blank/otherwise) page at this index
         createPage(historic.pageIndex - 1);
@@ -566,6 +587,7 @@ class EditorState extends State<Editor> {
     final page = coreInfo.pages[dragPageIndex!];
     final position = page.renderBox!.globalToLocal(details.focalPoint);
     history.canRedo = false;
+    mathAutoConverter.onDrawStart();
 
     if (currentTool is Pen) {
       (currentTool as Pen).onDragStart(
@@ -780,6 +802,7 @@ class EditorState extends State<Editor> {
         createPage(newStroke.pageIndex);
         page.insertStroke(newStroke);
         history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
+        mathAutoConverter.onStrokeAdded(newStroke);
       } else if (currentTool is Eraser) {
         final erased = (currentTool as Eraser).onDragEnd();
         if (stylusButtonWasPressed || stows.disableEraserAfterUse.value) {
@@ -1597,6 +1620,7 @@ class EditorState extends State<Editor> {
               autosaveAfterDelay();
             });
           },
+          convertMath: () => MathConversion.convertSelection(this),
           deleteSelection: () {
             final select = currentTool as Select;
             if (!select.doneSelecting) {
@@ -2162,6 +2186,7 @@ class EditorState extends State<Editor> {
     _delayedSaveTimer?.cancel();
     _watchServerTimer?.cancel();
     _lastSeenPointerCountTimer?.cancel();
+    mathAutoConverter.dispose();
 
     _removeKeybindings();
 

@@ -164,6 +164,14 @@ dependencies:
   pool: ^1.5.2
   google_mlkit_digital_ink_recognition: ^1.0.3
 
+  # Math-to-LaTeX (fork feature): typesets LaTeX. Only imported by
+  # lib/components/math/math_typesetter.dart.
+  flutter_math_fork: ^0.7.4
+
+  # Math-to-LaTeX (fork feature): calls ONNX Runtime for on-device
+  # recognition. Only imported by lib/data/math/onnx_runtime.dart.
+  ffi: ^2.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

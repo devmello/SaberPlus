@@ -6,6 +6,7 @@ import 'package:saber/i18n/strings.g.dart';
 class SelectionBar extends StatelessWidget {
   final VoidCallback duplicateSelection;
   final VoidCallback deleteSelection;
+  final VoidCallback? convertMath;
 
   /// Converts the selected handwriting to text. Hidden if null.
   final VoidCallback? convertToText;
@@ -14,6 +15,7 @@ class SelectionBar extends StatelessWidget {
     super.key,
     required this.duplicateSelection,
     required this.deleteSelection,
+    this.convertMath,
     this.convertToText,
   });
 
@@ -61,6 +63,17 @@ class SelectionBar extends StatelessWidget {
               icon: Icons.text_fields,
               cupertinoIcon: CupertinoIcons.textformat,
             ),
+          ),
+        if (convertMath != null)
+          IconButton(
+            onPressed: convertMath,
+            style: TextButton.styleFrom(
+              foregroundColor: ColorScheme.of(context).secondary,
+              backgroundColor: Colors.transparent,
+              shape: const CircleBorder(),
+            ),
+            tooltip: t.math.convert,
+            icon: const Icon(Icons.functions),
           ),
       ],
     );

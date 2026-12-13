@@ -1,0 +1,659 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golden_screenshot/golden_screenshot.dart';
+import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
+import 'package:perfect_freehand/perfect_freehand.dart';
+import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/math/math_auto_converter.dart';
+import 'package:saber/components/math/math_conversion.dart';
+import 'package:saber/components/math/math_edit_dialog.dart';
+import 'package:saber/components/math/math_typesetter.dart';
+import 'package:saber/data/editor/page.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/math/math_recognizer.dart';
+import 'package:saber/data/math/png_text_chunk.dart';
+import 'package:saber/data/tools/select.dart';
+import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pages/editor/editor.dart';
+import 'package:sbn/has_size.dart';
+import 'package:sbn/tool_id.dart';
+
+import 'utils/mock_math_recognizer.dart';
+import 'utils/test_mock_channel_handlers.dart';
+
+Stroke _stroke(
+  List<Offset> points, {
+  Color color = Colors.blue,
+  ToolId toolId = .fountainPen,
+}) {
+  final stroke = Stroke(
+    color: color,
+    pressureEnabled: false,
+    options: StrokeOptions(size: 4),
+    pageIndex: 0,
+    page: const HasSize(EditorPage.defaultSize),
+    toolId: toolId,
+  );
+  for (final point in points) {
+    stroke.addPoint(point);
+  }
+  stroke.options.isComplete = true;
+  return stroke;
+}
+
+Future<EditorState> _pumpEditor(WidgetTester tester) async {
+  setupMockPathProvider();
+  setupMockPrinting();
+  FlavorConfig.setup();
+  EditorImage.shouldLoadOutImmediately = true;
+  addTearDown(() => EditorImage.shouldLoadOutImmediately = false);
+  await tester.runAsync(FileManager.init);
+
+  await tester.pumpWidget(
+    TranslationProvider(
+      child: ScreenshotApp(
+        device: GoldenScreenshotDevices.androidPhone.device,
+        home: Editor(),
+      ),
+    ),
+  );
+  final editor = tester.state<EditorState>(find.byType(Editor));
+  addTearDown(editor.cancelAutosaveAndMarkSaved);
+  addTearDown(Select.currentSelect.unselect);
+  return editor;
+}
+
+/// Writes two strokes on the first page and selects them.
+List<Stroke> _writeAndSelect(EditorState editor) {
+  final page = editor.coreInfo.pages.first;
+  final strokes = [
+    _stroke([const Offset(100, 100), const Offset(160, 160)]),
+    _stroke([const Offset(100, 160), const Offset(160, 100)]),
+  ];
+  strokes.forEach(page.insertStroke);
+  final select = Select.currentSelect;
+  select.selectResult = SelectResult(
+    pageIndex: 0,
+    strokes: strokes,
+    images: const [],
+    path: Path()..addRect(const Rect.fromLTRB(90, 90, 170, 170)),
+    pageIndexStart: 0,
+  );
+  select.doneSelecting = true;
+  return strokes;
+}
+
+/// Starts a conversion. The parts that render images need real async,
+/// so the conversion runs in [WidgetTester.runAsync].
+Future<({Future<void> done})> _startConversion(
+  WidgetTester tester,
+  EditorState editor,
+  MathRecognizer recognizer,
+) async {
+  late Future<void> conversion;
+  await tester.runAsync(() async {
+    conversion = MathConversion.convertSelection(
+      editor,
+      recognizer: recognizer,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  });
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  return (done: conversion);
+}
+
+/// Lets the conversion (running in real async) continue, then builds frames.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 300)),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+void main() {
+  group('MathConversion.placeEquation', () {
+    const pad = MathTypesetter.defaultFontSize * MathEditorImage.paddingFactor;
+    // 100 x 40 glyphs plus padding
+    const equationSize = Size(100 + 2 * pad, 40 + 2 * pad);
+
+    test('scales the glyphs to the ink height, aligned with the ink', () {
+      final rect = MathConversion.placeEquation(
+        inkBounds: const Rect.fromLTWH(200, 300, 150, 80),
+        equationSize: equationSize,
+        pageSize: EditorPage.defaultSize,
+        below: false,
+      );
+      // scale = 80 / 40 = 2
+      expect(rect.height, closeTo(equationSize.height * 2, 1e-9));
+      expect(rect.width, closeTo(equationSize.width * 2, 1e-9));
+      expect(rect.left, closeTo(200 - pad * 2, 1e-9));
+      expect(rect.top, closeTo(300 - pad * 2, 1e-9));
+    });
+
+    test('goes below the ink when keeping the handwriting', () {
+      final rect = MathConversion.placeEquation(
+        inkBounds: const Rect.fromLTWH(200, 300, 150, 80),
+        equationSize: equationSize,
+        pageSize: EditorPage.defaultSize,
+        below: true,
+      );
+      expect(rect.top, 380);
+    });
+
+    test('stays within the page', () {
+      final rect = MathConversion.placeEquation(
+        inkBounds: const Rect.fromLTWH(-50, -50, 2000, 400),
+        equationSize: equationSize,
+        pageSize: const Size(1000, 1400),
+        below: false,
+      );
+      expect(rect.width, closeTo(1000, 1e-9));
+      expect(rect.left, 0);
+      expect(rect.top, 0);
+    });
+  });
+
+  testWidgets('renderEquation makes a tight PNG with the LaTeX', (
+    tester,
+  ) async {
+    final rendered = (await tester.runAsync(
+      () => MathConversion.renderEquation(r'\frac{a}{b}', Colors.red),
+    ))!;
+    final decoded = img.decodePng(rendered.png)!;
+    expect(decoded.width, rendered.pixelSize.width);
+    expect(decoded.height, rendered.pixelSize.height);
+    expect(
+      rendered.size.width,
+      lessThan(400),
+      reason: 'the PNG fits the equation, not the render area',
+    );
+    expect(rendered.pixelSize / MathConversion.pixelRatio, rendered.size);
+    expect(
+      PngTextChunk.read(rendered.png, PngTextChunk.latexKeyword),
+      r'\frac{a}{b}',
+    );
+    expect(decoded.getPixel(0, 0).a, 0, reason: 'transparent background');
+  });
+
+  group('MathEditDialog', () {
+    Future<void> pumpDialog(WidgetTester tester, String latex) =>
+        tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: MathEditDialog(initialLatex: latex, confirmLabel: 'OK'),
+              ),
+            ),
+          ),
+        );
+
+    TextButton okButton(WidgetTester tester) =>
+        tester.widget<TextButton>(find.widgetWithText(TextButton, 'OK'));
+
+    testWidgets('previews valid LaTeX and allows confirming', (tester) async {
+      await pumpDialog(tester, r'x^2');
+      expect(find.byType(MathTypesetter), findsOneWidget);
+      expect(okButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('shows the error for invalid LaTeX', (tester) async {
+      await pumpDialog(tester, r'x^2');
+      await tester.enterText(find.byType(TextField), r'\frac{a');
+      expect(
+        find.byType(MathTypesetter),
+        findsOneWidget,
+        reason: 'the preview waits for the debounce',
+      );
+      await tester.pump(MathEditDialog.previewDebounce);
+      expect(find.byType(MathTypesetter), findsNothing);
+      expect(find.textContaining(t.math.editor.invalid), findsOneWidget);
+      expect(okButton(tester).onPressed, isNull);
+    });
+
+    testWidgets('empty LaTeX cannot be confirmed', (tester) async {
+      await pumpDialog(tester, '');
+      expect(find.text(t.math.editor.empty), findsOneWidget);
+      expect(okButton(tester).onPressed, isNull);
+    });
+
+    testWidgets('offers one-tap fixes for uncertain symbols', (tester) async {
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: const MaterialApp(
+            home: Scaffold(
+              body: MathEditDialog(
+                initialLatex: 'axb=c',
+                tokens: [
+                  MathToken(start: 0, end: 1, confidence: 0.99),
+                  MathToken(
+                    start: 1,
+                    end: 2,
+                    confidence: 0.55,
+                    alternatives: [
+                      MathAlternative(r'\times', 0.4),
+                      MathAlternative('X', 0.03),
+                    ],
+                  ),
+                  MathToken(
+                    start: 2,
+                    end: 3,
+                    confidence: 0.9,
+                    alternatives: [MathAlternative('6', 0.1)],
+                  ),
+                ],
+                confirmLabel: 'OK',
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text(t.math.editor.check), findsOneWidget);
+      expect(find.text('x →'), findsOneWidget);
+      expect(find.text('b →'), findsNothing, reason: 'confident enough');
+
+      await tester.tap(find.widgetWithText(ActionChip, r'\times'));
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        r'a\times b=c',
+      );
+      expect(find.text(t.math.editor.check), findsNothing);
+      expect(okButton(tester).onPressed, isNotNull);
+    });
+  });
+
+  group('UncertainLatexController', () {
+    const x = MathToken(start: 1, end: 2, confidence: 0.5);
+    const y = MathToken(start: 4, end: 5, confidence: 0.5);
+
+    test('keeps flags in place while editing elsewhere', () {
+      expect(UncertainLatexController.remap([x, y], 'axb=y', 'axb=y'), [x, y]);
+      final moved = UncertainLatexController.remap([x, y], 'axb=y', 'axb+1=y');
+      expect(moved.first, same(x));
+      expect((moved.last.start, moved.last.end), (6, 7));
+    });
+
+    test('drops flags whose symbol was edited', () {
+      expect(
+        UncertainLatexController.remap([x, y], 'axb=y', 'ab=y'),
+        hasLength(1),
+      );
+      expect(
+        UncertainLatexController.remap([x, y], 'axb=y', 'aXb=y'),
+        hasLength(1),
+      );
+      expect(UncertainLatexController.remap([x, y], 'axb=y', ''), isEmpty);
+    });
+
+    test('fixes add a space only where LaTeX needs one', () {
+      String fixed(String text, MathToken flag, String alternative) =>
+          (UncertainLatexController(
+            text: text,
+            flags: [flag],
+          )..fix(flag, alternative)).text;
+      expect(fixed('2x3', x, r'\times'), r'2\times3');
+      expect(fixed('axb', x, r'\times'), r'a\times b');
+      expect(
+        fixed(r'\pi xb', const MathToken(start: 4, end: 5, confidence: 0), 'y'),
+        r'\pi yb',
+      );
+      expect(
+        fixed(r'\pi|b', const MathToken(start: 3, end: 4, confidence: 0), 'l'),
+        r'\pi lb',
+      );
+    });
+  });
+
+  group('Automatic conversion', () {
+    const recognized = MathRecognition(
+      latex: 'x^{2}=4',
+      confidence: 0.99,
+      engine: 'mock',
+    );
+
+    MockMathRecognizer useRecognizer(List<Object> results, {Duration? delay}) {
+      final recognizer = MockMathRecognizer(
+        results,
+        delay: delay ?? Duration.zero,
+      );
+      MathAutoConverter.debugRecognizer = recognizer;
+      addTearDown(() => MathAutoConverter.debugRecognizer = null);
+      return recognizer;
+    }
+
+    /// Writes an X on the first page, as the pen tool would.
+    List<Stroke> write(EditorState editor, {double left = 100}) {
+      final page = editor.coreInfo.pages.first;
+      final strokes = [
+        _stroke([Offset(left, 100), Offset(left + 60, 160)]),
+        _stroke([Offset(left, 160), Offset(left + 60, 100)]),
+      ];
+      for (final stroke in strokes) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter.onStrokeAdded(stroke);
+      }
+      return strokes;
+    }
+
+    /// Waits out the pause, then lets the check finish.
+    Future<void> pause(WidgetTester tester) async {
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+    }
+
+    testGoldens('converts math after a pause, in one undo step', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([recognized]);
+      final page = editor.coreInfo.pages.first;
+      final strokes = write(editor);
+
+      await tester.pump(MathAutoConverter.pause ~/ 2);
+      expect(recognizer.inputs, isEmpty, reason: 'still writing');
+      await pause(tester);
+      expect(recognizer.inputs.single.strokes, strokes);
+      expect(page.strokes, isEmpty);
+      final equation = page.images.single as MathEditorImage;
+      expect(equation.latex, 'x^{2}=4');
+      expect(equation.color, Colors.blue);
+
+      editor.undo();
+      await tester.pump();
+      expect(page.strokes, unorderedEquals(strokes));
+      expect(page.images, isEmpty);
+
+      await pause(tester);
+      expect(recognizer.inputs, hasLength(1), reason: 'undone ink stays ink');
+    });
+
+    testGoldens('leaves text alone and never looks at it again', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([
+        const MathRecognition(latex: 'hello', confidence: 1, engine: 'mock'),
+        recognized,
+      ]);
+      final page = editor.coreInfo.pages.first;
+      final text = write(editor);
+      await pause(tester);
+      expect(page.strokes, text);
+      expect(page.images, isEmpty);
+
+      final math = write(editor, left: 100);
+      await pause(tester);
+      expect(
+        recognizer.inputs.last.strokes,
+        math,
+        reason: 'the text is no longer a candidate, even nearby',
+      );
+      expect(page.strokes, text);
+    });
+
+    testGoldens('looks again when more is written next to unsure ink', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([
+        const MathRecognition(latex: '3x', confidence: 1, engine: 'mock'),
+        recognized,
+      ]);
+      final page = editor.coreInfo.pages.first;
+      final first = write(editor);
+      await pause(tester);
+      expect(page.strokes, first);
+
+      final second = write(editor, left: 170);
+      await pause(tester);
+      expect(recognizer.inputs.last.strokes, [...first, ...second]);
+      expect(page.strokes, isEmpty);
+      expect(page.images, hasLength(1));
+    });
+
+    testGoldens('throws the result away if you start writing', (tester) async {
+      final editor = await _pumpEditor(tester);
+      const recognition = Duration(seconds: 3);
+      final recognizer = useRecognizer([recognized], delay: recognition);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 3 && recognizer.inputs.isEmpty; i++) {
+        await _settle(tester);
+      }
+      expect(recognizer.inputs, hasLength(1));
+
+      editor.mathAutoConverter.onDrawStart(); // the pen touches down
+      await tester.pump(recognition);
+      await _settle(tester);
+      expect(page.images, isEmpty, reason: 'discarded');
+      expect(page.strokes, hasLength(2));
+
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 3 && recognizer.inputs.length < 2; i++) {
+        await _settle(tester);
+      }
+      expect(recognizer.inputs, hasLength(2), reason: 'tried again');
+      await tester.pump(recognition);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+      expect(page.images, hasLength(1));
+    });
+
+    testGoldens('ignores highlighter strokes', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([recognized]);
+      final highlight = _stroke([
+        const Offset(100, 100),
+        const Offset(200, 100),
+      ], toolId: .highlighter);
+      editor.coreInfo.pages.first.insertStroke(highlight);
+      editor.mathAutoConverter.onStrokeAdded(highlight);
+      await pause(tester);
+      expect(recognizer.inputs, isEmpty);
+    });
+
+    test('dominantColor goes by the number of points', () {
+      final blue = _stroke([Offset.zero, const Offset(1, 1)]);
+      final red = _stroke([
+        Offset.zero,
+        const Offset(1, 1),
+        const Offset(2, 2),
+      ], color: Colors.red);
+      expect(MathAutoConverter.dominantColor([blue, red]), Colors.red);
+    });
+  });
+
+  group('Convert math in the editor', () {
+    testGoldens('replaces the handwriting, in one undo step', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final strokes = _writeAndSelect(editor);
+      final page = editor.coreInfo.pages.first;
+      final recognizer = MockMathRecognizer.latex(r'\frac{a}{b}');
+
+      final conversion = await _startConversion(tester, editor, recognizer);
+      expect(recognizer.inputs, hasLength(1));
+      expect(img.decodePng(recognizer.inputs.single.png), isNotNull);
+      expect(recognizer.inputs.single.strokes, strokes);
+
+      expect(find.byType(MathEditDialog), findsOneWidget);
+      expect(find.text(r'\frac{a}{b}'), findsOneWidget);
+      await tester.tap(find.text(t.math.editor.insert));
+      await tester.pump();
+      await tester.runAsync(() => conversion.done);
+      await tester.pump();
+
+      expect(page.strokes, isEmpty);
+      final equation = page.images.single as MathEditorImage;
+      expect(equation.latex, r'\frac{a}{b}');
+      expect(equation.color, Colors.blue, reason: 'the ink colour');
+      expect(
+        equation.dstRect.overlaps(const Rect.fromLTRB(100, 100, 160, 160)),
+        isTrue,
+      );
+      expect(
+        PngTextChunk.read(
+          (equation.imageProvider as MemoryImage).bytes,
+          PngTextChunk.latexKeyword,
+        ),
+        r'\frac{a}{b}',
+      );
+
+      editor.undo();
+      await tester.pump();
+      expect(page.strokes, unorderedEquals(strokes));
+      expect(page.images, isEmpty);
+      expect(editor.history.canUndo, isFalse);
+
+      editor.redo();
+      await tester.pump();
+      expect(page.strokes, isEmpty);
+      expect(page.images, [equation]);
+    });
+
+    testGoldens('lets you type the LaTeX if the server is unreachable', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      _writeAndSelect(editor);
+      final page = editor.coreInfo.pages.first;
+      final recognizer = MockMathRecognizer([
+        const MathServerUnreachable('Connection refused'),
+      ]);
+
+      final conversion = await _startConversion(tester, editor, recognizer);
+      expect(find.text(t.math.errors.title), findsOneWidget);
+      expect(find.byType(MathEditDialog), findsNothing);
+
+      await tester.tap(find.text(t.math.actions.typeLatex));
+      await _settle(tester);
+      expect(find.byType(MathEditDialog), findsOneWidget);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MathEditDialog),
+          matching: find.byType(TextField),
+        ),
+        r'\alpha',
+      );
+      await tester.pump(MathEditDialog.previewDebounce);
+      await tester.tap(find.text(t.math.editor.insert));
+      await tester.pump();
+      await tester.runAsync(() => conversion.done);
+      await tester.pump();
+
+      expect(page.strokes, isEmpty);
+      expect((page.images.single as MathEditorImage).latex, r'\alpha');
+    });
+
+    testGoldens('cancelling changes nothing', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final strokes = _writeAndSelect(editor);
+      final page = editor.coreInfo.pages.first;
+
+      final conversion = await _startConversion(
+        tester,
+        editor,
+        MockMathRecognizer.latex('x'),
+      );
+      await tester.tap(find.text(t.common.cancel));
+      await tester.pump();
+      await tester.runAsync(() => conversion.done);
+
+      expect(page.strokes, unorderedEquals(strokes));
+      expect(page.images, isEmpty);
+      expect(editor.history.canUndo, isFalse);
+    });
+  });
+  group('Editing an equation', () {
+    PngEditorImage plainImage(EditorState editor, Uint8List png) =>
+        PngEditorImage(
+          id: editor.coreInfo.nextImageId++,
+          extension: '.png',
+          assetCache: editor.coreInfo.assetCache,
+          imageProvider: MemoryImage(png),
+          pageIndex: 0,
+          pageSize: EditorPage.defaultSize,
+          onMoveImage: null,
+          onDeleteImage: null,
+          onMiscChange: null,
+          newImage: false,
+          dstRect: const Rect.fromLTWH(50, 60, 120, 40),
+          srcRect: const Rect.fromLTWH(0, 0, 30, 10),
+          naturalSize: const Size(30, 10),
+        );
+
+    testWidgets('latexOf reads equations and recovered PNGs', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final png = img.encodePng(img.Image(width: 30, height: 10));
+      expect(await MathConversion.latexOf(plainImage(editor, png)), isNull);
+      final withLatex = PngTextChunk.write(
+        png,
+        PngTextChunk.latexKeyword,
+        r'\beta',
+      );
+      expect(
+        await MathConversion.latexOf(plainImage(editor, withLatex)),
+        r'\beta',
+      );
+    });
+
+    testGoldens('restores an equation saved as a plain image', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final page = editor.coreInfo.pages.first;
+      final png = PngTextChunk.write(
+        img.encodePng(img.Image(width: 30, height: 10)),
+        PngTextChunk.latexKeyword,
+        r'\beta',
+      );
+      final old = plainImage(editor, png);
+      page.images.add(old);
+
+      late Future<void> editing;
+      await tester.runAsync(() async {
+        editing = MathConversion.editEquation(editor, old);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(r'\beta'), findsOneWidget);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MathEditDialog),
+          matching: find.byType(TextField),
+        ),
+        r'\beta^2',
+      );
+      await tester.pump(MathEditDialog.previewDebounce);
+      await tester.tap(find.text(t.math.editor.save));
+      await tester.pump();
+      await tester.runAsync(() => editing);
+      await tester.pump();
+
+      final equation = page.images.single as MathEditorImage;
+      expect(equation.latex, r'\beta^2');
+      expect(equation.dstRect.topLeft, old.dstRect.topLeft);
+      expect(
+        equation.dstRect.height / equation.srcRect.height,
+        closeTo(old.dstRect.height / old.srcRect.height, 1e-9),
+        reason: 'keeps the size of the text',
+      );
+
+      editor.undo();
+      await tester.pump();
+      expect(page.images, [old]);
+    });
+  });
+}

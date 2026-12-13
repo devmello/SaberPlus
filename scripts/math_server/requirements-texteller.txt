@@ -1,0 +1,5 @@
+# TexTeller (Apache-2.0). Needs Python >= 3.10. Pulls in PyTorch and
+# transformers; the ~1.2 GB model downloads from Hugging Face on first run.
+texteller
+numpy
+pillow
