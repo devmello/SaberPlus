@@ -486,3 +486,105 @@ math:
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
     answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+ai:
+  tools: Writing tools
+  selectionTools: Writing tools for the selection
+  summarize: Summarize
+  format: Format text
+  translate: Translate
+  spellCheck: Check spelling
+  working:
+    summarize: Summarizing…
+    format: Formatting…
+    translate: Translating…
+    spellCheck: Checking spelling…
+  result:
+    summary: Summary
+    translation: Translation
+    formatted: Formatted text
+    formatHint: Applying replaces the text. You can undo it.
+    copy: Copy
+    copied: Copied
+    insert: Insert
+    insertOnNewPage: Insert on a new page
+    apply: Apply
+    truncated: This note is long, so only its first $count characters were used.
+  empty:
+    note: There's no text in this note yet.
+    typed: There's no typed text to format here.
+    selection: No text was found in the selection.
+  formatTooLong: This text is too long to format at once. Select part of it and try again.
+  translateDialog:
+    title: Translate
+    from: From
+    to: To
+    translate: Translate
+    offline: Translates on this device. Nothing is sent anywhere.
+  offlineModels:
+    title: Download translation models?
+    body: Translating offline needs the models for $languages (about $size MB each). After the download, translation works without internet.
+    download: Download
+    downloading: Downloading translation models…
+    failed: Couldn't download the translation models. Check your connection and try again.
+  spelling:
+    title: Spelling
+    typed: Typed text
+    handwriting: Handwriting
+    handwritingHint: Suggestions only. Your handwriting stays as it is.
+    none: No spelling mistakes found.
+    noSuggestions: No suggestions
+    fixed: Fixed
+    changed: The text changed, so this can't be fixed here.
+    unavailable: This device has no spell checker that Saber can use. Choose an AI assistant in Settings to check spelling.
+  setup:
+    title: Set up an AI assistant
+    body: $tool needs an AI assistant. In Settings, choose Claude, ChatGPT or your own server.
+    openSettings: Open settings
+  errors:
+    title: Something went wrong
+    notConfigured: The AI assistant isn't fully set up. Check the API key, server address and model in Settings.
+    unauthorized: $service rejected the API key. Check it in Settings.
+    notFound: $service couldn't find the model. Check the model and the server address in Settings.
+    rateLimited: $service is limiting requests or your spending limit was reached. Wait a moment and try again.
+    unreachable: Couldn't reach $service. Check your internet connection.
+    timeout: $service took too long to respond.
+    tooLong: This text is too long for $service. Try a shorter selection.
+    refused: $service declined this request.
+    unavailable: $service is busy or unavailable. Try again later.
+    server: '$service returned an error: $message'
+    badResponse: $service sent an unexpected response.
+    translationFailed: Couldn't translate the text.
+    retry: Try again
+  settings:
+    title: AI assistant
+    provider: AI assistant
+    providerDescription: Summarizes, formats, translates and checks spelling with the service you choose. Nothing is sent while this is off, and text is only sent when you use a writing tool.
+    providers:
+      off: Off
+      claude: Claude
+      openAi: ChatGPT
+      custom: Custom server
+    services:
+      claude: Anthropic (Claude)
+      openAi: OpenAI (ChatGPT)
+      custom: your server
+    consent:
+      title: Send text to $service?
+      body: When you use a writing tool (Summarize, Format text, Translate or Check spelling), the text you chose is sent to $service. That can include typed text, recognized handwriting, equations, and text from images and recordings. Nothing is sent until you use a tool. $service handles the text under its own privacy policy and may charge you for its use.
+      confirm: Turn on
+    apiKey: API key
+    claudeKeyDescription: Stored only on this device. Create one at console.anthropic.com. Usage is billed to your Anthropic account.
+    openAiKeyDescription: Stored only on this device. Create one at platform.openai.com. Usage is billed to your OpenAI account.
+    model: Model
+    claudeModelDescription: Opus is the most capable, Haiku the fastest and cheapest.
+    openAiModelDescription: The OpenAI model to use, e.g. $model
+    customUrl: Server URL
+    customUrlDescription: An OpenAI-compatible API, e.g. http://192.168.1.20:11434/v1 for Ollama or http://192.168.1.20:1234/v1 for LM Studio.
+    customKey: API key
+    customKeyDescription: Optional. Sent as a bearer token.
+    customModelDescription: The model's name on your server, e.g. llama3.2
+    testConnection: Test connection
+    testConnectionDescription: Checks the key, address and model. No note text is sent.
+    connected: Connected to $service.
+    invalidUrl: Enter a URL starting with http:// or https://
+    offline: Without an AI assistant, Translate works on this device and Check spelling uses your device's spell checker, where available.

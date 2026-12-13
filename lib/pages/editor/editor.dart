@@ -16,6 +16,7 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:saber/components/ai/writing_tools.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/canvas.dart';
@@ -1786,6 +1787,9 @@ class EditorState extends State<Editor> {
           },
           convertMath: () => MathConversion.convertSelection(this),
           graphMath: () => MathGraphs.graphSelection(this),
+          writingTools: HandwritingConversion.isAvailable
+              ? () => WritingTools.showSelectionMenu(this)
+              : null,
           deleteSelection: () {
             final select = currentTool as Select;
             if (!select.doneSelecting) {
@@ -1984,6 +1988,7 @@ class EditorState extends State<Editor> {
                   triggerSave: saveToFile,
                 ),
                 actions: [
+                  WritingToolsButton(editor: this),
                   // An infinite canvas doesn't have pages to manage
                   if (!coreInfo.isInfinite) ...[
                     IconButton(
