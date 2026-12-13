@@ -642,3 +642,13 @@ scan:
   addedPages(plural):
     one: Added the scanned page at the end of the note
     other: Added $n scanned pages at the end of the note
+quickNote:
+  settings:
+    title: Quick note
+    notesRole: Default notes app
+    notesRoleDescription: Make Saber the app that opens when you start a note from your stylus or the lock screen
+    notesRoleHeld: Saber opens when you start a note from your stylus or the lock screen
+    tile: Quick note tile
+    tileDescription: Add a tile to Quick Settings that starts a new note, even on the lock screen
+    tileManually: To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile
+    tileAdded: The Quick note tile is in Quick Settings

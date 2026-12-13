@@ -53,6 +53,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$tags$en tags = Translations$tags$en.internal(_root);
 	late final Translations$noteLinks$en noteLinks = Translations$noteLinks$en.internal(_root);
 	late final Translations$scan$en scan = Translations$scan$en.internal(_root);
+	late final Translations$quickNote$en quickNote = Translations$quickNote$en.internal(_root);
 }
 
 // Path: common
@@ -566,6 +567,16 @@ class Translations$scan$en {
 		one: 'Added the scanned page at the end of the note',
 		other: 'Added ${n} scanned pages at the end of the note',
 	);
+}
+
+// Path: quickNote
+class Translations$quickNote$en {
+	Translations$quickNote$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	late final Translations$quickNote$settings$en settings = Translations$quickNote$settings$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -2317,6 +2328,39 @@ class Translations$ai$settings$en {
 
 	/// en: 'Without an AI assistant, Translate works on this device and Check spelling uses your device's spell checker, where available.'
 	String get offline => 'Without an AI assistant, Translate works on this device and Check spelling uses your device\'s spell checker, where available.';
+}
+
+// Path: quickNote.settings
+class Translations$quickNote$settings$en {
+	Translations$quickNote$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Quick note'
+	String get title => 'Quick note';
+
+	/// en: 'Default notes app'
+	String get notesRole => 'Default notes app';
+
+	/// en: 'Make Saber the app that opens when you start a note from your stylus or the lock screen'
+	String get notesRoleDescription => 'Make Saber the app that opens when you start a note from your stylus or the lock screen';
+
+	/// en: 'Saber opens when you start a note from your stylus or the lock screen'
+	String get notesRoleHeld => 'Saber opens when you start a note from your stylus or the lock screen';
+
+	/// en: 'Quick note tile'
+	String get tile => 'Quick note tile';
+
+	/// en: 'Add a tile to Quick Settings that starts a new note, even on the lock screen'
+	String get tileDescription => 'Add a tile to Quick Settings that starts a new note, even on the lock screen';
+
+	/// en: 'To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile'
+	String get tileManually => 'To start a new note from Quick Settings, even on the lock screen, edit Quick Settings and add the Quick note tile';
+
+	/// en: 'The Quick note tile is in Quick Settings'
+	String get tileAdded => 'The Quick note tile is in Quick Settings';
 }
 
 // Path: sentry.consent.description

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quick note (fork feature): launcher shortcuts and the Quick Settings tile -->
+    <string name="quick_note_shortcut_new_note">New note</string>
+    <string name="quick_note_shortcut_new_infinite_canvas">New canvas</string>
+    <string name="quick_note_shortcut_new_infinite_canvas_long">New infinite canvas</string>
+    <string name="quick_note_tile_label">Quick note</string>
+</resources>
