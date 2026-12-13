@@ -19,6 +19,7 @@ class CanvasHud extends HookWidget {
     required this.setSingleFingerPanLock,
     required this.axisAlignedPanLock,
     required this.setAxisAlignedPanLock,
+    this.fitContent,
   });
 
   final TransformationController transformationController;
@@ -29,6 +30,10 @@ class CanvasHud extends HookWidget {
   final ValueChanged<bool> setSingleFingerPanLock;
   final bool axisAlignedPanLock;
   final ValueChanged<bool> setAxisAlignedPanLock;
+
+  /// Zooms to show all of the content (for infinite canvases),
+  /// or null to hide the button.
+  final VoidCallback? fitContent;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +113,48 @@ class CanvasHud extends HookWidget {
                 ),
               ),
             ),
+            if (fitContent != null)
+              Positioned(
+                top: 45,
+                right: 5,
+                child: _CanvasHudButton(
+                  onPressed: fitContent!,
+                  tooltip: t.editor.hud.fitContent,
+                  icon: Icons.fit_screen,
+                ),
+              ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CanvasHudButton extends StatelessWidget {
+  const new({
+    required this.onPressed,
+    required this.tooltip,
+    required this.icon,
+  });
+
+  final VoidCallback onPressed;
+  final String tooltip;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surface.withValues(alpha: 0.5),
+          borderRadius: const .all(.circular(16)),
+        ),
+        padding: const .all(5),
+        child: Tooltip(
+          message: tooltip,
+          child: Icon(icon, color: colorScheme.onSurface),
         ),
       ),
     );

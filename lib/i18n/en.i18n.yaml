@@ -19,6 +19,7 @@ home:
     exportNote: Export note
   create:
     newNote: New note
+    newInfiniteCanvas: New infinite canvas
     importNote: Import note
   welcome: Welcome to Saber
   invalidFormat: The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.
@@ -329,6 +330,7 @@ editor:
   menu:
     clearPage: Clear page $page/$totalPages
     clearAllPages: Clear all pages
+    clearCanvas: Clear canvas
     insertPage: Insert page below
     duplicatePage: Duplicate page
     deletePage: Delete page
@@ -375,6 +377,7 @@ editor:
     lockSingleFingerPan: Disable single-finger panning
     unlockAxisAlignedPan: Unlock panning to horizontal or vertical
     lockAxisAlignedPan: Lock panning to horizontal or vertical
+    fitContent: Zoom to fit
   pages: Pages
   untitled: Untitled
   needsToSaveBeforeExiting: Saving your changes… You can safely exit the editor when it's done

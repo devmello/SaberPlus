@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/canvas_background_preview.dart';
 import 'package:saber/components/canvas/canvas_image_dialog.dart';
+import 'package:saber/components/canvas/infinite_canvas.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
@@ -68,6 +69,13 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
       pageSize.height / pageSize.width * CanvasBackgroundPreview.fixedWidth,
     );
 
+    final isInfinite = widget.coreInfo.isInfinite;
+    final backgroundPatterns = isInfinite
+        ? CanvasBackgroundPattern.values
+              .where(InfiniteBackgroundPainter.supportsPattern)
+              .toList()
+        : CanvasBackgroundPattern.values;
+
     return ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(
         // Enable drag scrolling on all devices (including mouse)
@@ -94,31 +102,34 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                       const Icon(Icons.cleaning_services),
                       const SizedBox(width: 8),
                       Text(
-                        t.editor.menu.clearPage(
-                          page: widget.currentPageIndex == null
-                              ? '?'
-                              : widget.currentPageIndex! + 1,
-                          totalPages: widget.coreInfo.pages.length,
-                        ),
+                        isInfinite
+                            ? t.editor.menu.clearCanvas
+                            : t.editor.menu.clearPage(
+                                page: widget.currentPageIndex == null
+                                    ? '?'
+                                    : widget.currentPageIndex! + 1,
+                                totalPages: widget.coreInfo.pages.length,
+                              ),
                       ),
                     ],
                   ),
                 ),
-                ElevatedButton(
-                  onPressed: widget.coreInfo.isNotEmpty
-                      ? () {
-                          widget.clearAllPages();
-                          Navigator.pop(context);
-                        }
-                      : null,
-                  child: Wrap(
-                    children: [
-                      const Icon(Icons.cleaning_services),
-                      const SizedBox(width: 8),
-                      Text(t.editor.menu.clearAllPages),
-                    ],
+                if (!isInfinite)
+                  ElevatedButton(
+                    onPressed: widget.coreInfo.isNotEmpty
+                        ? () {
+                            widget.clearAllPages();
+                            Navigator.pop(context);
+                          }
+                        : null,
+                    child: Wrap(
+                      children: [
+                        const Icon(Icons.cleaning_services),
+                        const SizedBox(width: 8),
+                        Text(t.editor.menu.clearAllPages),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -194,11 +205,10 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
               height: previewSize.height,
               child: ListView.separated(
                 scrollDirection: .horizontal,
-                itemCount: CanvasBackgroundPattern.values.length,
+                itemCount: backgroundPatterns.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
-                  final backgroundPattern =
-                      CanvasBackgroundPattern.values[index];
+                  final backgroundPattern = backgroundPatterns[index];
                   return InkWell(
                     borderRadius: const .all(.circular(8)),
                     onTap: () => setState(() {

@@ -398,6 +398,9 @@ class Translations$home$create$en {
 	/// en: 'New note'
 	String get newNote => 'New note';
 
+	/// en: 'New infinite canvas'
+	String get newInfiniteCanvas => 'New infinite canvas';
+
 	/// en: 'Import note'
 	String get importNote => 'Import note';
 }
@@ -1272,6 +1275,9 @@ class Translations$editor$menu$en {
 	/// en: 'Clear all pages'
 	String get clearAllPages => 'Clear all pages';
 
+	/// en: 'Clear canvas'
+	String get clearCanvas => 'Clear canvas';
+
 	/// en: 'Insert page below'
 	String get insertPage => 'Insert page below';
 
@@ -1400,6 +1406,9 @@ class Translations$editor$hud$en {
 
 	/// en: 'Lock panning to horizontal or vertical'
 	String get lockAxisAlignedPan => 'Lock panning to horizontal or vertical';
+
+	/// en: 'Zoom to fit'
+	String get fitContent => 'Zoom to fit';
 }
 
 // Path: sentry.consent.description

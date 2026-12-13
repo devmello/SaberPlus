@@ -9,6 +9,7 @@ import 'package:keybinder/keybinder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/hud/canvas_hud.dart';
 import 'package:saber/components/canvas/interactive_canvas.dart';
+import 'package:saber/data/editor/infinite_canvas_geometry.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/extensions/matrix4_extensions.dart';
@@ -36,8 +37,13 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.pageBuilder,
     required this.placeholderPageBuilder,
     required this.isTextEditing,
+    this.isInfinite = false,
+    this.initialViewport,
+    this.infiniteCanvasBuilder,
+    this.getInfiniteContentBounds,
     TransformationController? transformationController,
-  }) : _transformationController =
+  }) : assert(!isInfinite || infiniteCanvasBuilder != null),
+       _transformationController =
            transformationController ?? TransformationController();
 
   final String filePath;
@@ -67,6 +73,26 @@ class CanvasGestureDetector extends StatefulWidget {
 
   final bool Function() isTextEditing;
 
+  /// Whether to show a single infinite canvas instead of [pages].
+  final bool isInfinite;
+
+  /// Where to look when opening an infinite canvas for the first time
+  /// in this session.
+  final InfiniteViewport? initialViewport;
+
+  /// Builds the infinite canvas, given the visible area of the canvas
+  /// (in canvas units) and how many logical pixels one canvas unit takes up.
+  final Widget Function(
+    BuildContext context,
+    Rect visibleRect,
+    double screenScale,
+  )?
+  infiniteCanvasBuilder;
+
+  /// Returns the bounding box of the infinite canvas's content,
+  /// or null if it's empty.
+  final Rect? Function()? getInfiniteContentBounds;
+
   late final TransformationController _transformationController;
 
   @override
@@ -74,6 +100,9 @@ class CanvasGestureDetector extends StatefulWidget {
 
   static const kMinScale = 0.3;
   static const kMaxScale = 10.0;
+
+  /// Infinite canvases can be zoomed out further to get an overview.
+  static const kInfiniteMinScale = 0.1;
 
   static double getTopOfPage({
     required int pageIndex,
@@ -143,8 +172,13 @@ class CanvasGestureDetector extends StatefulWidget {
   }
 }
 
-class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
+class CanvasGestureDetectorState extends State<CanvasGestureDetector>
+    with SingleTickerProviderStateMixin {
   late var containerBounds = const BoxConstraints();
+
+  double get minScale => widget.isInfinite
+      ? CanvasGestureDetector.kInfiniteMinScale
+      : CanvasGestureDetector.kMinScale;
 
   /// If zooming is locked, this is the zoom level.
   /// Otherwise, this is null.
@@ -165,6 +199,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         scaleDelta: 0.1,
         transformation: widget._transformationController.value,
         containerBounds: containerBounds,
+        minScale: minScale,
       ) ??
       widget._transformationController.value;
   void zoomOut() => widget._transformationController.value =
@@ -172,6 +207,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         scaleDelta: -0.1,
         transformation: widget._transformationController.value,
         containerBounds: containerBounds,
+        minScale: minScale,
       ) ??
       widget._transformationController.value;
   @visibleForTesting
@@ -179,11 +215,12 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     required double scaleDelta,
     required Matrix4 transformation,
     required BoxConstraints containerBounds,
+    double minScale = CanvasGestureDetector.kMinScale,
   }) {
     final oldScale = transformation.approxScale;
     final newScale = oldScale + scaleDelta;
 
-    if (newScale < CanvasGestureDetector.kMinScale) return null;
+    if (newScale < minScale) return null;
     if (newScale > CanvasGestureDetector.kMaxScale) return null;
 
     final center = Vector3(
@@ -310,7 +347,8 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   @override
   void didUpdateWidget(CanvasGestureDetector oldWidget) {
     if (oldWidget.initialPageIndex != widget.initialPageIndex ||
-        oldWidget.filePath != widget.filePath) {
+        oldWidget.filePath != widget.filePath ||
+        oldWidget.isInfinite != widget.isInfinite) {
       setInitialTransform();
     }
     super.didUpdateWidget(oldWidget);
@@ -327,7 +365,32 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
     final transformCacheItem = CanvasTransformCache.get(widget.filePath);
 
-    if (transformCacheItem != null) {
+    if (widget.isInfinite && transformCacheItem == null) {
+      // restore where the user was looking last time,
+      // or show the start of the canvas
+      final viewportSize = this.viewportSize;
+      final baseScale = InfiniteCanvasGeometry.baseScale(viewportSize.width);
+      final viewport =
+          widget.initialViewport ??
+          InfiniteCanvasGeometry.homeViewport(viewportSize);
+      // The viewport may have been saved on a device with a different
+      // screen width, so make sure its zoom is allowed on this one
+      final viewerScale = (viewport.scale / baseScale).clamp(
+        minScale,
+        CanvasGestureDetector.kMaxScale,
+      );
+      widget._transformationController.value = InfiniteCanvasGeometry.matrixFor(
+        viewport: InfiniteViewport(
+          center: viewport.center,
+          scale: viewerScale * baseScale,
+        ),
+        viewportSize: viewportSize,
+        baseScale: baseScale,
+      );
+      if (zoomLockedValue != null) {
+        zoomLockedValue = widget._transformationController.value.approxScale;
+      }
+    } else if (transformCacheItem != null) {
       // if we're opening the same note, restore the last transform
       widget._transformationController.value = transformCacheItem.transform;
       if (zoomLockedValue != null) {
@@ -362,6 +425,9 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     // allow 0.001 leeway for floating point error
     if (diffFrom1 < 0.05 && diffFrom1 > 0.001)
       _snapZoomTimer = Timer(const Duration(milliseconds: 200), resetZoom);
+
+    // Infinite canvases can be panned anywhere
+    if (widget.isInfinite) return;
 
     if (scale < 1) {
       // horizontally center pages if zoomed out
@@ -402,11 +468,139 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
           scaleDelta: 1 - scale,
           transformation: transformation,
           containerBounds: containerBounds,
+          minScale: minScale,
         ) ??
         transformation;
   }
 
+  /// The size of the area the canvas is shown in.
+  Size get viewportSize {
+    final size = containerBounds.biggest;
+    if (size.isFinite && !size.isEmpty) return size;
+    return MediaQuery.sizeOf(context);
+  }
+
+  double get _infiniteBaseScale =>
+      InfiniteCanvasGeometry.baseScale(viewportSize.width);
+
+  /// For infinite canvases, where the user is currently looking.
+  InfiniteViewport? get infiniteViewport {
+    if (!widget.isInfinite || !mounted) return null;
+    return InfiniteCanvasGeometry.viewportFrom(
+      matrix: widget._transformationController.value,
+      viewportSize: viewportSize,
+      baseScale: _infiniteBaseScale,
+    );
+  }
+
+  /// For infinite canvases, the area of the canvas that is visible.
+  Rect? get infiniteVisibleRect {
+    if (!widget.isInfinite || !mounted) return null;
+    return InfiniteCanvasGeometry.visibleRect(
+      matrix: widget._transformationController.value,
+      viewportSize: viewportSize,
+      baseScale: _infiniteBaseScale,
+    );
+  }
+
+  AnimationController? _cameraAnimation;
+  VoidCallback? _cameraAnimationListener;
+
+  /// Smoothly moves the infinite canvas to show [target].
+  void animateToViewport(InfiniteViewport target) {
+    final start = infiniteViewport;
+    if (start == null) return;
+    final viewportSize = this.viewportSize;
+    final baseScale = _infiniteBaseScale;
+
+    _stopCameraAnimation();
+    final animation = _cameraAnimation ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
+    final curve = CurveTween(curve: Curves.easeInOutCubic);
+    _cameraAnimationListener = () {
+      final t = curve.transform(animation.value);
+      widget._transformationController.value = InfiniteCanvasGeometry.matrixFor(
+        viewport: InfiniteViewport.lerp(start, target, t),
+        viewportSize: viewportSize,
+        baseScale: baseScale,
+      );
+    };
+    animation.addListener(_cameraAnimationListener!);
+    animation.forward(from: 0);
+  }
+
+  void _stopCameraAnimation() {
+    final animation = _cameraAnimation;
+    if (animation == null) return;
+    if (_cameraAnimationListener != null) {
+      animation.removeListener(_cameraAnimationListener!);
+      _cameraAnimationListener = null;
+    }
+    animation.stop();
+  }
+
+  /// Zooms the infinite canvas so that all of its content is visible,
+  /// or goes back to the start if the canvas is empty.
+  void fitInfiniteContent() {
+    if (!widget.isInfinite) return;
+    final viewportSize = this.viewportSize;
+    final baseScale = _infiniteBaseScale;
+    final content = widget.getInfiniteContentBounds?.call();
+
+    var target = content == null
+        ? InfiniteCanvasGeometry.homeViewport(viewportSize)
+        : InfiniteCanvasGeometry.fitViewport(
+            content: content.inflate(InfiniteCanvasGeometry.contentPadding),
+            viewportSize: viewportSize,
+            minScale: minScale * baseScale,
+            // don't zoom in further than 1x
+            maxScale: baseScale,
+          );
+    if (zoomLockedValue != null) {
+      // keep the locked zoom, just move to the content
+      target = InfiniteViewport(
+        center: target.center,
+        scale: zoomLockedValue! * baseScale,
+      );
+    }
+    animateToViewport(target);
+  }
+
+  /// Pans the infinite canvas (without zooming) so that the top of
+  /// [rect] is visible, if it isn't already.
+  void revealInfiniteRect(Rect rect) {
+    final visibleRect = infiniteVisibleRect;
+    final viewport = infiniteViewport;
+    if (visibleRect == null || viewport == null) return;
+
+    final topOfRect = Rect.fromLTWH(
+      rect.left,
+      rect.top,
+      rect.width,
+      min(rect.height, visibleRect.height / 2),
+    );
+    if (visibleRect.overlaps(topOfRect)) return;
+
+    final margin = 32 / viewport.scale;
+    animateToViewport(
+      InfiniteViewport(
+        center: Offset(
+          rect.width < visibleRect.width
+              ? rect.center.dx
+              : rect.left - margin + visibleRect.width / 2,
+          rect.top - margin + visibleRect.height / 2,
+        ),
+        scale: viewport.scale,
+      ),
+    );
+  }
+
   void _listenerPointerEvent(PointerEvent event) {
+    // the user takes over from any camera animation
+    if (event is PointerDownEvent) _stopCameraAnimation();
+
     final isStylus =
         event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus;
@@ -489,7 +683,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                 this.containerBounds = containerBounds;
 
                 return InteractiveCanvasViewer.builder(
-                  minScale: zoomLockedValue ?? CanvasGestureDetector.kMinScale,
+                  minScale: zoomLockedValue ?? minScale,
                   maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
                   panEnabled: !singleFingerPanLock,
                   panAxis: axisAlignedPanLock ? .aligned : .free,
@@ -498,11 +692,14 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                   interactionEndFrictionCoefficient: 0.1,
 
                   // we need a non-zero boundary margin so we can zoom out
-                  // past the size of the page (for minScale < 1)
-                  boundaryMargin: .symmetric(
-                    vertical: 0,
-                    horizontal: screenSize.width * 2,
-                  ),
+                  // past the size of the page (for minScale < 1),
+                  // and infinite canvases have no boundaries at all
+                  boundaryMargin: widget.isInfinite
+                      ? const .all(double.infinity)
+                      : .symmetric(
+                          vertical: 0,
+                          horizontal: screenSize.width * 2,
+                        ),
 
                   transformationController: widget._transformationController,
 
@@ -513,6 +710,13 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                   onDrawEnd: widget.onDrawEnd,
 
                   builder: (BuildContext context, Quad viewport) {
+                    if (widget.isInfinite) {
+                      return _buildInfiniteCanvas(
+                        context,
+                        viewport: viewport,
+                        viewportWidth: containerBounds.maxWidth,
+                      );
+                    }
                     return _PagesBuilder(
                       pages: widget.pages,
                       pageBuilder: widget.pageBuilder,
@@ -547,9 +751,37 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
               this.axisAlignedPanLock = axisAlignedPanLock;
               stows.lastAxisAlignedPanLock.value = axisAlignedPanLock;
             }),
+            fitContent: widget.isInfinite ? fitInfiniteContent : null,
           ),
         ),
       ],
+    );
+  }
+
+  /// The infinite canvas is scaled by the base scale (see
+  /// [InfiniteCanvasGeometry.baseScale]) inside the canvas viewer,
+  /// so the viewer's zoom levels mean the same as they do for pages.
+  Widget _buildInfiniteCanvas(
+    BuildContext context, {
+    required Quad viewport,
+    required double viewportWidth,
+  }) {
+    final baseScale = InfiniteCanvasGeometry.baseScale(viewportWidth);
+    final visibleRect = _axisAlignedBoundingBox(viewport);
+    final screenScale =
+        widget._transformationController.value.approxScale * baseScale;
+    return Transform(
+      transform: Matrix4.diagonal3Values(baseScale, baseScale, 1),
+      child: widget.infiniteCanvasBuilder!(
+        context,
+        Rect.fromLTRB(
+          visibleRect.left / baseScale,
+          visibleRect.top / baseScale,
+          visibleRect.right / baseScale,
+          visibleRect.bottom / baseScale,
+        ),
+        screenScale,
+      ),
     );
   }
 
@@ -559,9 +791,12 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       widget.filePath,
       widget._transformationController.value,
     );
+    _stopCameraAnimation();
+    _cameraAnimation?.dispose();
     widget._transformationController.removeListener(onTransformChanged);
     widget._transformationController.dispose();
     _removeKeybindings();
+    _snapZoomTimer?.cancel();
     super.dispose();
   }
 
