@@ -70,6 +70,9 @@ class HighlightedText {
         final space = text.lastIndexOf(_whiteSpace, end);
         if (space > firstMatch) end = space;
       }
+      // Don't cut an emoji or other surrogate pair in two.
+      if (start > 0 && _isLowSurrogate(text.codeUnitAt(start))) start--;
+      if (end < text.length && _isLowSurrogate(text.codeUnitAt(end))) end--;
     }
 
     final spans = <(String, bool)>[];
@@ -104,6 +107,9 @@ class HighlightedText {
       cutEnd: end < text.length,
     );
   }
+
+  static bool _isLowSurrogate(int codeUnit) =>
+      codeUnit >= 0xDC00 && codeUnit <= 0xDFFF;
 
   static final _whiteSpace = RegExp(r'\s+');
 

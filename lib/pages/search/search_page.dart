@@ -72,7 +72,10 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   void _openSettings() {
-    context.go('${RoutePaths.prefixOfHome}/${HomePage.settingsSubpage}');
+    final router = GoRouter.of(context);
+    // The home page below would otherwise switch to settings out of sight.
+    Navigator.of(context).pop();
+    router.go('${RoutePaths.prefixOfHome}/${HomePage.settingsSubpage}');
   }
 
   @override

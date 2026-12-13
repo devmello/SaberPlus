@@ -244,4 +244,26 @@ void main() {
     expect(search('secret'), isEmpty);
     expect(search('broken'), ['/Broken']);
   });
+
+  test('tries failed handwriting again later', () async {
+    await writeNote('/Lecture', text: 'Typed', strokes: wordJson(100, 100, 3));
+    recognizer.failRecognition = true;
+    await index();
+    expect(search('typed'), ['/Lecture']);
+    expect(search('hello'), isEmpty);
+
+    recognizer.failRecognition = false;
+    await index();
+    expect(search('hello'), ['/Lecture']);
+  });
+
+  test('keeps the index while the notes folder is missing', () async {
+    await writeNote('/Lecture', text: 'Typed');
+    await index();
+    expect(search('typed'), ['/Lecture']);
+
+    await Directory(docs).rename('${root.path}/unmounted');
+    await index();
+    expect(search('typed'), ['/Lecture']);
+  });
 }

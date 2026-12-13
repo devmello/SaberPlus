@@ -103,6 +103,7 @@ class SearchIndexer {
 
   Future<void>? _loading;
   Future<void>? _refreshing;
+  var _refreshAgain = false;
   Future<void> _working = Future.value();
   var _isWorking = false;
   Future<void> _saving = Future.value();
@@ -129,11 +130,34 @@ class SearchIndexer {
 
   /// Checks whether handwriting can be recognized,
   /// and indexes notes that changed.
-  Future<void> refresh() => _refreshing ??= _refresh()
-      .onError((Object error, StackTrace stackTrace) {
-        log.severe('Failed to update the search index', error, stackTrace);
-      })
-      .whenComplete(() => _refreshing = null);
+  Future<void> refresh() {
+    final refreshing = _refreshing;
+    if (refreshing != null) {
+      // Changes may have happened after the notes were listed.
+      _refreshAgain = true;
+      return refreshing;
+    }
+    return _refreshing = _refreshUntilDone().whenComplete(
+      () => _refreshing = null,
+    );
+  }
+
+  Future<void> _refreshUntilDone() async {
+    do {
+      _refreshAgain = false;
+      try {
+        await _refresh();
+      } catch (e, st) {
+        // No details in logs: they may contain note names.
+        log.severe(
+          'Failed to update the search index: ${e.runtimeType}',
+          null,
+          st,
+        );
+        return;
+      }
+    } while (_refreshAgain && !_disposed);
+  }
 
   Future<void> _load() async {
     final entries = await _readIndex(await _indexFile());
@@ -152,11 +176,16 @@ class SearchIndexer {
 
   Future<void> _refresh() async {
     await load();
+    await _whileInBackground();
     await _checkHandwriting();
     if (_disposed) return;
+    // Entries added or moved while listing are up to date.
+    final known = _entries.keys.toSet();
     final files = await _listNotesInBackground(FileManager.documentsDirectory);
+    // Keep the index while the notes folder is missing, e.g. on an SD card.
+    if (files == null || _disposed) return;
     files.removeWhere((path, _) => Editor.isReservedPath(path));
-    _update(files, checked: {...files.keys, ..._entries.keys});
+    _update(files, checked: {...files.keys, ...known});
   }
 
   Future<void> _checkHandwriting() async {
@@ -169,10 +198,13 @@ class SearchIndexer {
       await stows.handwritingLanguage.waitUntilRead();
     }
     try {
-      final downloaded = await recognizer.isModelDownloaded(
-        HandwritingBackend.languageTag,
-      );
+      final downloaded = await recognizer
+          .isModelDownloaded(HandwritingBackend.languageTag)
+          .timeout(const Duration(seconds: 20));
       handwriting.value = downloaded ? .ready : .modelMissing;
+    } on TimeoutException {
+      log.warning('Checking the handwriting model timed out');
+      handwriting.value = .modelMissing;
     } on HandwritingException catch (e) {
       log.warning('Failed to check the handwriting model', e);
       handwriting.value = e.kind == .unsupported || e.kind == .invalidLanguage
@@ -299,7 +331,8 @@ class SearchIndexer {
         try {
           await _index(path);
         } catch (e, st) {
-          log.warning('Failed to index $path', e, st);
+          // No note names in logs: they may be sent to Sentry if allowed.
+          log.warning('Failed to index a note: ${e.runtimeType}', null, st);
         }
         pending.value = _queue.length;
         if (pauseBetweenNotes > .zero && _queue.isNotEmpty) {
@@ -347,7 +380,7 @@ class SearchIndexer {
       );
     } catch (e) {
       // Only the title can be found until the note changes.
-      log.warning('Failed to read $path for search', e);
+      log.warning('Failed to read a note for search: ${e.runtimeType}');
       content = const NoteContent(fields: [], inkLines: [], pageCount: 1);
     }
     if (_disposed) return;
@@ -415,8 +448,9 @@ class SearchIndexer {
           text = candidates.firstOrNull?.text.trim() ?? '';
         } on HandwritingException catch (e) {
           if (e.kind == .recognitionFailed) {
-            // Don't try this line again until it changes.
-            text = '';
+            // This may be temporary: try again next time.
+            complete = false;
+            continue;
           } else {
             log.warning('Handwriting recognition stopped', e);
             handwriting.value = e.kind == .modelMissing
@@ -454,7 +488,11 @@ class SearchIndexer {
       try {
         await _writeIndex(await _indexFile(), _entries.values.toList());
       } catch (e, st) {
-        log.warning('Failed to save the search index', e, st);
+        log.warning(
+          'Failed to save the search index: ${e.runtimeType}',
+          null,
+          st,
+        );
       }
     });
   }
@@ -511,7 +549,7 @@ class SearchIndexer {
         debugName: 'SearchIndexFile.write',
       );
 
-  static Future<Map<String, NoteFileInfo>> _listNotesInBackground(
+  static Future<Map<String, NoteFileInfo>?> _listNotesInBackground(
     String root,
   ) => Isolate.run(() => _listNotes(root), debugName: 'SearchIndexer.list');
 
@@ -530,11 +568,11 @@ class SearchIndexer {
     return null;
   }
 
-  /// All notes under [root], by path without extension.
-  /// Runs in a background isolate.
-  static Map<String, NoteFileInfo> _listNotes(String root) {
+  /// All notes under [root], by path without extension,
+  /// or null if [root] doesn't exist. Runs in a background isolate.
+  static Map<String, NoteFileInfo>? _listNotes(String root) {
     final directory = Directory(root);
-    if (!directory.existsSync()) return {};
+    if (!directory.existsSync()) return null;
     var normalizedRoot = root.replaceAll('\\', '/');
     if (normalizedRoot.endsWith('/')) {
       normalizedRoot = normalizedRoot.substring(0, normalizedRoot.length - 1);

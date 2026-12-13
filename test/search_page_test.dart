@@ -47,20 +47,27 @@ void main() {
   });
 
   Future<void> openSearch(WidgetTester tester) async {
+    // Like the app: search opens on top of a home subpage.
     router = GoRouter(
+      initialLocation: '${RoutePaths.prefixOfHome}/recent',
       routes: [
         GoRoute(
-          path: '/',
-          builder: (context, _) => Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SearchPage(indexer: indexer),
+          path: RoutePaths.home,
+          builder: (context, state) => Scaffold(
+            body: Column(
+              children: [
+                Text('home ${state.pathParameters['subpage']}'),
+                Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SearchPage(indexer: indexer),
+                      ),
+                    ),
+                    child: const Text('open'),
                   ),
                 ),
-                child: const Text('open'),
-              ),
+              ],
             ),
           ),
         ),
@@ -68,11 +75,6 @@ void main() {
           path: RoutePaths.edit,
           builder: (context, state) =>
               Text('editing ${state.uri.queryParameters['path']}'),
-        ),
-        GoRoute(
-          path: RoutePaths.home,
-          builder: (context, state) =>
-              Text('home ${state.pathParameters['subpage']}'),
         ),
       ],
     );
@@ -136,6 +138,7 @@ void main() {
 
     await tester.tap(find.text(t.search.openSettings));
     await tester.pumpAndSettle();
+    expect(find.byType(SearchPage), findsNothing);
     expect(find.text('home settings'), findsOneWidget);
   });
 

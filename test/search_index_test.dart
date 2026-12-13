@@ -170,6 +170,25 @@ void main() {
   });
 
   group('HighlightedText', () {
+    test("doesn't cut emoji in two", () {
+      for (var shift = 0; shift < 4; shift++) {
+        final text =
+            '${'x' * shift}${'\u{1F600}' * 120}needle${'\u{1F600}' * 120}';
+        final highlighted = HighlightedText.of(text, ['needle']);
+        final plain = highlighted.plainText;
+        for (var i = 0; i < plain.length; i++) {
+          final unit = plain.codeUnitAt(i);
+          if (unit >= 0xD800 && unit <= 0xDBFF) {
+            final next = plain.codeUnitAt(i + 1);
+            expect(next >= 0xDC00 && next <= 0xDFFF, isTrue);
+            i++;
+          } else {
+            expect(unit >= 0xDC00 && unit <= 0xDFFF, isFalse);
+          }
+        }
+      }
+    });
+
     test('shows the text around the first match', () {
       final text = '${'word ' * 40}needle ${'word ' * 40}';
       final highlighted = HighlightedText.of(text, ['needle']);
