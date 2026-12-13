@@ -81,6 +81,9 @@ class MathAutoConverter {
 
   bool get _enabled => debugRecognizer != null || mathStows.autoConvertsNow;
 
+  /// The note's variables (`x = 5`) and their values, in reading order.
+  Map<String, double> get variables => const {};
+
   /// Call when a stroke starts: postpones the check.
   void onDrawStart() {
     _generation++;
