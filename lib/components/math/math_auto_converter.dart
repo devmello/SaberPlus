@@ -48,7 +48,8 @@ enum MathVerdict {
 ///
 /// Nothing runs while the user is writing: a new stroke postpones the
 /// check, and a result that arrives after the user started writing again
-/// is thrown away.
+/// is thrown away. After an `=`, the line is read at once but answered
+/// only once the pen has rested for [answerPause].
 class MathAutoConverter {
   new(this.editor);
 
@@ -59,9 +60,11 @@ class MathAutoConverter {
   /// How long the pen must rest before new handwriting is checked.
   static const pause = Duration(seconds: 2);
 
-  /// How long the pen must rest after an `=` (see [looksLikeEquals]).
-  /// Only with Answers and without automatic conversion, which would
-  /// turn the first half of an equation into an image.
+  /// How long the pen must rest after an `=` (see [looksLikeEquals])
+  /// before its answer appears. The line is read right away, so the
+  /// answer is usually ready by then. Only with Answers and without
+  /// automatic conversion, which would turn the first half of an
+  /// equation into an image.
   static const answerPause = Duration(milliseconds: 800);
 
   /// The overall confidence below which nothing is converted.
@@ -95,6 +98,12 @@ class MathAutoConverter {
   /// The last stroke written, to spot an `=`.
   Stroke? _lastStroke;
 
+  /// Set when the last stroke finished an `=`. Completes [answerPause]
+  /// later, or when the pen touches down: a line read sooner isn't
+  /// answered before then.
+  Completer<void>? _answerPause;
+  Timer? _answerPauseTimer;
+
   /// Increased whenever the user starts a stroke, to discard results
   /// for handwriting that has changed since.
   var _generation = 0;
@@ -116,6 +125,7 @@ class MathAutoConverter {
   /// Call when a stroke starts: postpones the check.
   void onDrawStart() {
     _generation++;
+    _endAnswerPause();
     _timer?.cancel();
     _timer = null;
   }
@@ -143,7 +153,26 @@ class MathAutoConverter {
           SelectionRasterizer.bounds([previous]),
           SelectionRasterizer.bounds([stroke]),
         );
-    _schedule(afterEquals ? answerPause : pause);
+    if (afterEquals) {
+      _startAnswerPause();
+      _schedule(Duration.zero);
+    } else {
+      _schedule();
+    }
+  }
+
+  void _startAnswerPause() {
+    _endAnswerPause();
+    final completer = _answerPause = Completer<void>();
+    _answerPauseTimer = Timer(answerPause, completer.complete);
+  }
+
+  void _endAnswerPause() {
+    _answerPauseTimer?.cancel();
+    _answerPauseTimer = null;
+    final completer = _answerPause;
+    _answerPause = null;
+    if (completer != null && !completer.isCompleted) completer.complete();
   }
 
   /// Loads the on-device model while you write, so the first check
@@ -188,6 +217,7 @@ class MathAutoConverter {
     _timer?.cancel();
     _timer = null;
     _generation++;
+    _endAnswerPause();
     OnDeviceMathRecognizer.release();
   }
 
@@ -217,6 +247,7 @@ class MathAutoConverter {
     if (recognizer == null) return; // e.g. the model is still downloading
     _running = true;
     final generation = _generation;
+    final answerAfter = _answerPause?.future;
     try {
       _candidates.removeWhere((stroke) => !_isOnPage(stroke));
       _new.removeWhere((stroke) => !_isOnPage(stroke));
@@ -224,7 +255,12 @@ class MathAutoConverter {
         if (generation != _generation || !editor.mounted) return;
         if (!group.any(_new.contains)) continue;
         _new.removeAll(group);
-        final verdict = await _convert(recognizer, group, generation);
+        final verdict = await _convert(
+          recognizer,
+          group,
+          generation,
+          answerAfter: answerAfter,
+        );
         if (verdict == null) {
           _new.addAll(group); // try again after the next pause
         } else if (verdict != .unsure) {
@@ -234,7 +270,8 @@ class MathAutoConverter {
     } finally {
       _running = false;
       if (generation != _generation && _new.isNotEmpty && editor.mounted) {
-        _schedule();
+        // An = written meanwhile is read at once, as it would have been.
+        _schedule(_answerPause != null ? Duration.zero : pause);
       }
     }
   }
@@ -260,14 +297,16 @@ class MathAutoConverter {
     ];
   }
 
-  /// Recognizes [strokes] and converts them if they're math.
+  /// Recognizes [strokes] and converts them if they're math, but not
+  /// before [answerAfter] completes.
   ///
   /// Returns null if the user started writing in the meantime.
   Future<MathVerdict?> _convert(
     MathRecognizer recognizer,
     List<Stroke> strokes,
-    int generation,
-  ) async {
+    int generation, {
+    Future<void>? answerAfter,
+  }) async {
     if (strokes.length > maxStrokes) return .unsure;
     final MathRecognition recognition;
     final RasterizedSelection raster;
@@ -280,6 +319,7 @@ class MathAutoConverter {
       log.info('Could not recognize handwriting: $e');
       return .unsure;
     }
+    if (answerAfter != null) await answerAfter;
     if (generation != _generation || !editor.mounted) return null;
 
     if (_answers) {
