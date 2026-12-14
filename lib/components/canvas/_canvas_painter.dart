@@ -8,6 +8,7 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_rectangle_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/canvas/stroke_reveal.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/tools/highlighter.dart';
@@ -168,8 +169,15 @@ class CanvasPainter extends CustomPainter {
         );
       } else {
         final path = _selectPath(stroke);
+        // Answers appear as if written
+        final reveal = StrokeReveal.clipOf(stroke);
+        if (reveal != null)
+          canvas
+            ..save()
+            ..clipRect(reveal);
         canvas.drawPath(path, paint);
         _outlineIfTooThin(canvas, path, stroke.options.size, paint.color);
+        if (reveal != null) canvas.restore();
       }
     }
   }

@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
+import 'package:saber/components/canvas/stroke_reveal.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/math/equation_solver.dart';
@@ -221,13 +222,27 @@ class MathAnswers {
           continue;
         }
 
-        _retire(page, line.answer);
+        final old = line.answer;
+        final shownBefore = line.shown;
+        _retire(page, old);
+        var answer = text == null
+            ? const <Stroke>[]
+            : _write(glyphs, line, text);
+        // Your own writing comes first: never write over it
+        if (answer.isNotEmpty && _coversInk(page, line, answer)) {
+          answer = const [];
+        }
         line
-          ..answer = text == null ? const [] : _write(glyphs, line, text)
-          ..shown = text
+          ..answer = answer
+          ..shown = answer.isEmpty ? null : text
           ..placedAt = bounds;
-        line.answer.forEach(page.insertStroke);
-        pageChanged = true;
+        answer.forEach(page.insertStroke);
+        if (answer.isNotEmpty && line.shown != shownBefore && _animates) {
+          StrokeReveal.start(answer, () {
+            if (editor.mounted) page.redrawStrokes();
+          });
+        }
+        if (old.isNotEmpty || answer.isNotEmpty) pageChanged = true;
       }
       if (pageChanged) {
         page.redrawStrokes();
@@ -238,6 +253,28 @@ class MathAnswers {
       editor.history.markChangedOutsideHistory();
       editor.autosaveAfterDelay();
     }
+  }
+
+  /// Whether answers appear as if written (see [StrokeReveal]), unless
+  /// animations are turned off on the device.
+  bool get _animates =>
+      !(MediaQuery.maybeDisableAnimationsOf(editor.context) ?? false);
+
+  /// Whether [answer] would cover handwriting that isn't part of [line].
+  static bool _coversInk(
+    EditorPage page,
+    MathNoteLine line,
+    List<Stroke> answer,
+  ) {
+    final area = SelectionRasterizer.bounds(answer);
+    final own = Set<Stroke>.identity()..addAll(line.strokes);
+    return page.strokes.any(
+      (stroke) =>
+          !own.contains(stroke) &&
+          MathAutoConverter.isCandidate(stroke) &&
+          SelectionRasterizer.bounds([stroke]).overlaps(area) &&
+          stroke.lowQualityPolygon.any(area.contains),
+    );
   }
 
   /// Redraws the graphs that use a variable whose value changed.

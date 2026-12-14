@@ -9,6 +9,7 @@ import 'package:saber/components/canvas/_asset_cache.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/image/math_editor_image.dart';
+import 'package:saber/components/canvas/stroke_reveal.dart';
 import 'package:saber/components/math/math_answers.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
@@ -53,7 +54,12 @@ Stroke _stroke(
   return stroke;
 }
 
-Future<EditorState> _pumpEditor(WidgetTester tester) async {
+/// Pumps an editor. Animations are off, as in screenshots, unless
+/// [animations] is true.
+Future<EditorState> _pumpEditor(
+  WidgetTester tester, {
+  bool animations = false,
+}) async {
   setupMockPathProvider();
   setupMockPrinting();
   FlavorConfig.setup();
@@ -65,6 +71,9 @@ Future<EditorState> _pumpEditor(WidgetTester tester) async {
     TranslationProvider(
       child: ScreenshotApp(
         device: GoldenScreenshotDevices.androidPhone.device,
+        themeAnimationStyle: animations
+            ? const AnimationStyle()
+            : AnimationStyle.noAnimation,
         home: Editor(),
       ),
     ),
@@ -701,6 +710,112 @@ void main() {
       expect(MathNoteLines.hasLines(page), isFalse);
       expect(page.strokes, unorderedEquals([...ink, ...own]));
       expect(page.images, isEmpty, reason: 'not converted either');
+    });
+
+    testGoldens('writes nothing if you start your own answer first', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      const recognition = Duration(seconds: 3);
+      final recognizer = MockMathRecognizer([
+        read('2+3='),
+        read('2+3=5'),
+      ], delay: recognition);
+      MathAutoConverter.debugRecognizer = recognizer;
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() {
+        MathAutoConverter.debugRecognizer = null;
+        MathAnswers.debugGlyphs = null;
+      });
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 3 && recognizer.inputs.isEmpty; i++) {
+        await _settle(tester);
+      }
+      expect(recognizer.inputs, hasLength(1));
+
+      // You write the answer while it's still being worked out
+      final own = write(editor, left: 170);
+      await tester.pump(recognition);
+      await _settle(tester);
+      expect(MathNoteLines.hasLines(page), isFalse, reason: 'discarded');
+
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 3 && recognizer.inputs.length < 2; i++) {
+        await _settle(tester);
+      }
+      await tester.pump(recognition);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+      expect(recognizer.inputs, hasLength(2), reason: 'read with yours');
+      expect(MathNoteLines.hasLines(page), isFalse);
+      expect(
+        page.strokes,
+        unorderedEquals([...ink, ...own]),
+        reason: 'your answer, and none of ours',
+      );
+    });
+
+    testGoldens('never writes an answer over your ink', (tester) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read(r'12\times4=')]);
+      final page = editor.coreInfo.pages.first;
+      // Written earlier, where the answer would go
+      final earlier = _stroke([const Offset(180, 110), const Offset(230, 150)]);
+      page.insertStroke(earlier);
+      final ink = write(editor);
+      await pause(tester);
+
+      final line = MathNoteLines.of(page).single;
+      expect(line.shown, isNull);
+      expect(line.answer, isEmpty);
+      expect(page.strokes, unorderedEquals([...ink, earlier]));
+    });
+
+    testGoldens('writes answers as if by hand', (tester) async {
+      final editor = await _pumpEditor(tester, animations: true);
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() => MathAnswers.debugGlyphs = null);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      var redraws = 0;
+      page.addListener(() => redraws++);
+
+      await tester.runAsync(
+        () => editor.mathAutoConverter.answers.add(ink, r'12\times4='),
+      );
+      final answer = MathNoteLines.of(page).single.answer;
+      expect(answer.length, greaterThan(1));
+      expect(page.strokes, containsAll(answer), reason: 'saved whole at once');
+      expect(StrokeReveal.isRevealing(answer.first), isTrue);
+      expect(
+        StrokeReveal.clipOf(answer.last)!.width,
+        0,
+        reason: 'one stroke after another',
+      );
+
+      redraws = 0;
+      await tester.pump();
+      await tester.pump(StrokeReveal.maxDuration);
+      expect(answer.any(StrokeReveal.isRevealing), isFalse);
+      expect(redraws, greaterThan(1));
+    });
+
+    testGoldens('shows answers at once if animations are off', (tester) async {
+      final editor = await _pumpEditor(tester); // animations off
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() => MathAnswers.debugGlyphs = null);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+
+      await tester.runAsync(
+        () => editor.mathAutoConverter.answers.add(ink, r'12\times4='),
+      );
+      final answer = MathNoteLines.of(page).single.answer;
+      expect(answer, isNotEmpty);
+      expect(answer.any(StrokeReveal.isRevealing), isFalse);
     });
 
     testGoldens('keeps lines with unknown variables without an answer', (
