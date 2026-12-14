@@ -99,7 +99,7 @@ sentry:
       yes(OUTDATED): Bai
       no(OUTDATED): Ez
       later(OUTDATED): Gero, gero gaurko.
-    title(OUTDATED): Lagartza Saber hobetzeko?
+    title(OUTDATED): Lagartza SaberPlus hobetzeko?
 settings:
   prefCategories:
     general(OUTDATED): Zentral
@@ -114,7 +114,7 @@ settings:
     layoutSize(OUTDATED): Tipolaketa mota
     customAccentColor(OUTDATED): Kolore azpiko kustomizatua
     hyperlegibleFont(OUTDATED): Atkinson Hyperlegible fonta
-    shouldCheckForUpdates(OUTDATED): Saber egunerak egiaztatu
+    shouldCheckForUpdates(OUTDATED): SaberPlus egunerak egiaztatu
     shouldAlwaysAlertForUpdates(OUTDATED): Beriketa azkarrak
     allowInsecureConnections(OUTDATED): Aukeratu koneizio segurtetsizak
     editorToolbarAlignment(OUTDATED): Aurrezkoaren pozizioa
@@ -138,7 +138,7 @@ settings:
     autosave(OUTDATED): Autoguardatzea
     shapeRecognitionDelay(OUTDATED): Forma ezagutzearen lagunaldia
     autoStraightenLines(OUTDATED): Automatik lerroak erabilizko lineak zuzentzea
-    customDataDir(OUTDATED): Saber-ren karpet personalizatua
+    customDataDir(OUTDATED): SaberPlus-ren karpet personalizatua
     sentry(OUTDATED): Erroldea ematea
   prefDescriptions:
     hideFingerDrawing:
@@ -192,7 +192,7 @@ settings:
     unsupported(OUTDATED): Ezko fitura orain desenvolvedzora ez diori. Erabili, datuen galtzea nahiko da.
   systemLanguage(OUTDATED): Autodi
   resyncEverything(OUTDATED): Berazagar dena berriro sinkronizatzen.
-  openDataDir(OUTDATED): Saber gehiak jorri
+  openDataDir(OUTDATED): SaberPlus gehiak jorri
   autosaveDisabled(OUTDATED): Ez hamnago
   shapeRecognitionDisabled(OUTDATED): Ez bereiz
   axisDirections(OUTDATED):
@@ -236,11 +236,11 @@ login:
     - q(OUTDATED): Eskriptatze lehenago ez dut ezartu. Non hartzen dezuke?
       a(OUTDATED): |-
         Zerbitzari berri bat aukeratu eta sartzen ditu gainean.
-        Saber-ek sortuko dira zure kriptografiaren gakoak honeetik automatikoki.
+        SaberPlus-ek sortuko dira zure kriptografiaren gakoak honeetik automatikoki.
     - q(OUTDATED): Ahal dezake nire Nextcloud kontua berriaren azpitatzaile bera erabiltzen?
       a(OUTDATED): Bai, baina saioa administrazioari edo beste norbait eragiarriago izango dela kontuan hartu, ez duela zure Nextcloud kontura eskaera lortzen.
     enterEncPassword(OUTDATED): "Datu ez daitez babesteko, mesedez sartu zure szyfratze-lehenizko lehensa:"
-    newToSaber(OUTDATED): Saber-an berri zara? Saiatu szyfratze pasahit berria.
+    newToSaber(OUTDATED): SaberPlus-an berri zara? Saiatu szyfratze pasahit berria.
     encPassword(OUTDATED): Sifraz kriptografikoa
     encFaqTitle(OUTDATED): Auztatu behartzen dituzten galdetak
     wrongEncPassword(OUTDATED): Dekriptazioa ebaldi ez zen eskaintzen pasahitza. Mesedez, berriro saiatu sartzen.
@@ -260,9 +260,9 @@ profile:
   - q(OUTDATED): Nola aldatzen dezaket nire szyfruaren adierazpenpasswarten?
     a(OUTDATED): |-
       0. Aurrekoak sinkronizatuta dagoela ziurtatu (aurrekoak sinkronizazio-progresua etorrizko aurrekoan ikusi).
-      1. Saber-etik irten.
+      1. SaberPlus-etik irten.
       2. Goian duzun serveraren webgunean joan eta 'Saber' gehiago ez. Horrek serverareko zure nota guztiak ez ditu.
-      3. Berriro itzuli Saber-era. Itzulera sartzen zutegun bitartean enkripzio-leheniz berria aukeratu huts.
+      3. Berriro itzuli SaberPlus-era. Itzulera sartzen zutegun bitartean enkripzio-leheniz berria aukeratu huts.
       4. Beste gailuetan ere, irten eta berriro itzultzea ez ahaztu.
   - q(OUTDATED): Nola esan dezaket kontua ez?
     a(OUTDATED): |-
@@ -277,6 +277,7 @@ profile:
   quotaUsage(OUTDATED): $total ($percent%) erabilatzen ari zara $used-a
 appInfo:
   licenseNotice(OUTDATED): |-
+    SaberPlus, a modified version of Saber
     Saber Copyright © 2022-$buildYear Adil Hanney
     Program hau gabe ez du garantia betea. Software argintza da eta kondizio zehatzak emandenez berratu dezake.
   debug(OUTDATED): DEBUG

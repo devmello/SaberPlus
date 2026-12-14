@@ -88,8 +88,8 @@ class Translations$home$en {
 	late final Translations$home$tooltips$en tooltips = Translations$home$tooltips$en.internal(_root);
 	late final Translations$home$create$en create = Translations$home$create$en.internal(_root);
 
-	/// en: 'Welcome to Saber'
-	String get welcome => 'Welcome to Saber';
+	/// en: 'Welcome to SaberPlus'
+	String get welcome => 'Welcome to SaberPlus';
 
 	/// en: 'The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.'
 	String get invalidFormat => 'The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.';
@@ -158,8 +158,8 @@ class Translations$settings$en {
 	/// en: 'Resync everything'
 	String get resyncEverything => 'Resync everything';
 
-	/// en: 'Open Saber folder'
-	String get openDataDir => 'Open Saber folder';
+	/// en: 'Open SaberPlus folder'
+	String get openDataDir => 'Open SaberPlus folder';
 
 	late final Translations$settings$customDataDir$en customDataDir = Translations$settings$customDataDir$en.internal(_root);
 
@@ -270,8 +270,8 @@ class Translations$appInfo$en {
 
 	// Translations
 
-	/// en: 'Saber Copyright © 2022-$buildYear Adil Hanney This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.'
-	String licenseNotice({required Object buildYear}) => 'Saber  Copyright © 2022-${buildYear}  Adil Hanney\nThis program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.';
+	/// en: 'SaberPlus, a modified version of Saber Saber Copyright © 2022-$buildYear Adil Hanney This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.'
+	String licenseNotice({required Object buildYear}) => 'SaberPlus, a modified version of Saber\nSaber  Copyright © 2022-${buildYear}  Adil Hanney\nThis program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.';
 
 	/// en: 'DEBUG'
 	String get debug => 'DEBUG';
@@ -666,8 +666,8 @@ class Translations$audio$en {
 	/// en: 'The audio and its transcript will be removed from this note. This can't be undone.'
 	String get deleteMessage => 'The audio and its transcript will be removed from this note. This can\'t be undone.';
 
-	/// en: 'Saber needs access to the microphone to record.'
-	String get microphoneDenied => 'Saber needs access to the microphone to record.';
+	/// en: 'SaberPlus needs access to the microphone to record.'
+	String get microphoneDenied => 'SaberPlus needs access to the microphone to record.';
 
 	/// en: 'Couldn't start recording.'
 	String get recordingFailed => 'Couldn\'t start recording.';
@@ -969,8 +969,8 @@ class Translations$sentry$consent$en {
 
 	// Translations
 
-	/// en: 'Help improve Saber?'
-	String get title => 'Help improve Saber?';
+	/// en: 'Help improve SaberPlus?'
+	String get title => 'Help improve SaberPlus?';
 
 	late final Translations$sentry$consent$description$en description = Translations$sentry$consent$description$en.internal(_root);
 	late final Translations$sentry$consent$answers$en answers = Translations$sentry$consent$answers$en.internal(_root);
@@ -1026,8 +1026,8 @@ class Translations$settings$prefLabels$en {
 	/// en: 'Atkinson Hyperlegible font'
 	String get hyperlegibleFont => 'Atkinson Hyperlegible font';
 
-	/// en: 'Check for Saber updates'
-	String get shouldCheckForUpdates => 'Check for Saber updates';
+	/// en: 'Check for SaberPlus updates'
+	String get shouldCheckForUpdates => 'Check for SaberPlus updates';
 
 	/// en: 'Faster updates'
 	String get shouldAlwaysAlertForUpdates => 'Faster updates';
@@ -1083,8 +1083,8 @@ class Translations$settings$prefLabels$en {
 	/// en: 'Auto straighten lines'
 	String get autoStraightenLines => 'Auto straighten lines';
 
-	/// en: 'Custom Saber folder'
-	String get customDataDir => 'Custom Saber folder';
+	/// en: 'Custom SaberPlus folder'
+	String get customDataDir => 'Custom SaberPlus folder';
 
 	/// en: 'Error reporting'
 	String get sentry => 'Error reporting';
@@ -1101,8 +1101,8 @@ class Translations$settings$prefDescriptions$en {
 	/// en: 'Increases legibility for users with low vision'
 	String get hyperlegibleFont => 'Increases legibility for users with low vision';
 
-	/// en: '(Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates'
-	String get allowInsecureConnections => '(Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates';
+	/// en: '(Not recommended) Allow SaberPlus to connect to servers with self-signed/untrusted certificates'
+	String get allowInsecureConnections => '(Not recommended) Allow SaberPlus to connect to servers with self-signed/untrusted certificates';
 
 	/// en: 'For e-ink displays'
 	String get preferGreyscale => 'For e-ink displays';
@@ -1309,8 +1309,8 @@ class Translations$login$encLoginStep$en {
 	/// en: 'To protect your data, please enter your encryption password:'
 	String get enterEncPassword => 'To protect your data, please enter your encryption password:';
 
-	/// en: 'New to Saber? Just enter a new encryption password.'
-	String get newToSaber => 'New to Saber? Just enter a new encryption password.';
+	/// en: 'New to SaberPlus? Just enter a new encryption password.'
+	String get newToSaber => 'New to SaberPlus? Just enter a new encryption password.';
 
 	/// en: 'Encryption password'
 	String get encPassword => 'Encryption password';
@@ -1372,8 +1372,8 @@ class Translations$profile$faq$1$en {
 	/// en: 'How do I change my Nextcloud password?'
 	String get q => 'How do I change my Nextcloud password?';
 
-	/// en: 'Go to your server website and log in. Then go to Settings > Security > Change password. You'll need to log out and log back in to Saber after changing your password.'
-	String get a => 'Go to your server website and log in. Then go to Settings > Security > Change password. You\'ll need to log out and log back in to Saber after changing your password.';
+	/// en: 'Go to your server website and log in. Then go to Settings > Security > Change password. You'll need to log out and log back in to SaberPlus after changing your password.'
+	String get a => 'Go to your server website and log in. Then go to Settings > Security > Change password. You\'ll need to log out and log back in to SaberPlus after changing your password.';
 }
 
 // Path: profile.faq.2
@@ -1387,8 +1387,8 @@ class Translations$profile$faq$2$en {
 	/// en: 'How do I change my encryption password?'
 	String get q => 'How do I change my encryption password?';
 
-	/// en: '0. Make sure syncing is complete (see the sync progress on the home screen). 1. Log out of Saber. 2. Go to your server website and delete your 'Saber' folder. This will delete all your notes from the server. 3. Log back in to Saber. You can choose a new encryption password when logging in. 4. Don't forget to log out and log back in to Saber on your other devices too.'
-	String get a => '0. Make sure syncing is complete (see the sync progress on the home screen).\n1. Log out of Saber.\n2. Go to your server website and delete your \'Saber\' folder. This will delete all your notes from the server.\n3. Log back in to Saber. You can choose a new encryption password when logging in.\n4. Don\'t forget to log out and log back in to Saber on your other devices too.';
+	/// en: '0. Make sure syncing is complete (see the sync progress on the home screen). 1. Log out of SaberPlus. 2. Go to your server website and delete your 'Saber' folder. This will delete all your notes from the server. 3. Log back in to SaberPlus. You can choose a new encryption password when logging in. 4. Don't forget to log out and log back in to SaberPlus on your other devices too.'
+	String get a => '0. Make sure syncing is complete (see the sync progress on the home screen).\n1. Log out of SaberPlus.\n2. Go to your server website and delete your \'Saber\' folder. This will delete all your notes from the server.\n3. Log back in to SaberPlus. You can choose a new encryption password when logging in.\n4. Don\'t forget to log out and log back in to SaberPlus on your other devices too.';
 }
 
 // Path: profile.faq.3
@@ -1722,8 +1722,8 @@ class Translations$editor$versionTooNew$en {
 
 	// Translations
 
-	/// en: 'This note was edited using a newer version of Saber'
-	String get title => 'This note was edited using a newer version of Saber';
+	/// en: 'This note was edited using a newer version of SaberPlus'
+	String get title => 'This note was edited using a newer version of SaberPlus';
 
 	/// en: 'Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?'
 	String get subtitle => 'Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?';
@@ -2304,8 +2304,8 @@ class Translations$ai$spelling$en {
 	/// en: 'The text changed, so this can't be fixed here.'
 	String get changed => 'The text changed, so this can\'t be fixed here.';
 
-	/// en: 'This device has no spell checker that Saber can use. Choose an AI assistant in Settings to check spelling.'
-	String get unavailable => 'This device has no spell checker that Saber can use. Choose an AI assistant in Settings to check spelling.';
+	/// en: 'This device has no spell checker that SaberPlus can use. Choose an AI assistant in Settings to check spelling.'
+	String get unavailable => 'This device has no spell checker that SaberPlus can use. Choose an AI assistant in Settings to check spelling.';
 }
 
 // Path: ai.setup
@@ -2461,11 +2461,11 @@ class Translations$quickNote$settings$en {
 	/// en: 'Default notes app'
 	String get notesRole => 'Default notes app';
 
-	/// en: 'Make Saber the app that opens when you start a note from your stylus or the lock screen'
-	String get notesRoleDescription => 'Make Saber the app that opens when you start a note from your stylus or the lock screen';
+	/// en: 'Make SaberPlus the app that opens when you start a note from your stylus or the lock screen'
+	String get notesRoleDescription => 'Make SaberPlus the app that opens when you start a note from your stylus or the lock screen';
 
-	/// en: 'Saber opens when you start a note from your stylus or the lock screen'
-	String get notesRoleHeld => 'Saber opens when you start a note from your stylus or the lock screen';
+	/// en: 'SaberPlus opens when you start a note from your stylus or the lock screen'
+	String get notesRoleHeld => 'SaberPlus opens when you start a note from your stylus or the lock screen';
 
 	/// en: 'Quick note tile'
 	String get tile => 'Quick note tile';
@@ -2678,8 +2678,8 @@ class Translations$login$ncLoginStep$loginFlow$en {
 
 	// Translations
 
-	/// en: 'Please authorize Saber to access your Nextcloud account'
-	String get pleaseAuthorize => 'Please authorize Saber to access your Nextcloud account';
+	/// en: 'Please authorize SaberPlus to access your Nextcloud account'
+	String get pleaseAuthorize => 'Please authorize SaberPlus to access your Nextcloud account';
 
 	/// en: 'Please follow the prompts in the Nextcloud interface'
 	String get followPrompts => 'Please follow the prompts in the Nextcloud interface';
@@ -2714,8 +2714,8 @@ class Translations$login$encLoginStep$encFaq$1$en {
 	/// en: 'I haven't set an encryption password yet. Where do I get it?'
 	String get q => 'I haven\'t set an encryption password yet. Where do I get it?';
 
-	/// en: 'Choose a new encryption password and enter it above. Saber will generate your encryption keys from this password automatically.'
-	String get a => 'Choose a new encryption password and enter it above.\nSaber will generate your encryption keys from this password automatically.';
+	/// en: 'Choose a new encryption password and enter it above. SaberPlus will generate your encryption keys from this password automatically.'
+	String get a => 'Choose a new encryption password and enter it above.\nSaberPlus will generate your encryption keys from this password automatically.';
 }
 
 // Path: login.encLoginStep.encFaq.2
