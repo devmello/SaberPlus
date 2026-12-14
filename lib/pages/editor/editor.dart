@@ -1042,6 +1042,11 @@ class EditorState extends State<Editor> {
 
   void autosaveAfterDelay() {
     mathAutoConverter.onNoteChanged();
+    // Every edit ends here. Paged canvases repaint their strokes whenever
+    // the editor rebuilds, but the infinite canvas's strokes have their own
+    // RepaintBoundary, so they'd keep showing removed or changed strokes.
+    if (coreInfo.isInfinite) coreInfo.pages.firstOrNull?.redrawStrokes();
+
     if (history.isCurrentStateSaved) return cancelAutosaveAndMarkSaved();
 
     late final void Function() callback;
@@ -2232,7 +2237,11 @@ class EditorState extends State<Editor> {
       currentScale: _transformationController.value.approxScale,
       textEditing: currentTool == Tool.textEditing,
       currentStroke: Pen.currentStroke,
-      currentSelection: currentTool is Select
+      currentSelection:
+          currentTool is Select
+              // Unselecting sets pageIndex to -1 but keeps the path
+              &&
+              (currentTool as Select).selectResult.pageIndex == 0
           ? (currentTool as Select).selectResult
           : null,
       currentTool: currentTool,
