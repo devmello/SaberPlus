@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
@@ -14,8 +15,9 @@ import 'package:saber/data/math/texteller/texteller_model.dart';
 /// Recognizes math on this device with TexTeller and ONNX Runtime.
 /// Nothing leaves the device.
 ///
-/// Each call loads the model in a background isolate and releases it
-/// afterwards, so its memory (about 0.7 GB) is only used while converting.
+/// Loading the model takes most of the time, so it's kept loaded in a
+/// background isolate between recognitions. Its memory (about 0.7 GB)
+/// is freed after [keepLoaded] without use, or on [release].
 class OnDeviceMathRecognizer implements MathRecognizer {
   const new({required this.modelDirectory, this.libraryPath, this.threads});
 
@@ -38,17 +40,29 @@ class OnDeviceMathRecognizer implements MathRecognizer {
   @override
   String get id => 'on-device';
 
+  /// How long the model stays loaded after its last use. Changed by tests.
+  static var keepLoaded = const Duration(minutes: 1);
+
+  static _ModelWorker? _worker;
+
+  /// Whether the model is loaded, or loading.
+  static bool get isLoaded => _worker != null;
+
+  /// How many times the model was loaded.
+  @visibleForTesting
+  static var debugLoads = 0;
+
   @override
   Future<MathRecognition> recognize(MathInput input) async {
-    final png = input.png;
-    final directory = modelDirectory;
-    final library = libraryPath;
-    final threadCount = threads ?? defaultThreads;
-    final result = await Isolate.run(
-      () => _recognize(png, directory, library, threadCount),
+    final worker = _workerFor();
+    final (:latex, :confidence, :tokens, :error) = await worker.recognize(
+      input.png,
     );
-    final (:latex, :confidence, :tokens, :error) = result;
-    if (error != null) throw MathModelError(error);
+    if (error != null) {
+      // Load it again next time, e.g. once the model is downloaded again
+      if (identical(_worker, worker)) release();
+      throw MathModelError(error);
+    }
     if (latex.isEmpty) throw const MathEmptyResult();
     return MathRecognition(
       latex: latex,
@@ -56,6 +70,30 @@ class OnDeviceMathRecognizer implements MathRecognizer {
       engine: id,
       tokens: tokens,
     );
+  }
+
+  /// Loads the model in the background if it isn't loaded, so the next
+  /// recognition doesn't wait for it.
+  void warmUp() => _workerFor().keepAlive();
+
+  /// Frees the model once the recognitions in progress are done.
+  static void release() {
+    _worker?.close();
+    _worker = null;
+  }
+
+  _ModelWorker _workerFor() {
+    final threadCount = threads ?? defaultThreads;
+    final worker = _worker;
+    if (worker != null &&
+        worker.directory == modelDirectory &&
+        worker.library == libraryPath &&
+        worker.threads == threadCount) {
+      return worker;
+    }
+    release();
+    debugLoads++;
+    return _worker = _ModelWorker(modelDirectory, libraryPath, threadCount);
   }
 
   /// Alternatives less likely than this aren't offered.
@@ -126,31 +164,134 @@ class OnDeviceMathRecognizer implements MathRecognizer {
 
   static int _braceBalance(String latex) =>
       '{'.allMatches(latex).length - '}'.allMatches(latex).length;
+}
 
-  /// Runs in a background isolate. Errors are returned as text, since
-  /// not every exception can cross isolates.
-  static ({
-    String latex,
-    double? confidence,
-    List<MathToken> tokens,
-    String? error,
-  })
-  _recognize(
-    Uint8List png,
+typedef _Result = ({
+  String latex,
+  double? confidence,
+  List<MathToken> tokens,
+  String? error,
+});
+
+_Result _failed(String error) =>
+    (latex: '', confidence: null, tokens: const [], error: error);
+
+/// A background isolate that keeps the model loaded and recognizes one
+/// image at a time. Errors come back as text, since not every exception
+/// can cross isolates.
+final class _ModelWorker {
+  new(this.directory, this.library, this.threads) {
+    _replies.listen(_onReply);
+    unawaited(
+      Isolate.spawn(
+        _main,
+        (_replies.sendPort, directory, library, threads),
+        onExit: _replies.sendPort,
+        debugName: 'Math model',
+      ).then<void>((_) {}, onError: (Object e) => _stopped('$e')),
+    );
+    keepAlive();
+  }
+
+  final String directory;
+  final String? library;
+  final int threads;
+
+  final _replies = ReceivePort();
+  final _commands = Completer<SendPort>();
+  final _pending = <int, Completer<_Result>>{};
+  var _nextId = 0;
+  var _closing = false;
+  Timer? _idle;
+
+  Future<_Result> recognize(Uint8List png) {
+    _idle?.cancel();
+    final id = _nextId++;
+    final result = _pending[id] = Completer<_Result>();
+    unawaited(_commands.future.then((port) => port.send((id, png))));
+    return result.future;
+  }
+
+  /// Frees the model after [OnDeviceMathRecognizer.keepLoaded] unless
+  /// it's used again.
+  void keepAlive() {
+    _idle?.cancel();
+    if (_closing || _pending.isNotEmpty) return;
+    _idle = Timer(OnDeviceMathRecognizer.keepLoaded, () {
+      if (identical(OnDeviceMathRecognizer._worker, this)) {
+        OnDeviceMathRecognizer.release();
+      }
+    });
+  }
+
+  /// Frees the model once the recognitions sent so far are done.
+  void close() {
+    _closing = true;
+    _idle?.cancel();
+    unawaited(_commands.future.then((port) => port.send(null)));
+  }
+
+  void _onReply(Object? message) {
+    switch (message) {
+      case final SendPort commands:
+        _commands.complete(commands);
+      case (final int id, final _Result result):
+        _pending.remove(id)?.complete(result);
+        keepAlive();
+      case null:
+        _stopped('The math model stopped');
+    }
+  }
+
+  /// Fails what's still pending once the isolate is gone.
+  void _stopped(String error) {
+    _idle?.cancel();
+    _replies.close();
+    for (final result in _pending.values) {
+      result.complete(_failed(error));
+    }
+    _pending.clear();
+    if (identical(OnDeviceMathRecognizer._worker, this)) {
+      OnDeviceMathRecognizer._worker = null;
+    }
+  }
+
+  /// Runs in the background isolate until it's sent null.
+  static void _main((SendPort, String, String?, int) setup) {
+    final (replies, directory, library, threads) = setup;
+    final commands = ReceivePort();
+    replies.send(commands.sendPort);
+    final (model, error) = _Model.load(directory, library, threads);
+    commands.listen((message) {
+      if (message case (final int id, final Uint8List png)) {
+        replies.send((id, model?.recognize(png) ?? _failed(error!)));
+      } else {
+        model?.close();
+        commands.close();
+      }
+    });
+  }
+}
+
+/// The loaded model, in the background isolate.
+final class _Model {
+  new _(this.runtime, this.encoder, this.decoder, this.tokenizer);
+
+  final OnnxRuntime runtime;
+  final OrtSession encoder, decoder;
+  final TexTellerTokenizer tokenizer;
+
+  /// Loads the model, or says why it can't be loaded.
+  static (_Model?, String?) load(
     String directory,
-    String? libraryPath,
+    String? library,
     int threads,
   ) {
-    final Float32List pixels;
-    try {
-      pixels = TexTellerImage.fromPng(png);
-    } on FormatException catch (e) {
-      return _failed(e.message);
-    }
     OnnxRuntime? runtime;
     OrtSession? encoder, decoder;
+    String error;
     try {
-      runtime = OnnxRuntime.open(libraryPath);
+      runtime = OnnxRuntime.open(library);
       encoder = runtime.openSession(
         p.join(directory, TexTellerModel.encoder.name),
         threads: threads,
@@ -165,6 +306,26 @@ class OnDeviceMathRecognizer implements MathRecognizer {
         addedTokens: File(p.join(directory, TexTellerModel.addedTokens.name))
             .readAsStringSync(),
       );
+      return (_Model._(runtime, encoder, decoder, tokenizer), null);
+    } on OnnxRuntimeException catch (e) {
+      error = e.message;
+    } on FileSystemException catch (e) {
+      error = e.message;
+    }
+    encoder?.close();
+    decoder?.close();
+    runtime?.close();
+    return (null, error);
+  }
+
+  _Result recognize(Uint8List png) {
+    final Float32List pixels;
+    try {
+      pixels = TexTellerImage.fromPng(png);
+    } on FormatException catch (e) {
+      return _failed(e.message);
+    }
+    try {
       final result = generateTexTeller(
         OrtTexTellerBackend(runtime, encoder: encoder, decoder: decoder),
         pixels,
@@ -177,7 +338,7 @@ class OnDeviceMathRecognizer implements MathRecognizer {
       return (
         latex: latex,
         confidence: result.confidence,
-        tokens: locateTokens(
+        tokens: OnDeviceMathRecognizer.locateTokens(
           latex: latex,
           pieces: [for (final id in result.ids) tokenizer.piece(id)],
           steps: result.steps,
@@ -187,21 +348,12 @@ class OnDeviceMathRecognizer implements MathRecognizer {
       );
     } on OnnxRuntimeException catch (e) {
       return _failed(e.message);
-    } on FileSystemException catch (e) {
-      return _failed(e.message);
-    } finally {
-      encoder?.close();
-      decoder?.close();
-      runtime?.close();
     }
   }
 
-  static ({
-    String latex,
-    double? confidence,
-    List<MathToken> tokens,
-    String? error,
-  })
-  _failed(String error) =>
-      (latex: '', confidence: null, tokens: const [], error: error);
+  void close() {
+    encoder.close();
+    decoder.close();
+    runtime.close();
+  }
 }

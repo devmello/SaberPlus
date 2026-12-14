@@ -577,6 +577,21 @@ void main() {
       }
     }
 
+    /// Writes an = on the first page, as the pen tool would.
+    List<Stroke> writeEquals(EditorState editor, {double left = 170}) {
+      final page = editor.coreInfo.pages.first;
+      final strokes = [
+        _stroke([Offset(left, 120), Offset(left + 50, 120)]),
+        _stroke([Offset(left, 140), Offset(left + 50, 140)]),
+      ];
+      for (final stroke in strokes) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter.onStrokeAdded(stroke);
+      }
+      return strokes;
+    }
+
     MathNoteLine lineOf(EditorPage page, List<Stroke> ink) =>
         MathNoteLines.of(page)
             .singleWhere((line) => line.strokes.first == ink.first);
@@ -710,6 +725,38 @@ void main() {
       expect(MathNoteLines.hasLines(page), isFalse);
       expect(page.strokes, unorderedEquals([...ink, ...own]));
       expect(page.images, isEmpty, reason: 'not converted either');
+    });
+
+    testGoldens('answers sooner after an =', (tester) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([read('1+1=')]);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await tester.pump(MathAutoConverter.answerPause);
+      expect(recognizer.inputs, isEmpty, reason: 'no = yet');
+
+      writeEquals(editor);
+      await tester.pump(MathAutoConverter.answerPause);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+      expect(recognizer.inputs, hasLength(1));
+      expect(MathNoteLines.of(page).single.shown, '2');
+    });
+
+    testGoldens('waits the whole pause after an = when converting', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      mathStows.autoConvert.value = true;
+      addTearDown(() => mathStows.autoConvert.value = false);
+      final recognizer = useRecognizer([read('1+1=')]);
+      write(editor);
+      writeEquals(editor);
+      await tester.pump(MathAutoConverter.answerPause);
+      expect(recognizer.inputs, isEmpty, reason: 'it may be half an equation');
+      await pause(tester);
+      expect(recognizer.inputs, hasLength(1));
     });
 
     testGoldens('writes nothing if you start your own answer first', (

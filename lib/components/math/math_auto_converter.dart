@@ -12,6 +12,7 @@ import 'package:saber/components/math/math_edit_dialog.dart';
 import 'package:saber/data/math/latex_calculator.dart';
 import 'package:saber/data/math/math_prefs.dart';
 import 'package:saber/data/math/math_recognizer.dart';
+import 'package:saber/data/math/on_device_math_recognizer.dart';
 import 'package:saber/data/math/selection_rasterizer.dart';
 import 'package:saber/data/tools/_tool.dart';
 import 'package:saber/pages/editor/editor.dart';
@@ -58,6 +59,11 @@ class MathAutoConverter {
   /// How long the pen must rest before new handwriting is checked.
   static const pause = Duration(seconds: 2);
 
+  /// How long the pen must rest after an `=` (see [looksLikeEquals]).
+  /// Only with Answers and without automatic conversion, which would
+  /// turn the first half of an equation into an image.
+  static const answerPause = Duration(milliseconds: 800);
+
   /// The overall confidence below which nothing is converted.
   static const minConfidence = 0.9;
 
@@ -84,6 +90,10 @@ class MathAutoConverter {
   Timer? _timer;
   var _running = false;
   var _checkedModel = false;
+  var _warmingUp = false;
+
+  /// The last stroke written, to spot an `=`.
+  Stroke? _lastStroke;
 
   /// Increased whenever the user starts a stroke, to discard results
   /// for handwriting that has changed since.
@@ -117,11 +127,42 @@ class MathAutoConverter {
       unawaited(mathStows.downloadModelIfNeeded());
     }
     if (!_enabled || !isCandidate(stroke)) return;
+    unawaited(_warmUp());
     // A stroke next to a calculation may change it: read them together.
     if (_answers) answers.strokesNear(stroke).forEach(_addCandidate);
     _addCandidate(stroke);
     _new.add(stroke);
-    _schedule();
+    final previous = _lastStroke;
+    _lastStroke = stroke;
+    final afterEquals =
+        _answers &&
+        !_converts &&
+        previous != null &&
+        previous.pageIndex == stroke.pageIndex &&
+        looksLikeEquals(
+          SelectionRasterizer.bounds([previous]),
+          SelectionRasterizer.bounds([stroke]),
+        );
+    _schedule(afterEquals ? answerPause : pause);
+  }
+
+  /// Loads the on-device model while you write, so the first check
+  /// doesn't wait for it.
+  Future<void> _warmUp() async {
+    if (_warmingUp ||
+        debugRecognizer != null ||
+        OnDeviceMathRecognizer.isLoaded) {
+      return;
+    }
+    _warmingUp = true;
+    try {
+      final recognizer = await mathStows.createRecognizer();
+      if (recognizer is OnDeviceMathRecognizer && editor.mounted) {
+        recognizer.warmUp();
+      }
+    } finally {
+      _warmingUp = false;
+    }
   }
 
   /// Call after any change to the note, including undo and redo:
@@ -147,6 +188,7 @@ class MathAutoConverter {
     _timer?.cancel();
     _timer = null;
     _generation++;
+    OnDeviceMathRecognizer.release();
   }
 
   /// Handwriting from pens, without shapes or highlighting.
@@ -159,9 +201,9 @@ class MathAutoConverter {
       stroke is! CircleStroke &&
       stroke is! RectangleStroke;
 
-  void _schedule() {
+  void _schedule([Duration delay = pause]) {
     _timer?.cancel();
-    _timer = Timer(pause, () => unawaited(_check()));
+    _timer = Timer(delay, () => unawaited(_check()));
   }
 
   Future<void> _check() async {
@@ -320,6 +362,23 @@ class MathAutoConverter {
     if (gapX < lineHeight * 0.6 && gapY < lineHeight * 0.4) return true;
     return (a.center.dy - b.center.dy).abs() < lineHeight * 0.5 &&
         gapX < lineHeight * 1.2;
+  }
+
+  /// Whether strokes with bounds [a] and [b] look like the two bars of
+  /// an `=`: both flat, about as long, and one above the other.
+  @visibleForTesting
+  static bool looksLikeEquals(Rect a, Rect b) {
+    final shorter = math.min(a.width, b.width);
+    final longer = math.max(a.width, b.width);
+    if (shorter <= 0) return false;
+    final overlap = math.min(a.right, b.right) - math.max(a.left, b.left);
+    final apart = (a.center.dy - b.center.dy).abs();
+    return a.height < a.width * 0.5 &&
+        b.height < b.width * 0.5 &&
+        shorter > longer * 0.5 &&
+        overlap > shorter * 0.5 &&
+        apart > longer * 0.1 &&
+        apart < longer * 0.8;
   }
 
   /// Commands and characters that only math has.
