@@ -465,6 +465,14 @@ math:
     render: Couldn't draw the equation.
   imageOptions:
     editEquation: Edit equation
+  pdf:
+    title: Math in the PDF
+    handwriting: Handwriting
+    handwritingDescription: As you wrote it.
+    typeset: Typeset
+    typesetDescription: Calculations become typeset equations. Your note keeps the handwriting.
+    hiddenLatex: Handwriting with hidden LaTeX
+    hiddenLatexDescription: Looks like your handwriting, with the LaTeX as invisible text you can search and copy.
   graph:
     button: Graph
     title: Graph
@@ -484,7 +492,7 @@ math:
       onDevice: On this device
     model:
       title: On-device model
-      notInstalled: Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.
+      notInstalled: Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With Answers or automatic conversion on, it downloads when you first write.
       installed: Installed ($size). Your handwriting never leaves this device.
       downloading: Downloading… $percent%
       failed: 'Download failed: $message'

@@ -352,6 +352,13 @@ void main() {
   });
 
   group('Automatic conversion', () {
+    // It's off by default
+    setUp(() {
+      FlavorConfig.setup();
+      mathStows.autoConvert.value = true;
+    });
+    tearDown(() => mathStows.autoConvert.value = false);
+
     // Two unknowns: not solved (see Answers), so it's converted.
     const recognized = MathRecognition(
       latex: 'x^{2}+y^{2}=1',
@@ -770,6 +777,8 @@ void main() {
       tester,
     ) async {
       final editor = await _pumpEditor(tester);
+      mathStows.autoConvert.value = true;
+      addTearDown(() => mathStows.autoConvert.value = false);
       mathStows.solve.value = false;
       addTearDown(() => mathStows.solve.value = true);
       useRecognizer([read('2x+3=7')]);
@@ -785,6 +794,8 @@ void main() {
       tester,
     ) async {
       final editor = await _pumpEditor(tester);
+      mathStows.autoConvert.value = true;
+      addTearDown(() => mathStows.autoConvert.value = false);
       mathStows.answers.value = false;
       addTearDown(() => mathStows.answers.value = true);
       useRecognizer([read(r'12\times4=')]);
@@ -794,6 +805,45 @@ void main() {
       expect(page.strokes, isEmpty);
       expect((page.images.single as MathEditorImage).latex, r'12\times4=');
       expect(MathNoteLines.hasLines(page), isFalse);
+    });
+  });
+
+  group('By default', () {
+    testGoldens('math stays ink', (tester) async {
+      final editor = await _pumpEditor(tester);
+      expect(mathStows.autoConvert.value, isFalse);
+      final recognizer = MockMathRecognizer([
+        // Two unknowns: neither a calculation nor solvable
+        const MathRecognition(
+          latex: 'x^{2}+y^{2}=1',
+          confidence: 0.99,
+          engine: 'mock',
+        ),
+      ]);
+      MathAutoConverter.debugRecognizer = recognizer;
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() {
+        MathAutoConverter.debugRecognizer = null;
+        MathAnswers.debugGlyphs = null;
+      });
+
+      final page = editor.coreInfo.pages.first;
+      final strokes = [
+        _stroke([const Offset(100, 100), const Offset(160, 160)]),
+        _stroke([const Offset(100, 160), const Offset(160, 100)]),
+      ];
+      for (final stroke in strokes) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter.onStrokeAdded(stroke);
+      }
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+
+      expect(page.strokes, unorderedEquals(strokes), reason: 'still ink');
+      expect(page.images, isEmpty, reason: 'no equation');
     });
   });
 

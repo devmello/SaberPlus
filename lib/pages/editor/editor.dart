@@ -32,6 +32,7 @@ import 'package:saber/components/handwriting/convert_to_text.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_graphs.dart';
+import 'package:saber/components/math/math_pdf_export.dart';
 import 'package:saber/components/tables/table_editing.dart';
 import 'package:saber/components/tags/note_tags_section.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
@@ -1576,7 +1577,9 @@ class EditorState extends State<Editor> {
   }
 
   Future exportAsPdf(BuildContext context) async {
-    final pdf = await EditorExporter.generatePdf(coreInfo, context);
+    final math = await MathPdfExport.ask(context, coreInfo);
+    if (math == null || !context.mounted) return;
+    final pdf = await EditorExporter.generatePdf(coreInfo, context, math: math);
     final bytes = await pdf.save();
     if (!context.mounted) return;
     await FileManager.exportFile(

@@ -11,6 +11,7 @@ import 'package:saber/components/canvas/image/math_editor_image.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/handwriting/handwriting_recognizer.dart';
 import 'package:saber/data/handwriting/ink_conversion.dart';
+import 'package:saber/data/math/math_lines.dart';
 import 'package:saber/data/search/search_index.dart';
 import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:sbn/has_size.dart';
@@ -112,6 +113,7 @@ abstract final class NoteExtractor {
     for (final (index, page) in pages.indexed) {
       if (page is! Map) continue; // very old notes: [width, height]
       _addText(fields, .text, _quillText(page['q']), index);
+      _addMathLines(fields, page[MathNoteLines.key], index);
       for (final image in _list(page['i'])) {
         _addImage(fields, image, index);
       }
@@ -195,6 +197,24 @@ abstract final class NoteExtractor {
       _addText(fields, .graph, functions.join(';  '), page);
     }
     _addText(fields, .photoText, image['ocr'], page);
+  }
+
+  /// The calculations and definitions that Answers read (see
+  /// [MathNoteLines]), with the answers it wrote.
+  static void _addMathLines(List<SearchField> fields, Object? json, int page) {
+    if (json is! Map) return;
+    for (final line in _list(json['l'])) {
+      if (line is! Map) continue;
+      final latex = line['t'];
+      if (latex is! String) continue;
+      final answer = line['r'];
+      _addText(
+        fields,
+        .math,
+        answer is String ? '$latex $answer' : latex,
+        page,
+      );
+    }
   }
 
   static void _addText(

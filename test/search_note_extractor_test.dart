@@ -79,6 +79,35 @@ void main() {
       expect(content.inkLines, isEmpty);
     });
 
+    test('finds the math that Answers read, with its answers', () {
+      final json = noteJson();
+      (json['z'] as List).first['mx'] = {
+        'l': [
+          {
+            't': r'12\times4=',
+            's': [0, 1],
+            'a': [2],
+            'r': '48',
+          },
+          {
+            't': 'x=5',
+            's': [3],
+          },
+          {'t': 7},
+        ],
+      };
+      final content = NoteExtractor.fromJson(
+        json,
+        withInk: false,
+        rightToLeft: false,
+      );
+      final math = [
+        for (final field in content.fields)
+          if (field.kind == .math) field.text,
+      ];
+      expect(math, [r'12\times4= 48', 'x=5', r'\frac{a}{b}']);
+    });
+
     test('reads strokes only when asked to', () {
       final json = noteJson(strokes: wordJson(100, 100, 3));
       expect(

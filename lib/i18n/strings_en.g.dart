@@ -394,6 +394,7 @@ class Translations$math$en {
 	late final Translations$math$actions$en actions = Translations$math$actions$en.internal(_root);
 	late final Translations$math$errors$en errors = Translations$math$errors$en.internal(_root);
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
+	late final Translations$math$pdf$en pdf = Translations$math$pdf$en.internal(_root);
 	late final Translations$math$graph$en graph = Translations$math$graph$en.internal(_root);
 	late final Translations$math$settings$en settings = Translations$math$settings$en.internal(_root);
 }
@@ -1983,6 +1984,36 @@ class Translations$math$imageOptions$en {
 	String get editEquation => 'Edit equation';
 }
 
+// Path: math.pdf
+class Translations$math$pdf$en {
+	Translations$math$pdf$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Math in the PDF'
+	String get title => 'Math in the PDF';
+
+	/// en: 'Handwriting'
+	String get handwriting => 'Handwriting';
+
+	/// en: 'As you wrote it.'
+	String get handwritingDescription => 'As you wrote it.';
+
+	/// en: 'Typeset'
+	String get typeset => 'Typeset';
+
+	/// en: 'Calculations become typeset equations. Your note keeps the handwriting.'
+	String get typesetDescription => 'Calculations become typeset equations. Your note keeps the handwriting.';
+
+	/// en: 'Handwriting with hidden LaTeX'
+	String get hiddenLatex => 'Handwriting with hidden LaTeX';
+
+	/// en: 'Looks like your handwriting, with the LaTeX as invisible text you can search and copy.'
+	String get hiddenLatexDescription => 'Looks like your handwriting, with the LaTeX as invisible text you can search and copy.';
+}
+
 // Path: math.graph
 class Translations$math$graph$en {
 	Translations$math$graph$en.internal(this._root);
@@ -2833,8 +2864,8 @@ class Translations$math$settings$model$en {
 	/// en: 'On-device model'
 	String get title => 'On-device model';
 
-	/// en: 'Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.'
-	String notInstalled({required Object size}) => 'Download it once (${size}, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With automatic conversion on, it downloads when you first write.';
+	/// en: 'Download it once ($size, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With Answers or automatic conversion on, it downloads when you first write.'
+	String notInstalled({required Object size}) => 'Download it once (${size}, use Wi-Fi) from huggingface.co. Your handwriting never leaves this device. With Answers or automatic conversion on, it downloads when you first write.';
 
 	/// en: 'Installed ($size). Your handwriting never leaves this device.'
 	String installed({required Object size}) => 'Installed (${size}). Your handwriting never leaves this device.';
