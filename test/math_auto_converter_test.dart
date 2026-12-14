@@ -160,4 +160,42 @@ void main() {
       expect(MathAutoConverter.group(const []), isEmpty);
     });
   });
+
+  group('MathAutoConverter.looksLikeEquals', () {
+    Rect bar(double left, double top, double w) =>
+        Rect.fromLTWH(left, top, w, 3);
+
+    test('spots the two bars of an =', () {
+      expect(
+        MathAutoConverter.looksLikeEquals(bar(195, 108, 20), bar(195, 118, 20)),
+        isTrue,
+      );
+      expect(
+        MathAutoConverter.looksLikeEquals(
+          bar(197, 120, 18), // drawn bottom first, a little shorter
+          const Rect.fromLTWH(195, 107, 22, 6), // and tilted
+        ),
+        isTrue,
+      );
+    });
+
+    test('ignores other pairs of strokes', () {
+      final notEquals = {
+        'two minus signs': (bar(100, 110, 20), bar(130, 110, 20)),
+        'a fraction bar and the next line': (
+          bar(95, 136, 30),
+          bar(95, 200, 30),
+        ),
+        'a dot over a bar': (bar(100, 108, 5), bar(100, 118, 20)),
+        'a plus': (bar(100, 118, 20), const Rect.fromLTWH(109, 108, 3, 20)),
+        'a bar and a digit': (
+          bar(100, 118, 20),
+          const Rect.fromLTWH(100, 100, 20, 30),
+        ),
+      };
+      for (final MapEntry(key: what, value: (a, b)) in notEquals.entries) {
+        expect(MathAutoConverter.looksLikeEquals(a, b), isFalse, reason: what);
+      }
+    });
+  });
 }

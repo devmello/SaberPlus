@@ -297,6 +297,22 @@ void main() {
     });
   });
 
+  test('reports a missing ONNX Runtime, and tries again next time', () async {
+    final recognizer = OnDeviceMathRecognizer(
+      modelDirectory: 'missing',
+      libraryPath: p.join('missing', OnnxRuntime.defaultLibraryName),
+    );
+    final loads = OnDeviceMathRecognizer.debugLoads;
+    for (var i = 0; i < 2; i++) {
+      await expectLater(
+        recognizer.recognize(MathInput(png: _png('hand_fraction'))),
+        throwsA(isA<MathModelError>()),
+      );
+      expect(OnDeviceMathRecognizer.isLoaded, isFalse);
+    }
+    expect(OnDeviceMathRecognizer.debugLoads - loads, 2);
+  });
+
   group(
     'with the real model',
     skip: _library == null || _modelDirectory == null
@@ -369,7 +385,48 @@ void main() {
           recognizer.recognize(MathInput(png: _png('hand_fraction'))),
           throwsA(isA<MathModelError>()),
         );
+        expect(OnDeviceMathRecognizer.isLoaded, isFalse, reason: 'tries again');
       });
+
+      test('keeps the model loaded between recognitions', () async {
+        addTearDown(OnDeviceMathRecognizer.release);
+        final recognizer = OnDeviceMathRecognizer(
+          modelDirectory: _modelDirectory!,
+          libraryPath: _library,
+        );
+        final loads = OnDeviceMathRecognizer.debugLoads;
+        recognizer.warmUp();
+        expect(OnDeviceMathRecognizer.isLoaded, isTrue);
+        final results = await Future.wait([
+          for (final slug in [..._slugs, ..._slugs])
+            recognizer.recognize(MathInput(png: _png(slug))),
+        ]);
+        expect(results.map((r) => r.latex), [
+          for (final slug in [..._slugs, ..._slugs])
+            normalizeLatex(_expected(slug)['latex'] as String),
+        ]);
+        expect(OnDeviceMathRecognizer.debugLoads - loads, 1);
+
+        OnDeviceMathRecognizer.release();
+        expect(OnDeviceMathRecognizer.isLoaded, isFalse);
+        await recognizer.recognize(MathInput(png: _png(_slugs.first)));
+        expect(OnDeviceMathRecognizer.debugLoads - loads, 2);
+      }, timeout: const Timeout(Duration(minutes: 3)));
+
+      test('frees the model after a while without use', () async {
+        addTearDown(OnDeviceMathRecognizer.release);
+        final keepLoaded = OnDeviceMathRecognizer.keepLoaded;
+        OnDeviceMathRecognizer.keepLoaded = const Duration(milliseconds: 300);
+        addTearDown(() => OnDeviceMathRecognizer.keepLoaded = keepLoaded);
+        final recognizer = OnDeviceMathRecognizer(
+          modelDirectory: _modelDirectory!,
+          libraryPath: _library,
+        );
+        await recognizer.recognize(MathInput(png: _png(_slugs.first)));
+        expect(OnDeviceMathRecognizer.isLoaded, isTrue);
+        await Future<void>.delayed(const Duration(seconds: 1));
+        expect(OnDeviceMathRecognizer.isLoaded, isFalse);
+      }, timeout: const Timeout(Duration(minutes: 3)));
     },
   );
 }

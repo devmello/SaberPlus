@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:saber/data/math/on_device_math_recognizer.dart';
 
 /// One file of the on-device model.
 class TexTellerModelFile {
@@ -222,6 +223,7 @@ class TexTellerModelStatus extends ChangeNotifier {
   }
 
   Future<void> delete() async {
+    OnDeviceMathRecognizer.release();
     await TexTellerModel.delete(await TexTellerModel.defaultDirectory());
     await refresh();
   }

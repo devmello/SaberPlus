@@ -357,7 +357,7 @@ TexTeller runs inside the app through ONNX Runtime. The handwriting never leaves
 | `lib/data/math/texteller/texteller_image.dart` | TexTeller's preprocessing: blend onto white, grayscale, trim the border, resize to fit 448 × 448, normalize, pad |
 | `lib/data/math/texteller/texteller.dart` | Token decoding (byte-level BPE plus LaTeX tokens), greedy generation with the decoder cache, the ONNX Runtime backend |
 | `lib/data/math/texteller/texteller_model.dart` | The four model files, the pinned revision, download with size and SHA-256 checks, the settings status |
-| `lib/data/math/on_device_math_recognizer.dart` | `MathRecognizer` that loads the model in a background isolate, recognizes, and frees it again |
+| `lib/data/math/on_device_math_recognizer.dart` | `MathRecognizer` that keeps the model loaded in a background isolate, and frees it after a minute without use or when you leave the note |
 
 Why FFI and not a plugin: `flutter_onnxruntime` needs iOS 16 and macOS 14 (Saber supports iOS 15 and macOS 12), runs inference on Android's main thread, and, like every platform-channel plugin, can't run in `flutter test`. `fonnx` keeps its general session API private. The FFI binding works in tests on Windows with the `onnxruntime.dll` from the Python package. On Android the library comes from Maven (`onnxruntime-android` 1.32.0); other platforms don't offer the backend.
 
@@ -368,7 +368,7 @@ Preprocessing is pixel-exact against Pillow: it ports Pillow's integer alpha ble
 Measured on this PC (Windows, 4 threads):
 
 - All 20 samples (5 synthetic handwriting, 15 typeset) give exactly the LaTeX that TexTeller's own pipeline gives.
-- About 1.2 s per conversion, including loading the model each time.
+- Loading the model takes 1.5–2.2 s; reading a short line once it's loaded, about 0.4 s. So the model is loaded once and kept (see *Answers* below).
 - About 0.6 GB more memory while the model is loaded (measured in Python with the same files).
 
 To run the real-model tests:
@@ -410,7 +410,7 @@ Off by default (Settings → *Convert automatically*): handwriting stays ink, an
 `lib/components/math/math_auto_converter.dart`, hooked into the editor in three places (stroke start, stroke added, dispose):
 
 1. Only strokes written since the note was opened are candidates, from the fountain pen, ballpoint pen or pencil. Highlighter strokes and shapes don't count. Existing notes are never converted when you open them.
-2. When the pen has rested for 2 s, candidates are grouped by distance. Strokes join a group within 0.6 line heights horizontally and 0.4 vertically, so symbols, superscripts and fractions stay together and separate lines don't. On the same line (centers within half a line height) they join within 1.2 line heights, because operators are often spaced out (`1 + 2 =`).
+2. When the pen has rested for 2 s (0.8 s after an `=`, see *Answers*), candidates are grouped by distance. Strokes join a group within 0.6 line heights horizontally and 0.4 vertically, so symbols, superscripts and fractions stay together and separate lines don't. On the same line (centers within half a line height) they join within 1.2 line heights, because operators are often spaced out (`1 + 2 =`).
 3. Each group that has new strokes is rasterized and recognized in the background isolate.
 4. A group is converted only if all of these hold:
    - It looks like math: an operator or structure (`=`, `+`, `^`, `\frac`…) and at least three symbols.
@@ -448,6 +448,7 @@ Like Math Notes on iPad: write `12×4=`, pause, and `48` appears after the `=` i
 5. Answers are ordinary strokes in the pen, color and size of the line's ink, as tall as its digits. They aren't undo steps: they follow from the lines. `EditorHistory.markChangedOutsideHistory` makes sure they're saved.
 6. Your handwriting: `lib/data/math/handwriting_glyphs.dart` learns your digits, `-`, `.`, `=`, `,` and lowercase letters from lines that were recognized confidently and split cleanly into one group of strokes per character. Up to 5 samples per character are kept, in the app's support folder (`math/glyphs.json`), on this device only, never synced or sent. Until a character has been learned, a built-in hand-drawn one is used. Repeated digits cycle through the samples so they don't look stamped.
 7. Your writing comes first. An answer appears as if written: its strokes one after another, each drawn left to right, 400 ms a stroke and at most 1.6 s (`lib/components/canvas/stroke_reveal.dart`, a clip in `CanvasPainter`; only the screen is animated, the strokes are saved whole at once; off when the device turns animations off). If you put the pen down after the pause and before the answer appears, it isn't written, and the line is read again with what you wrote, so your own answer stays and none is added. An answer is never written over your ink: if pen strokes that aren't part of the line are where it would go, it's left out. If you write your own answer after one of ours, ours is removed.
+8. Speed. A line is read 0.8 s after its `=` instead of after the usual 2 s pause, when the last two strokes look like an `=`: both flat, about as long, one above the other (`MathAutoConverter.looksLikeEquals`). Not with automatic conversion on, which would typeset the first half of an equation. The on-device model starts loading in the background with your first stroke in a note and stays loaded, so reading the line takes about 0.4 s instead of about 2 s (measured on the PC, 4 threads). On the Galaxy Tab S10 FE the answer starts about 1.7 s after the `=` is finished (was about 4.7 s), also for the first answer after opening the app; drawing it takes another 0.25 s.
 
 **Saved format.** `sbnVersion` is unchanged. Each page with calculations gets one new key, `mx`, ignored by older versions. Stroke numbers are indices into the page's `s` list:
 
@@ -663,12 +664,12 @@ It prints its LAN URL.
 4. **flutter_math_fork is unmaintained.** It works on Flutter 3.50.2, but a future Flutter (e.g. the removal of in-framework Material) could break it. `MathTypesetter` limits the damage to one file.
 5. **Upstream merges**: the edits to upstream files are small and additive (`editor_image.dart`, `editor_history.dart`, `editor.dart`, `toolbar.dart`, `selection_bar.dart`, `canvas_image.dart`, `canvas_image_dialog.dart`, `settings.dart`, `en.i18n.yaml`, `strings_en.g.dart`, `Info.plist`, `pubspec.yaml`/`.lock`). `strings_en.g.dart` conflicts whenever upstream changes English strings; fix it by regenerating with `dart run slang`. The infinite-canvas and handwriting-to-text branches also edit `editor.dart`, `canvas_image.dart` and `canvas_image_dialog.dart`.
 6. **Golden screenshots on Linux CI**: the settings page has a new section near the bottom. If the `4_settings` screenshot shows that area, its golden needs regenerating on Linux (`flutter test --update-goldens`), which can't be done from Windows.
-7. **APK size and memory**: ONNX Runtime adds 36 MB per ABI to the APK. Each recognition loads the model (about 0.6 GB) in a background isolate and frees it afterwards.
+7. **APK size and memory**: ONNX Runtime adds 36 MB per ABI to the APK. The model (about 0.6 GB) stays loaded in a background isolate while you write, and is freed a minute after its last use, when you leave the note, or when it's deleted.
 8. **Automatic download**: with *Answers* or *Convert automatically* on, the first stroke in a note starts a 318 MB download from huggingface.co. It doesn't check whether the connection is metered, so it can use mobile data. No handwriting or other user data is sent, but huggingface.co sees the request (IP address, app user agent).
 9. **Automatic conversion can be wrong or early**:
    - A 2 s pause in the middle of an equation can convert the first half. The second half then becomes its own group.
    - Handwriting that only looks like math (a date such as `1/2`, a list numbered `1-3`) can convert. One undo fixes both cases.
-   - Every pause after new strokes costs one recognition (about 1–3 s of CPU on a phone-class chip), which uses battery.
+   - Every pause after new strokes costs one recognition (well under a second of CPU once the model is loaded), which uses battery. Answers checks after 0.8 s instead of 2 s when the last two strokes look like an `=`, so a hesitation right after an `=` costs one more.
 10. **F-Droid**: the build now pulls the prebuilt `onnxruntime-android` AAR from Maven Central. F-Droid may not accept prebuilt native libraries; its patch script doesn't remove this one. Unverified.
 11. **The model download comes from a third party**: the files are pinned to a revision and checked against SHA-256, so a changed file is rejected, not run. If Hugging Face removes them, new installs can't get the model.
 12. **Answers change the note without an undo step**: they are strokes the app adds and removes as lines change. If you erase an answer yourself, it stays gone until its line or a variable it uses changes. Undo, redo and lasso moves are handled, but unusual sequences could leave a stray answer stroke, which you can erase like any ink.
