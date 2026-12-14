@@ -248,7 +248,7 @@ class MathAutoConverter {
         unawaited(MathAnswers.learn(strokes, recognition.latex));
       }
       final line = LatexCalculator.parseLine(recognition.latex);
-      if (MathAnswers.handles(line) &&
+      if (answers.handles(line) &&
           (recognition.confidence ?? 0) >= minAnswerConfidence) {
         if (!strokes.every(_isOnPage)) return null;
         await answers.add(strokes, recognition.latex);

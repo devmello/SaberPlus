@@ -126,6 +126,12 @@ class _MathSettingsState extends State<MathSettings> {
             icon: Icons.calculate,
             pref: mathStows.answers,
           ),
+          SettingsSwitch(
+            title: t.math.settings.solve,
+            subtitle: t.math.settings.solveDescription,
+            icon: Icons.functions,
+            pref: mathStows.solve,
+          ),
         ],
         if (isServer) ...[
           _SettingsTextField(

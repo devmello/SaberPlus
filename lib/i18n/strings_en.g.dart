@@ -2066,6 +2066,12 @@ class Translations$math$settings$en {
 
 	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
 	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
+
+	/// en: 'Solve equations'
+	String get solve => 'Solve equations';
+
+	/// en: 'With Answers on, write an equation with one unknown, like 2x + 3 = 7, and pause: the solution appears after it. Steps that repeat the same solution are left alone.'
+	String get solveDescription => 'With Answers on, write an equation with one unknown, like 2x + 3 = 7, and pause: the solution appears after it. Steps that repeat the same solution are left alone.';
 }
 
 // Path: tables.size

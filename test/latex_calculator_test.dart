@@ -113,13 +113,54 @@ void main() {
       expect(LatexCalculator.parseLine(r'\alpha=0.5'), isA<AssignmentLine>());
     });
 
+    test('equations', () {
+      for (final latex in ['x=x+1', '2x=4', '2x+3=7', 'x^{2}=4', r'\sin x=1']) {
+        expect(
+          LatexCalculator.parseLine(latex),
+          isA<EquationLine>(),
+          reason: latex,
+        );
+      }
+      final line = LatexCalculator.parseLine('ax+b=c') as EquationLine;
+      expect(line.unknowns({'a': 2, 'c': 1}), {'x', 'b'});
+    });
+
     test('everything else', () {
-      for (final latex in ['1+2=3', 'x=x+1', '2x=4', r'x\leq2', 'hello', '=']) {
+      for (final latex in ['1+2=3', r'x\leq2', 'hello', '=', 'x=y=z']) {
         expect(
           LatexCalculator.parseLine(latex),
           isA<OtherLine>(),
           reason: latex,
         );
+      }
+    });
+  });
+
+  group('MathExpr.polynomialIn', () {
+    List<double>? poly(String latex, [Map<String, double> values = const {}]) =>
+        LatexCalculator.parse(latex).polynomialIn('x', values);
+
+    test('reads polynomials, lowest power first', () {
+      expect(poly('2x+3'), [3, 2]);
+      expect(poly('(x-1)(x+1)'), [-1, 0, 1]);
+      expect(poly(r'\frac{x^{2}}{2}-x'), [0, -1, 0.5]);
+      expect(poly('-(x+a)^{2}', {'a': 1}), [-1, -2, -1]);
+      expect(poly(r'\sqrt{4}x'), [0, 2]);
+      expect(poly('5'), [5]);
+    });
+
+    test('rejects anything else', () {
+      for (final latex in [
+        r'\sin x',
+        r'\frac{1}{x}',
+        r'\sqrt{x}',
+        '2^{x}',
+        'x^{-1}',
+        'x^{0.5}',
+        'x^{11}',
+        'x+b',
+      ]) {
+        expect(poly(latex), isNull, reason: latex);
       }
     });
   });

@@ -9,11 +9,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 
-/// Writes answers like `48` as pen strokes in the user's handwriting.
+/// Writes answers like `48` or `x = -2, 2` as pen strokes in the user's
+/// handwriting.
 ///
-/// Until the user's own digits are known, built-in glyphs drawn like a
-/// pen would are used. [learn] keeps the last few samples of each digit,
-/// `-` and `.` from lines a recognizer has read, and [write] prefers them.
+/// Until the user's own characters are known, built-in glyphs drawn like
+/// a pen would are used. [learn] keeps the last few samples of each of
+/// [characters] from lines a recognizer has read, and [write] prefers
+/// them.
 class HandwritingGlyphs {
   new _(this._file, this._samples);
 
@@ -48,8 +50,9 @@ class HandwritingGlyphs {
     return HandwritingGlyphs._(file, samples ?? {});
   }
 
-  /// The characters [write] can draw: '0'-'9', '-', '.'.
-  static const characters = '0123456789-.';
+  /// The characters [write] can draw (and spaces): digits, `-`, `.`,
+  /// `=`, `,` and lowercase letters, for solutions like `x = 2`.
+  static const characters = '0123456789-.=,abcdefghijklmnopqrstuvwxyz';
 
   static const _digits = '0123456789';
 
@@ -58,6 +61,9 @@ class HandwritingGlyphs {
 
   /// The space after each character, in digit heights.
   static const _spacing = 0.15;
+
+  /// A space between words, in digit heights (plus [_spacing]).
+  static const _space = _Glyph.space(0.2);
 
   /// Where [learn] saves, or null to keep samples in memory only.
   final File? _file;
@@ -69,7 +75,7 @@ class HandwritingGlyphs {
   /// the temporary file.
   Future<void> _saving = Future.value();
 
-  /// Learns the user's digits, '-' and '.' from [strokes], which a
+  /// Learns the user's [characters] from [strokes], which a
   /// recognizer read as [latex]. Returns how many glyph samples were
   /// stored (0 if the line couldn't be segmented).
   ///
@@ -118,8 +124,8 @@ class HandwritingGlyphs {
     return stored;
   }
 
-  /// Strokes that write [text] (only [characters]; anything else throws
-  /// ArgumentError): starting at [origin] = left end of the baseline,
+  /// Strokes that write [text] (only [characters] and spaces; anything
+  /// else throws ArgumentError): starting at [origin] = left end of the baseline,
   /// digits [height] tall, copying color, toolId, options.size,
   /// pressureEnabled, pageIndex and page from [style].
   ///
@@ -188,11 +194,12 @@ class HandwritingGlyphs {
   /// The glyph for the [occurrence]th [char] in a text: newest sample
   /// first, then older ones, else the built-in glyph.
   _Glyph _glyphOf(String char, int occurrence) {
+    if (char == ' ') return _space;
     if (char.length != 1 || !characters.contains(char)) {
       throw ArgumentError.value(
         char,
         'text',
-        'Only $characters can be written',
+        'Only $characters and spaces can be written',
       );
     }
     final samples = _samples[char];
@@ -414,6 +421,159 @@ class HandwritingGlyphs {
     '.': [
       [0.03, 0.97, 0.045, 0.99],
     ],
+    '=': [
+      [0.02, 0.44, 0.25, 0.435, 0.48, 0.44],
+      [0.02, 0.7, 0.25, 0.695, 0.48, 0.7],
+    ],
+    ',': [
+      [0.09, 0.9, 0.09, 1.0, 0.03, 1.13],
+    ],
+    // Lowercase letters: x-height from 0.45 to the baseline, ascenders
+    // from 0, descenders to about 1.35.
+    'a': [
+      [
+        0.42, 0.55, 0.3, 0.45, 0.14, 0.5, 0.05, 0.72, 0.12, 0.95, //
+        0.27, 0.99, 0.39, 0.85, 0.43, 0.47, 0.43, 0.47, 0.43, 0.8,
+        0.47, 0.98, 0.52, 0.97,
+      ],
+    ],
+    'b': [
+      [
+        0.08, 0.0, 0.07, 0.5, 0.06, 1.0, 0.06, 1.0, 0.08, 0.72, //
+        0.25, 0.48, 0.43, 0.56, 0.47, 0.78, 0.37, 0.97, 0.18, 0.99,
+        0.07, 0.9,
+      ],
+    ],
+    'c': [
+      [
+        0.42, 0.52, 0.28, 0.45, 0.1, 0.52, 0.03, 0.75, 0.12, 0.95, //
+        0.3, 1.0, 0.44, 0.92,
+      ],
+    ],
+    'd': [
+      [
+        0.42, 0.55, 0.3, 0.45, 0.14, 0.5, 0.05, 0.72, 0.12, 0.95, //
+        0.27, 0.99, 0.39, 0.85, 0.43, 0.5, 0.45, 0.0, 0.45, 0.0,
+        0.44, 0.5, 0.45, 1.0,
+      ],
+    ],
+    'e': [
+      [
+        0.06, 0.74, 0.25, 0.73, 0.43, 0.68, 0.38, 0.5, 0.22, 0.45, //
+        0.07, 0.56, 0.04, 0.78, 0.15, 0.96, 0.32, 1.0, 0.45, 0.92,
+      ],
+    ],
+    'f': [
+      [0.42, 0.08, 0.32, 0.0, 0.2, 0.06, 0.16, 0.3, 0.15, 0.7, 0.14, 1.0],
+      [0.02, 0.47, 0.18, 0.465, 0.36, 0.46],
+    ],
+    'g': [
+      [
+        0.42, 0.55, 0.3, 0.45, 0.14, 0.5, 0.05, 0.68, 0.12, 0.86, //
+        0.27, 0.9, 0.39, 0.8, 0.43, 0.47, 0.43, 0.47, 0.42, 0.9,
+        0.4, 1.2, 0.27, 1.33, 0.12, 1.3, 0.04, 1.2,
+      ],
+    ],
+    'h': [
+      [
+        0.07, 0.0, 0.07, 0.5, 0.06, 1.0, 0.06, 1.0, 0.1, 0.65, //
+        0.25, 0.47, 0.4, 0.52, 0.44, 0.75, 0.44, 1.0,
+      ],
+    ],
+    'i': [
+      [0.1, 0.47, 0.1, 0.75, 0.1, 1.0],
+      [0.1, 0.22, 0.11, 0.24],
+    ],
+    'j': [
+      [0.25, 0.47, 0.25, 0.8, 0.24, 1.15, 0.15, 1.32, 0.03, 1.25],
+      [0.26, 0.22, 0.27, 0.24],
+    ],
+    'k': [
+      [0.07, 0.0, 0.07, 0.5, 0.06, 1.0],
+      [0.4, 0.47, 0.22, 0.65, 0.08, 0.75, 0.08, 0.75, 0.25, 0.85, 0.44, 1.0],
+    ],
+    'l': [
+      [0.1, 0.0, 0.1, 0.5, 0.11, 0.92, 0.18, 1.0],
+    ],
+    'm': [
+      [
+        0.05, 0.47, 0.05, 0.75, 0.05, 1.0, 0.05, 1.0, 0.08, 0.65, //
+        0.2, 0.46, 0.31, 0.52, 0.34, 0.75, 0.34, 1.0, 0.34, 1.0,
+        0.37, 0.65, 0.49, 0.46, 0.6, 0.52, 0.63, 0.75, 0.63, 1.0,
+      ],
+    ],
+    'n': [
+      [
+        0.05, 0.47, 0.05, 0.75, 0.05, 1.0, 0.05, 1.0, 0.08, 0.65, //
+        0.22, 0.46, 0.38, 0.52, 0.42, 0.75, 0.42, 1.0,
+      ],
+    ],
+    'o': [
+      [
+        0.3, 0.46, 0.12, 0.5, 0.04, 0.72, 0.12, 0.95, 0.28, 1.0, //
+        0.42, 0.92, 0.46, 0.7, 0.38, 0.5, 0.24, 0.45, 0.18, 0.48,
+      ],
+    ],
+    'p': [
+      [
+        0.06, 0.47, 0.06, 0.9, 0.05, 1.35, 0.05, 1.35, 0.06, 0.9, //
+        0.1, 0.6, 0.25, 0.46, 0.42, 0.52, 0.46, 0.74, 0.36, 0.96,
+        0.18, 0.99, 0.07, 0.9,
+      ],
+    ],
+    'q': [
+      [
+        0.42, 0.55, 0.3, 0.45, 0.14, 0.5, 0.05, 0.72, 0.12, 0.95, //
+        0.27, 0.99, 0.39, 0.85, 0.43, 0.47, 0.43, 0.47, 0.42, 0.9,
+        0.42, 1.35, 0.42, 1.35, 0.5, 1.25,
+      ],
+    ],
+    'r': [
+      [
+        0.06, 0.47, 0.06, 0.75, 0.05, 1.0, 0.05, 1.0, 0.08, 0.7, //
+        0.18, 0.52, 0.3, 0.46, 0.4, 0.49,
+      ],
+    ],
+    's': [
+      [
+        0.4, 0.5, 0.28, 0.45, 0.12, 0.48, 0.08, 0.6, 0.2, 0.7, //
+        0.36, 0.78, 0.42, 0.9, 0.3, 1.0, 0.14, 0.99, 0.03, 0.93,
+      ],
+    ],
+    't': [
+      [0.18, 0.15, 0.18, 0.6, 0.19, 0.92, 0.27, 1.0, 0.36, 0.96],
+      [0.03, 0.47, 0.2, 0.465, 0.38, 0.46],
+    ],
+    'u': [
+      [
+        0.05, 0.47, 0.05, 0.8, 0.12, 0.98, 0.25, 1.0, 0.36, 0.9, //
+        0.41, 0.7, 0.41, 0.47, 0.41, 0.47, 0.41, 0.8, 0.43, 1.0,
+      ],
+    ],
+    'v': [
+      [0.03, 0.47, 0.13, 0.73, 0.22, 1.0, 0.22, 1.0, 0.32, 0.73, 0.43, 0.47],
+    ],
+    'w': [
+      [
+        0.02, 0.47, 0.1, 0.73, 0.17, 1.0, 0.17, 1.0, 0.25, 0.73, //
+        0.32, 0.5, 0.32, 0.5, 0.39, 0.73, 0.47, 1.0, 0.47, 1.0,
+        0.55, 0.73, 0.63, 0.47,
+      ],
+    ],
+    'x': [
+      [0.03, 0.47, 0.22, 0.73, 0.42, 1.0],
+      [0.42, 0.47, 0.22, 0.73, 0.03, 1.0],
+    ],
+    'y': [
+      [0.04, 0.47, 0.14, 0.72, 0.24, 0.97],
+      [0.44, 0.47, 0.32, 0.82, 0.2, 1.15, 0.1, 1.33, 0.02, 1.3],
+    ],
+    'z': [
+      [
+        0.04, 0.48, 0.22, 0.47, 0.42, 0.47, 0.42, 0.47, 0.22, 0.73, //
+        0.03, 1.0, 0.03, 1.0, 0.24, 0.99, 0.45, 0.98,
+      ],
+    ],
   };
 
   static final _builtIn = {
@@ -516,6 +676,9 @@ class _Glyph {
         0.0,
         (width, stroke) => stroke.fold(width, (w, point) => max(w, point.dx)),
       );
+
+  /// Nothing, [width] wide.
+  const new space(this.width) : strokes = const [];
 
   /// A glyph saved with [toJson], or null if [json] isn't one.
   static _Glyph? fromJson(Object? json) {

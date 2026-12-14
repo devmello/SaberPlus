@@ -432,7 +432,7 @@ Like Math Notes on iPad: write `12×4=`, pause, and `48` appears after the `=` i
    - `sin cos tan` (radians), their inverses and `sinh cosh tanh`, `ln`, `log`, `log_b`, `exp`
    - single-letter variables, with subscripts, and Greek letters
 
-   It doesn't solve equations (`2x=4` gets no answer). Answers have up to 10 significant digits and no exponent; there's no answer for division by zero, overflow or an unknown variable.
+   Equations are solved separately (see "Solving equations" below). Answers have up to 10 significant digits and no exponent; there's no answer for division by zero, overflow or an unknown variable.
 2. After a pause, `MathAutoConverter` reads each new group of strokes as before. A line that ends in `=` (`2+3=`, or `x=2+3=`, which also defines x) or that defines a variable (`x = 5`, `y = 2x + 1`) stays ink, with recognition confidence of at least 60%. Everything else is converted as before (if *Convert automatically* is on).
 3. `lib/components/math/math_answers.dart` evaluates the lines in reading order (by page, then top to bottom), so a definition applies to the lines below it. A later definition overrides an earlier one.
 4. Live updates: `autosaveAfterDelay` runs after every change, including erasing, moving, undo and redo, and calls `MathAutoConverter.onNoteChanged`:
@@ -444,7 +444,7 @@ Like Math Notes on iPad: write `12×4=`, pause, and `48` appears after the `=` i
    - If a line moves, its answer is rewritten next to it.
    - If you write your own answer (`2+3=5`), the line is no longer answered and stays ink. It isn't converted to an equation either.
 5. Answers are ordinary strokes in the pen, color and size of the line's ink, as tall as its digits. They aren't undo steps: they follow from the lines. `EditorHistory.markChangedOutsideHistory` makes sure they're saved.
-6. Your handwriting: `lib/data/math/handwriting_glyphs.dart` learns your digits, `-` and `.` from lines that were recognized confidently and split cleanly into one group of strokes per character. Up to 5 samples per character are kept, in the app's support folder (`math/glyphs.json`), on this device only, never synced or sent. Until a character has been learned, a built-in hand-drawn one is used. Repeated digits cycle through the samples so they don't look stamped.
+6. Your handwriting: `lib/data/math/handwriting_glyphs.dart` learns your digits, `-`, `.`, `=`, `,` and lowercase letters from lines that were recognized confidently and split cleanly into one group of strokes per character. Up to 5 samples per character are kept, in the app's support folder (`math/glyphs.json`), on this device only, never synced or sent. Until a character has been learned, a built-in hand-drawn one is used. Repeated digits cycle through the samples so they don't look stamped.
 
 **Saved format.** `sbnVersion` is unchanged. Each page with calculations gets one new key, `mx`, ignored by older versions. Stroke numbers are indices into the page's `s` list:
 
@@ -460,6 +460,25 @@ Like Math Notes on iPad: write `12×4=`, pause, and `48` appears after the `=` i
 | Older Saber opens the note | The answers are ink, like everything else. |
 | Older Saber saves it | `mx` is dropped. Back in this version, the answers are plain ink and the lines aren't known until you edit one. |
 | Stroke indices don't match (e.g. edited elsewhere) | That line is skipped on load. Nothing else changes. |
+
+### Solving equations
+
+Like Samsung Notes' math solver, but live and in your handwriting: write `2x + 3 = 7`, pause, and `x = 2` appears after it. All offline. Setting: *Solve equations*, on by default; it needs *Answers*.
+
+1. `LatexCalculator.parseLine` reads `left = right` with at least one variable as an `EquationLine` (before, these were "anything else" and could be converted to an equation image). Definitions (`x = 5`, `y = 2x + 1`) are unchanged.
+2. An equation is solved when exactly one of its variables has no value at that point in the note (`ax + 1 = 7` with `a = 3` above it is solved for x), and that variable is a single lowercase letter. Then the line stays ink, like a calculation.
+3. `lib/data/math/equation_solver.dart` finds the real solutions:
+   - Polynomials up to degree 10 (`3(x-1) = 2x+5`, `x^2 = 2`, `(x-1)(x-2)(x-3) = 0`): exactly, up to rounding. Quadratics by formula; higher degrees by bracketing each root between the roots of the derivative.
+   - Anything else (`\sqrt{x} = 3`, `2^x = 8`, `\frac{1}{x} = 4`, `|x| = 5`, `\log x = 2`): searched numerically between -10,000 and 10,000, closer together near 0. A sign change is narrowed down by bisection and kept only if the sides really meet there (so `\frac{1}{x}` jumping at 0 isn't a solution); touching 0 without crossing is found too.
+   - Results within 10⁻⁹ of a whole number are rounded to it, then written like answers (10 significant digits).
+4. The solution is written after the equation, on its baseline: `x = 2`, or `x = -2, 2` for several, in the line's pen and color. Nothing is written when there's no real solution (`x^2 = -1`), every number is one (`x = x`), or there are more than 4 (`\sin x = 0.5` repeats forever).
+5. Working out an equation step by step doesn't repeat the solution on every line: a solution is left out when the next line in reading order says the same (`2x + 3 = 7`, then `2x = 4`, then `x = 2`: only the last line, a definition, is left, and it gets nothing written).
+6. A solution doesn't define the variable. `x = 2` from one equation doesn't stop the next equation in x from being solved.
+7. With *Solve equations* off, equations are converted to equation images as before (if *Convert automatically* is on). With it on, equations it can solve stay ink; equations with two or more unknowns (`x^2 + y^2 = 1`) are still converted.
+
+Not done: systems of equations, complex solutions, solutions beyond ±10,000 for non-polynomials, Greek or subscripted unknowns (`\theta`, `x_1`), and uppercase unknowns.
+
+**Saved format.** Nothing new: an equation and its solution are an `mx` line like a calculation, e.g. `{"t": "2x+3=7", "s": [...], "a": [...], "r": "x = 2"}`. Older versions keep the solution as ink.
 
 ### Graphs
 

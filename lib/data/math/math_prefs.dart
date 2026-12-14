@@ -59,6 +59,10 @@ class MathStows {
   /// after it (on-device backend only, see `MathAnswers`).
   final answers = PlainStow('mathAnswers', true, volatile: _volatile);
 
+  /// Whether answers include solutions of equations with one unknown,
+  /// like `2x + 3 = 7` (see `MathAnswers`).
+  final solve = PlainStow('mathSolve', true, volatile: _volatile);
+
   /// Whether to look for math in new handwriting: on-device only, since
   /// it runs on every pause and must not send anything anywhere.
   bool get autoConvertsNow =>

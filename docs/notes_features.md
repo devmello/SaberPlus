@@ -25,6 +25,9 @@ Links between notes add no key. A link is an ordinary link in typed text,
 `saber://note/<url-encoded path>`. In older versions, tapping it offers to
 open `https://saber//note/...`, which goes nowhere.
 
+Solving equations adds nothing new: a solution is saved like an answer,
+in the `mx` page key (see [math_to_latex.md](math_to_latex.md)).
+
 The AI tools, search and quick notes add nothing to note files. Strokes are
 saved exactly as before; the times strokes were written during a recording
 are kept in `rec[].ink`.
@@ -41,6 +44,9 @@ These are on the device only and are not synced:
   filter on Recent and Browse. It is rebuilt from the notes.
 - `<app support>/search/index.json`: the search index, including the text
   recognized from handwriting, in plain text. Deleted and rebuilt if damaged.
+- `<app support>/math/glyphs.json`: samples of your handwriting for written
+  answers. It now also keeps `=`, `,` and letters; an older build of this
+  fork reads such a file as damaged and starts again without samples.
 - `<app support>/audio/whisper-small-int8/`: the speech model (about 250 MB),
   downloaded from huggingface.co only after you confirm.
 - AI settings: provider, models and server address in preferences; API keys

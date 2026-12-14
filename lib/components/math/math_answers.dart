@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,15 +7,18 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/graph_editor_image.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/data/editor/page.dart';
+import 'package:saber/data/math/equation_solver.dart';
 import 'package:saber/data/math/handwriting_glyphs.dart';
 import 'package:saber/data/math/latex_calculator.dart';
 import 'package:saber/data/math/math_lines.dart';
+import 'package:saber/data/math/math_prefs.dart';
 import 'package:saber/data/math/selection_rasterizer.dart';
 import 'package:saber/pages/editor/editor.dart';
 
 /// Writes answers after handwritten math that ends in `=`, using the
-/// note's variables (`x = 5`), and keeps them up to date as lines are
-/// edited, erased, moved, undone or redone.
+/// note's variables (`x = 5`), and solutions after equations with one
+/// unknown (`2x + 3 = 7`, see [MathStows.solve]); and keeps them up to
+/// date as lines are edited, erased, moved, undone or redone.
 ///
 /// Answers are ordinary strokes, added outside the undo history: they
 /// follow from the lines, so undoing a change to a line changes its
@@ -55,8 +59,26 @@ class MathAnswers {
   Map<String, double> get variables => _variables ??= _evaluate().variables;
 
   /// Whether [line] is kept as ink and answered.
-  static bool handles(MathLine line) =>
-      line is AnswerLine || line is AssignmentLine;
+  bool handles(MathLine line) => switch (line) {
+    AnswerLine() || AssignmentLine() => true,
+    EquationLine() => _solvableFor(line, variables) != null,
+    OtherLine() => false,
+  };
+
+  /// The unknown to solve [line] for, given the [values] of the
+  /// variables before it; null if it isn't solved.
+  static String? _solvableFor(EquationLine line, Map<String, double> values) {
+    if (!mathStows.solve.value) return null;
+    final unknowns = line.unknowns(values);
+    if (unknowns.length != 1) return null;
+    final unknown = unknowns.single;
+    // Only names that can be written, like x but not x_1 or \theta.
+    if (unknown.length != 1 ||
+        !HandwritingGlyphs.characters.contains(unknown)) {
+      return null;
+    }
+    return unknown;
+  }
 
   /// Adds the line [strokes] read as [latex], replacing lines that
   /// share strokes with it, and updates the answers.
@@ -277,16 +299,41 @@ class MathAnswers {
 
     final variables = <String, double>{};
     final answers = Map<MathNoteLine, String?>.identity();
+    // What each line says a variable is, like `x = 2`, to leave out
+    // solutions that the next line repeats: the steps of working out
+    // an equation all have the same solution.
+    final says = <String?>[];
     for (final (_, _, line) in ordered) {
+      String? said;
       switch (line.parsed) {
         case AssignmentLine(:final name, :final expr):
           final value = _tryEvaluate(expr, variables);
-          if (value != null) variables[name] = value;
+          if (value != null) {
+            variables[name] = value;
+            if (LatexCalculator.format(value) case final text?) {
+              said = '$name = $text';
+            }
+          }
         case AnswerLine(:final expr, :final assigns):
           final value = _tryEvaluate(expr, variables);
           answers[line] = value == null ? null : LatexCalculator.format(value);
           if (assigns != null && value != null) variables[assigns] = value;
+        case final EquationLine equation:
+          final unknown = _solvableFor(equation, variables);
+          if (unknown == null) break;
+          final solutions = EquationSolver.solve(equation, unknown, variables);
+          final texts = solutions?.map(LatexCalculator.format).toList();
+          if (texts == null || texts.contains(null)) break;
+          said = answers[line] = '$unknown = ${texts.join(', ')}';
         case OtherLine():
+      }
+      says.add(said);
+    }
+    for (var i = 0; i + 1 < ordered.length; i++) {
+      if (ordered[i].$3.parsed is EquationLine &&
+          says[i] != null &&
+          says[i] == says[i + 1]) {
+        answers[ordered[i].$3] = null;
       }
     }
     return (variables: variables, answers: answers);
@@ -301,8 +348,9 @@ class MathAnswers {
     }
   }
 
-  /// The strokes of [text], after the `=` at the end of [line], as tall
-  /// as the line's digits and in the pen and color of its ink.
+  /// The strokes of [text], after the `=` at the end of [line] (or for
+  /// a solution, after the whole equation), as tall as the line's digits
+  /// and in the pen and color of its ink.
   static List<Stroke> _write(
     HandwritingGlyphs glyphs,
     MathNoteLine line,
@@ -313,17 +361,37 @@ class MathAnswers {
     final boxes = [
       for (final stroke in ink) SelectionRasterizer.bounds([stroke]),
     ];
-    // The `=`: the last stroke, and the strokes above or below it.
-    final last = boxes.reduce((a, b) => a.right >= b.right ? a : b);
-    final equals = boxes
-        .where((box) => box.right >= last.left - height * 0.1)
-        .reduce((a, b) => a.expandToInclude(b));
-    return glyphs.write(
-      text,
-      origin: Offset(
+    final Offset origin;
+    if (line.parsed is EquationLine) {
+      // On the line's baseline: where its tall characters end.
+      final bottoms = [
+        for (final box in boxes)
+          if (box.height >= height * 0.6) box.bottom,
+      ]..sort();
+      final right = boxes.fold(
+        double.negativeInfinity,
+        (r, b) => max(r, b.right),
+      );
+      origin = Offset(
+        right + height * 0.8,
+        bottoms.isEmpty
+            ? boxes.map((box) => box.bottom).reduce(max)
+            : bottoms[bottoms.length ~/ 2],
+      );
+    } else {
+      // The `=`: the last stroke, and the strokes above or below it.
+      final last = boxes.reduce((a, b) => a.right >= b.right ? a : b);
+      final equals = boxes
+          .where((box) => box.right >= last.left - height * 0.1)
+          .reduce((a, b) => a.expandToInclude(b));
+      origin = Offset(
         equals.right + height * 0.4,
         equals.center.dy + height / 2,
-      ),
+      );
+    }
+    return glyphs.write(
+      text,
+      origin: origin,
       height: height,
       style: _styleOf(ink),
     );

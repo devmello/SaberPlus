@@ -131,6 +131,30 @@ void main() {
   group('write', () {
     final glyphs = HandwritingGlyphs.builtIn();
 
+    test('writes solutions, with spaces between words', () {
+      final strokes = glyphs.write(
+        'x = -2, 2',
+        origin: .zero,
+        height: 40,
+        style: _style,
+      );
+      // x (2), = (2), - (1), 2 (1), comma (1), 2 (1)
+      expect(strokes, hasLength(8));
+      expect(
+        glyphs.widthOf('x = 2', 40),
+        greaterThan(glyphs.widthOf('x=2', 40) + 15),
+      );
+      // Letters are shorter than digits; y goes below the baseline.
+      final x = _bounds(
+        glyphs.write('x', origin: .zero, height: 40, style: _style),
+      );
+      expect(x.height, inInclusiveRange(15, 25));
+      final y = _bounds(
+        glyphs.write('y', origin: .zero, height: 40, style: _style),
+      );
+      expect(y.bottom, greaterThan(10));
+    });
+
     test('goes left to right from the origin', () {
       final strokes = glyphs.write(
         '10',
@@ -208,7 +232,7 @@ void main() {
     });
 
     test('throws on unsupported characters', () {
-      for (final text in ['1+1', 'x', '1 2', '½']) {
+      for (final text in ['1+1', 'X', 'x_1', '½']) {
         expect(
           () => glyphs.write(text, origin: .zero, height: 40, style: _style),
           throwsArgumentError,
@@ -222,7 +246,7 @@ void main() {
   group('learn', () {
     test('stores digits and write uses them', () async {
       final glyphs = HandwritingGlyphs.builtIn();
-      expect(await glyphs.learn(_line12, '12 ='), 2);
+      expect(await glyphs.learn(_line12, '12 ='), 3); // 1, 2 and =
 
       // The learned 2, scaled from 40 to 80 tall.
       final strokes = glyphs.write(
@@ -261,7 +285,7 @@ void main() {
         _polyline(const [Offset(86, 112), Offset(100, 112)]),
         _polyline(const [Offset(86, 126), Offset(100, 126)]),
       ];
-      expect(await glyphs.learn(strokes, r'7 \times 4 ='), 2);
+      expect(await glyphs.learn(strokes, r'7 \times 4 ='), 3);
       // Both strokes of the learned 4, relative to its left edge at x = 52.
       final four = _written(glyphs, '4');
       expect(four, hasLength(2));
@@ -341,7 +365,7 @@ void main() {
       final glyphs = await HandwritingGlyphs.load(file);
       for (var i = 0; i < 7; i++) {
         final one = _polyline([Offset(10.0 + i, 100), const Offset(10, 140)]);
-        expect(await glyphs.learn([one, ..._equals], '1='), 1);
+        expect(await glyphs.learn([one, ..._equals], '1='), 2);
       }
 
       final json = jsonDecode(file.readAsStringSync());
@@ -369,13 +393,13 @@ void main() {
     test('round trip through the file', () async {
       final glyphs = await HandwritingGlyphs.load(file);
       expect(_written(glyphs, '1'), _written(HandwritingGlyphs.builtIn(), '1'));
-      expect(await glyphs.learn(_line12, '12='), 2);
-      expect(await glyphs.learn(_line12, '12='), 2);
+      expect(await glyphs.learn(_line12, '12='), 3);
+      expect(await glyphs.learn(_line12, '12='), 3);
       expect(File('${file.path}.tmp').existsSync(), isFalse);
 
       final json = jsonDecode(file.readAsStringSync());
       expect(json['version'], 1);
-      expect((json['glyphs'] as Map).keys, unorderedEquals(['1', '2']));
+      expect((json['glyphs'] as Map).keys, unorderedEquals(['1', '2', '=']));
 
       final loaded = await HandwritingGlyphs.load(file);
       expect(_written(loaded, '21120'), _written(glyphs, '21120'));

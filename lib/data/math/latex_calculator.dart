@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:math' show max;
 
 /// Evaluates math written as LaTeX, as the recognizer writes it:
 /// `12\times4`, `\frac{1}{2}+x^{2}`, `\sqrt{2}`, `\sin 30^{\circ}`.
@@ -6,7 +7,7 @@ import 'dart:math' as math;
 /// Supports numbers, `+ - × · ÷ /`, implied multiplication (`2x`,
 /// `2(x+1)`), powers, roots, `| |`, `!`, `%`, degrees, π and e, the
 /// common functions, and single-letter variables (with subscripts, and
-/// Greek letters). It evaluates; it doesn't solve equations.
+/// Greek letters). It evaluates; `EquationSolver` solves equations.
 abstract final class LatexCalculator {
   /// Parses [latex] as an expression.
   ///
@@ -25,11 +26,13 @@ abstract final class LatexCalculator {
       }
       if (parts.length == 2) {
         final name = _variableName(parts.first);
-        if (name != null) {
-          final expr = parse(parts.last);
-          if (!expr.variables.contains(name)) {
-            return AssignmentLine(name, expr);
-          }
+        final right = parse(parts.last);
+        if (name != null && !right.variables.contains(name)) {
+          return AssignmentLine(name, right);
+        }
+        final left = parse(parts.first);
+        if (left.variables.isNotEmpty || right.variables.isNotEmpty) {
+          return EquationLine(left, right);
         }
       }
     } on MathSyntaxError {
@@ -110,6 +113,19 @@ class AssignmentLine extends MathLine {
   final MathExpr expr;
 }
 
+/// `left = right` with variables, such as `2x + 3 = 7` or `x = 2x - 3`,
+/// which can be solved if one of its variables has no value.
+class EquationLine extends MathLine {
+  const new(this.left, this.right);
+  final MathExpr left, right;
+
+  /// The variables it uses that have no value in [values].
+  Set<String> unknowns(Map<String, double> values) => {
+    ...left.variables,
+    ...right.variables,
+  }.where((name) => !values.containsKey(name)).toSet();
+}
+
 /// Anything else, such as `1+2=3` or `x \leq 2`.
 class OtherLine extends MathLine {
   const new();
@@ -141,6 +157,26 @@ sealed class MathExpr {
 
   /// The variables this uses, without constants like π.
   Set<String> get variables;
+
+  /// The highest degree [polynomialIn] works out.
+  static const maxDegree = 10;
+
+  /// The coefficients of this as a polynomial in [name], lowest power
+  /// first, with [values] for its other variables; or null if it isn't
+  /// one (e.g. `\sin x` or `\frac{1}{x}`), its degree is above
+  /// [maxDegree], or another variable has no value.
+  List<double>? polynomialIn(
+    String name, [
+    Map<String, double> values = const {},
+  ]) {
+    try {
+      return _polynomial(name, values);
+    } on UndefinedVariable {
+      return null;
+    }
+  }
+
+  List<double>? _polynomial(String name, Map<String, double> values);
 }
 
 class _Num extends MathExpr {
@@ -150,6 +186,8 @@ class _Num extends MathExpr {
   double evaluate([Map<String, double> variables = const {}]) => value;
   @override
   Set<String> get variables => const {};
+  @override
+  List<double>? _polynomial(String name, Map<String, double> values) => [value];
 }
 
 class _Var extends MathExpr {
@@ -168,6 +206,10 @@ class _Var extends MathExpr {
 
   @override
   Set<String> get variables => constants.containsKey(name) ? const {} : {name};
+
+  @override
+  List<double>? _polynomial(String name, Map<String, double> values) =>
+      name == this.name ? [0, 1] : [evaluate(values)];
 }
 
 class _Unary extends MathExpr {
@@ -179,6 +221,14 @@ class _Unary extends MathExpr {
       op(arg.evaluate(variables));
   @override
   Set<String> get variables => arg.variables;
+
+  @override
+  List<double>? _polynomial(String name, Map<String, double> values) {
+    if (!arg.variables.contains(name)) return [evaluate(values)];
+    if (op != _negate) return null;
+    final p = arg._polynomial(name, values);
+    return p == null ? null : [for (final c in p) -c];
+  }
 }
 
 class _Binary extends MathExpr {
@@ -190,6 +240,53 @@ class _Binary extends MathExpr {
       op(left.evaluate(variables), right.evaluate(variables));
   @override
   Set<String> get variables => {...left.variables, ...right.variables};
+
+  @override
+  List<double>? _polynomial(String name, Map<String, double> values) {
+    final inLeft = left.variables.contains(name);
+    final inRight = right.variables.contains(name);
+    if (!inLeft && !inRight) return [evaluate(values)];
+    if (op == _pow) {
+      if (inRight) return null;
+      final n = right.evaluate(values);
+      if (n < 0 || n != n.roundToDouble() || n > MathExpr.maxDegree) {
+        return null;
+      }
+      final base = left._polynomial(name, values);
+      if (base == null) return null;
+      List<double>? result = [1];
+      for (var i = 0; i < n && result != null; i++) {
+        result = _polyMultiply(result, base);
+      }
+      return result;
+    }
+    final a = left._polynomial(name, values);
+    final b = right._polynomial(name, values);
+    if (a == null || b == null) return null;
+    if (op == _add) return _polyAdd(a, b, 1);
+    if (op == _subtract) return _polyAdd(a, b, -1);
+    if (op == _multiply) return _polyMultiply(a, b);
+    if (op == _divide && !inRight) return [for (final c in a) c / b.single];
+    return null;
+  }
+}
+
+/// [a] + [sign] × [b], for polynomials as in [MathExpr.polynomialIn].
+List<double> _polyAdd(List<double> a, List<double> b, double sign) => [
+  for (var i = 0; i < max(a.length, b.length); i++)
+    (i < a.length ? a[i] : 0) + sign * (i < b.length ? b[i] : 0),
+];
+
+/// [a] × [b], or null if the degree is above [MathExpr.maxDegree].
+List<double>? _polyMultiply(List<double> a, List<double> b) {
+  if (a.length + b.length - 2 > MathExpr.maxDegree) return null;
+  final result = List<double>.filled(a.length + b.length - 1, 0);
+  for (var i = 0; i < a.length; i++) {
+    for (var j = 0; j < b.length; j++) {
+      result[i + j] += a[i] * b[j];
+    }
+  }
+  return result;
 }
 
 // Tokens: numbers, single characters, and commands like \frac.

@@ -352,8 +352,9 @@ void main() {
   });
 
   group('Automatic conversion', () {
+    // Two unknowns: not solved (see Answers), so it's converted.
     const recognized = MathRecognition(
-      latex: 'x^{2}=4',
+      latex: 'x^{2}+y^{2}=1',
       confidence: 0.99,
       engine: 'mock',
     );
@@ -409,7 +410,7 @@ void main() {
       expect(recognizer.inputs.single.strokes, strokes);
       expect(page.strokes, isEmpty);
       final equation = page.images.single as MathEditorImage;
-      expect(equation.latex, 'x^{2}=4');
+      expect(equation.latex, 'x^{2}+y^{2}=1');
       expect(equation.color, Colors.blue);
 
       editor.undo();
@@ -706,6 +707,78 @@ void main() {
       expect(MathNoteLines.of(page).single.shown, isNull);
       expect(page.strokes, ink);
       expect(page.images, isEmpty);
+    });
+
+    testGoldens('solves an equation, writing the solution after it', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2x+3=7')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+
+      final line = MathNoteLines.of(page).single;
+      expect(line.shown, 'x = 2');
+      expect(page.images, isEmpty, reason: 'kept as ink');
+      expect(page.strokes, hasLength(ink.length + line.answer.length));
+      final inkBounds = SelectionRasterizer.bounds(ink);
+      final answerBounds = SelectionRasterizer.bounds(line.answer);
+      expect(answerBounds.left, greaterThan(inkBounds.right));
+      expect(answerBounds.bottom, closeTo(inkBounds.bottom, 20));
+    });
+
+    testGoldens('solves with the note\'s variables', (tester) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('a=3'), read('ax+1=7'), read('x^{2}=9')]);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await pause(tester);
+      final equation = write(editor, top: 300);
+      await pause(tester);
+      final square = write(editor, top: 500);
+      await pause(tester);
+      expect(lineOf(page, equation).shown, 'x = 2');
+      expect(lineOf(page, square).shown, 'x = -3, 3');
+      expect(editor.mathAutoConverter.variables, {'a': 3});
+    });
+
+    testGoldens('leaves out solutions that the next step repeats', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2x+3=7'), read('2x=4'), read('x=2')]);
+      final page = editor.coreInfo.pages.first;
+      final first = write(editor);
+      await pause(tester);
+      expect(lineOf(page, first).shown, 'x = 2');
+
+      final second = write(editor, top: 300);
+      await pause(tester);
+      expect(lineOf(page, first).shown, isNull);
+      expect(lineOf(page, first).answer, isEmpty);
+      expect(lineOf(page, second).shown, 'x = 2');
+
+      final last = write(editor, top: 500);
+      await pause(tester);
+      expect(lineOf(page, second).shown, isNull);
+      expect(lineOf(page, last).shown, isNull, reason: 'a definition');
+      expect(page.strokes, unorderedEquals([...first, ...second, ...last]));
+    });
+
+    testGoldens('converts equations as before when solving is off', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      mathStows.solve.value = false;
+      addTearDown(() => mathStows.solve.value = true);
+      useRecognizer([read('2x+3=7')]);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await pause(tester);
+      expect(page.strokes, isEmpty);
+      expect((page.images.single as MathEditorImage).latex, '2x+3=7');
+      expect(MathNoteLines.hasLines(page), isFalse);
     });
 
     testGoldens('converts calculations as before when answers are off', (
