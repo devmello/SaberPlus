@@ -297,7 +297,6 @@ abstract final class MathConversion {
   /// scaled to the ink's height and start where the ink starts, or just
   /// below the ink if [below]. It's kept within the page, unless
   /// [pageSize] is infinite (an infinite canvas).
-  @visibleForTesting
   static Rect placeEquation({
     required Rect inkBounds,
     required Size equationSize,

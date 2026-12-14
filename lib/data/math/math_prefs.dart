@@ -53,7 +53,9 @@ class MathStows {
 
   /// Whether handwriting that looks like math is converted after a
   /// pause in writing (on-device backend only, see `MathAutoConverter`).
-  final autoConvert = PlainStow('mathAutoConvert', true, volatile: _volatile);
+  /// Off by default: handwriting stays ink, and LaTeX is only used for
+  /// answers, search and, if chosen, PDF export.
+  final autoConvert = PlainStow('mathAutoConvert', false, volatile: _volatile);
 
   /// Whether handwritten math ending in `=` gets its answer written
   /// after it (on-device backend only, see `MathAnswers`).

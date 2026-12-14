@@ -15,6 +15,7 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/canvas_preview.dart';
 import 'package:saber/components/canvas/infinite_canvas.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
+import 'package:saber/components/math/math_pdf_export.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/infinite_canvas_geometry.dart';
 import 'package:saber/data/is_this_a_test.dart';
@@ -38,11 +39,17 @@ abstract class EditorExporter {
   /// in physical pixels, to avoid running out of memory.
   static const maxInfiniteCanvasRasterSize = 4096.0;
 
+  /// [math] says how handwritten math appears, see [PdfMath].
   static Future<pw.Document> generatePdf(
     EditorCoreInfo coreInfo,
-    BuildContext context,
-  ) async {
-    if (coreInfo.isInfinite) return _generateInfiniteCanvasPdf(coreInfo);
+    BuildContext context, {
+    PdfMath math = .handwriting,
+  }) async {
+    if (math == .typeset) coreInfo = await MathPdfExport.typeset(coreInfo);
+    final hiddenLatex = math == .hiddenLatex;
+    if (coreInfo.isInfinite) {
+      return _generateInfiniteCanvasPdf(coreInfo, hiddenLatex: hiddenLatex);
+    }
 
     if (coreInfo.pages.isNotEmpty && coreInfo.pages.last.isEmpty) {
       // don't export the empty last page
@@ -77,20 +84,26 @@ abstract class EditorExporter {
             return pw.SizedBox(
               width: pageSize.width,
               height: pageSize.height,
-              child: pw.CustomPaint(
-                foregroundPainter: (PdfGraphics pdfGraphics, PdfPoint size) {
-                  _drawVectorStrokes(
-                    pdfGraphics,
-                    page.strokes,
-                    pageHeight: pageSize.height,
-                    backgroundColor: backgroundColor,
-                  );
-                },
-                child: pw.Image(
-                  pw.ImageImage(pageScreenshots[pageIndex]),
-                  width: pageSize.width,
-                  height: pageSize.height,
-                ),
+              child: pw.Stack(
+                children: [
+                  pw.CustomPaint(
+                    foregroundPainter:
+                        (PdfGraphics pdfGraphics, PdfPoint size) {
+                          _drawVectorStrokes(
+                            pdfGraphics,
+                            page.strokes,
+                            pageHeight: pageSize.height,
+                            backgroundColor: backgroundColor,
+                          );
+                        },
+                    child: pw.Image(
+                      pw.ImageImage(pageScreenshots[pageIndex]),
+                      width: pageSize.width,
+                      height: pageSize.height,
+                    ),
+                  ),
+                  if (hiddenLatex) ...MathPdfExport.invisibleLatex(page),
+                ],
               ),
             );
           },
@@ -103,8 +116,9 @@ abstract class EditorExporter {
 
   /// Exports all of the content of an infinite canvas as one PDF page.
   static Future<pw.Document> _generateInfiniteCanvasPdf(
-    EditorCoreInfo coreInfo,
-  ) async {
+    EditorCoreInfo coreInfo, {
+    required bool hiddenLatex,
+  }) async {
     final page = coreInfo.pages.first;
     final region = InfiniteCanvasGeometry.exportRegion(
       page,
@@ -127,7 +141,7 @@ abstract class EditorExporter {
       pw.Page(
         pageFormat: PdfPageFormat(pageSize.width, pageSize.height),
         build: (pw.Context context) {
-          return pw.SizedBox(
+          final content = pw.SizedBox(
             width: pageSize.width,
             height: pageSize.height,
             child: pw.CustomPaint(
@@ -159,6 +173,17 @@ abstract class EditorExporter {
                 height: pageSize.height,
               ),
             ),
+          );
+          if (!hiddenLatex) return content;
+          return pw.Stack(
+            children: [
+              content,
+              ...MathPdfExport.invisibleLatex(
+                page,
+                region: region,
+                scale: scale,
+              ),
+            ],
           );
         },
       ),

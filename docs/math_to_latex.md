@@ -246,11 +246,11 @@ A new "Math recognition" section in Settings (a widget in a new file, one line a
 | Access token | empty | `SecureStow` |
 | [Test connection] → `GET /v1/health` | – | – |
 | After converting: Replace handwriting / Keep handwriting | Replace | `PlainStow` |
-| Convert automatically (On this device only) | On | `PlainStow` (`mathAutoConvert`) |
+| Convert automatically (On this device only) | Off | `PlainStow` (`mathAutoConvert`) |
 
 Handwriting is never sent anywhere until you choose the server backend and enter a URL. The on-device backend sends nothing; its only network use is downloading the model.
 
-On Android the backend list also has **On this device**, and it is the default there. It shows a *Download model* button (318 MB, from a pinned huggingface.co revision, checked against SHA-256) and, once installed, *Delete model*. With *Convert automatically* on, the model also downloads by itself the first time you write in a note, at most once per app run (a failed or deleted download is not retried until the app restarts). The model is stored in the app's support folder (`math/texteller3-int8/`), never in the notes folder, so it is not synced. The backend is stored as `MathBackend.onDevice`, which is appended to the enum so the stored values for Off and Server don't change.
+On Android the backend list also has **On this device**, and it is the default there. It shows a *Download model* button (318 MB, from a pinned huggingface.co revision, checked against SHA-256) and, once installed, *Delete model*. With *Answers* or *Convert automatically* on, the model also downloads by itself the first time you write in a note, at most once per app run (a failed or deleted download is not retried until the app restarts). The model is stored in the app's support folder (`math/texteller3-int8/`), never in the notes folder, so it is not synced. The backend is stored as `MathBackend.onDevice`, which is appended to the enum so the stored values for Off and Server don't change.
 
 ### PDF export
 
@@ -405,6 +405,8 @@ On the 20 samples, 3 had a token below 95% and none below 80%, so clean input sh
 
 ### Automatic conversion
 
+Off by default (Settings → *Convert automatically*): handwriting stays ink, and Answers works without it. Its LaTeX is still used for search and, if you choose, PDF export (see "Math in PDFs and search").
+
 `lib/components/math/math_auto_converter.dart`, hooked into the editor in three places (stroke start, stroke added, dispose):
 
 1. Only strokes written since the note was opened are candidates, from the fountain pen, ballpoint pen or pencil. Highlighter strokes and shapes don't count. Existing notes are never converted when you open them.
@@ -445,6 +447,7 @@ Like Math Notes on iPad: write `12×4=`, pause, and `48` appears after the `=` i
    - If you write your own answer (`2+3=5`), the line is no longer answered and stays ink. It isn't converted to an equation either.
 5. Answers are ordinary strokes in the pen, color and size of the line's ink, as tall as its digits. They aren't undo steps: they follow from the lines. `EditorHistory.markChangedOutsideHistory` makes sure they're saved.
 6. Your handwriting: `lib/data/math/handwriting_glyphs.dart` learns your digits, `-`, `.`, `=`, `,` and lowercase letters from lines that were recognized confidently and split cleanly into one group of strokes per character. Up to 5 samples per character are kept, in the app's support folder (`math/glyphs.json`), on this device only, never synced or sent. Until a character has been learned, a built-in hand-drawn one is used. Repeated digits cycle through the samples so they don't look stamped.
+7. Your writing comes first. An answer appears as if written: its strokes one after another, each drawn left to right, 400 ms a stroke and at most 1.6 s (`lib/components/canvas/stroke_reveal.dart`, a clip in `CanvasPainter`; only the screen is animated, the strokes are saved whole at once; off when the device turns animations off). If you put the pen down after the pause and before the answer appears, it isn't written, and the line is read again with what you wrote, so your own answer stays and none is added. An answer is never written over your ink: if pen strokes that aren't part of the line are where it would go, it's left out. If you write your own answer after one of ours, ours is removed.
 
 **Saved format.** `sbnVersion` is unchanged. Each page with calculations gets one new key, `mx`, ignored by older versions. Stroke numbers are indices into the page's `s` list:
 
@@ -479,6 +482,17 @@ Like Samsung Notes' math solver, but live and in your handwriting: write `2x + 3
 Not done: systems of equations, complex solutions, solutions beyond ±10,000 for non-polynomials, Greek or subscripted unknowns (`\theta`, `x_1`), and uppercase unknowns.
 
 **Saved format.** Nothing new: an equation and its solution are an `mx` line like a calculation, e.g. `{"t": "2x+3=7", "s": [...], "a": [...], "r": "x = 2"}`. Older versions keep the solution as ink.
+
+### Math in PDFs and search
+
+The math Answers has read (the `mx` lines) stays ink in the note. Its LaTeX is used only here:
+
+- **Search** (`NoteExtractor`): each line's LaTeX, plus the answer it wrote, is indexed as math, like equation images. The index's version went from 1 to 2, so it's rebuilt once. The index is only on the device and isn't synced.
+- **PDF export**: if a note has math (`mx` lines whose strokes are all still there, or equation images), *Export as PDF* asks how math appears. From Home with several notes selected, it asks once, for the first note with math. Cancel stops the export.
+  - *Handwriting*: as before.
+  - *Typeset*: each line and its answer are replaced by an equation image, where the ink started, in the ink's colour. `12\times4=` with the answer 48 becomes `12\times4=48`; a solved `2x+3=7` becomes `2x+3=7\qquad x = 2`. This happens on a copy, so the note keeps the handwriting. A line that can't be typeset stays handwritten.
+  - *Handwriting with hidden LaTeX*: looks like *Handwriting*, with each line's LaTeX as invisible text over it, stretched to the ink's bounds, so PDF readers can find and copy it. The PDF's built-in font only has ASCII, so other characters become spaces (the calculator's LaTeX is ASCII).
+- Code: `lib/components/math/math_pdf_export.dart`; `EditorExporter.generatePdf` takes `math:` (default `.handwriting`).
 
 ### Graphs
 
@@ -612,7 +626,7 @@ It prints its LAN URL.
    - Set Backend to Off: "isn't set up".
 9. Sync, then open the note in an older Saber or on another device: the equation shows as a plain image, and the note isn't read-only.
 10. Settings → *Replace handwriting* off: the equation goes below the ink and the ink stays.
-11. Automatic conversion (on-device):
+11. Automatic conversion (on-device), after turning on Settings → *Convert automatically*, which is off by default:
     - Write `x^2 = 4` and lift the pen. About 2 s later, plus recognition time, it becomes an equation. One undo brings the ink back, and it stays ink.
     - Write a word ("hello"): nothing happens.
     - Write `3x`, pause, then `+1=7` next to it: the whole line converts.
@@ -650,7 +664,7 @@ It prints its LAN URL.
 5. **Upstream merges**: the edits to upstream files are small and additive (`editor_image.dart`, `editor_history.dart`, `editor.dart`, `toolbar.dart`, `selection_bar.dart`, `canvas_image.dart`, `canvas_image_dialog.dart`, `settings.dart`, `en.i18n.yaml`, `strings_en.g.dart`, `Info.plist`, `pubspec.yaml`/`.lock`). `strings_en.g.dart` conflicts whenever upstream changes English strings; fix it by regenerating with `dart run slang`. The infinite-canvas and handwriting-to-text branches also edit `editor.dart`, `canvas_image.dart` and `canvas_image_dialog.dart`.
 6. **Golden screenshots on Linux CI**: the settings page has a new section near the bottom. If the `4_settings` screenshot shows that area, its golden needs regenerating on Linux (`flutter test --update-goldens`), which can't be done from Windows.
 7. **APK size and memory**: ONNX Runtime adds 36 MB per ABI to the APK. Each recognition loads the model (about 0.6 GB) in a background isolate and frees it afterwards.
-8. **Automatic download**: with *Convert automatically* on, the first stroke in a note starts a 318 MB download from huggingface.co. It doesn't check whether the connection is metered, so it can use mobile data. No handwriting or other user data is sent, but huggingface.co sees the request (IP address, app user agent).
+8. **Automatic download**: with *Answers* or *Convert automatically* on, the first stroke in a note starts a 318 MB download from huggingface.co. It doesn't check whether the connection is metered, so it can use mobile data. No handwriting or other user data is sent, but huggingface.co sees the request (IP address, app user agent).
 9. **Automatic conversion can be wrong or early**:
    - A 2 s pause in the middle of an equation can convert the first half. The second half then becomes its own group.
    - Handwriting that only looks like math (a date such as `1/2`, a list numbered `1-3`) can convert. One undo fixes both cases.

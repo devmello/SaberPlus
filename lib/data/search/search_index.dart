@@ -175,7 +175,7 @@ class SearchEntry {
 abstract final class SearchIndexFile {
   /// Increase this when the index format or what's indexed changes,
   /// so old indexes are rebuilt.
-  static const version = 1;
+  static const version = 2;
 
   /// Reads the index at [path], or returns an empty list if there's none.
   ///

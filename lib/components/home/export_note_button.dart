@@ -4,6 +4,7 @@ import 'package:archive/archive_io.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/math/math_pdf_export.dart';
 import 'package:saber/components/theming/adaptive_circular_progress_indicator.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
@@ -27,6 +28,8 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
     setState(() => _currentlyExporting = true);
 
     final files = <ArchiveFile>[];
+    // Asked for the first note with math, then used for the rest
+    PdfMath? math;
     for (final filePath in selectedFiles) {
       final coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
       if (!mounted) break;
@@ -36,7 +39,19 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
       );
 
       if (exportPdf) {
-        final pdfDoc = await EditorExporter.generatePdf(coreInfo, context);
+        if (math == null && MathPdfExport.hasMath(coreInfo)) {
+          math = await MathPdfExport.ask(context, coreInfo);
+          if (!mounted) return;
+          if (math == null) {
+            setState(() => _currentlyExporting = false);
+            return;
+          }
+        }
+        final pdfDoc = await EditorExporter.generatePdf(
+          coreInfo,
+          context,
+          math: math ?? .handwriting,
+        );
         final pdfBytes = await pdfDoc.save();
         files.add(
           ArchiveFile(

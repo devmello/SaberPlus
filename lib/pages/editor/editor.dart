@@ -32,6 +32,7 @@ import 'package:saber/components/handwriting/convert_to_text.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_graphs.dart';
+import 'package:saber/components/math/math_pdf_export.dart';
 import 'package:saber/components/tables/table_editing.dart';
 import 'package:saber/components/tags/note_tags_section.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
@@ -1042,6 +1043,11 @@ class EditorState extends State<Editor> {
 
   void autosaveAfterDelay() {
     mathAutoConverter.onNoteChanged();
+    // Every edit ends here. Paged canvases repaint their strokes whenever
+    // the editor rebuilds, but the infinite canvas's strokes have their own
+    // RepaintBoundary, so they'd keep showing removed or changed strokes.
+    if (coreInfo.isInfinite) coreInfo.pages.firstOrNull?.redrawStrokes();
+
     if (history.isCurrentStateSaved) return cancelAutosaveAndMarkSaved();
 
     late final void Function() callback;
@@ -1571,7 +1577,9 @@ class EditorState extends State<Editor> {
   }
 
   Future exportAsPdf(BuildContext context) async {
-    final pdf = await EditorExporter.generatePdf(coreInfo, context);
+    final math = await MathPdfExport.ask(context, coreInfo);
+    if (math == null || !context.mounted) return;
+    final pdf = await EditorExporter.generatePdf(coreInfo, context, math: math);
     final bytes = await pdf.save();
     if (!context.mounted) return;
     await FileManager.exportFile(
@@ -2232,7 +2240,11 @@ class EditorState extends State<Editor> {
       currentScale: _transformationController.value.approxScale,
       textEditing: currentTool == Tool.textEditing,
       currentStroke: Pen.currentStroke,
-      currentSelection: currentTool is Select
+      currentSelection:
+          currentTool is Select
+              // Unselecting sets pageIndex to -1 but keeps the path
+              &&
+              (currentTool as Select).selectResult.pageIndex == 0
           ? (currentTool as Select).selectResult
           : null,
       currentTool: currentTool,
