@@ -727,7 +727,25 @@ void main() {
       expect(page.images, isEmpty, reason: 'not converted either');
     });
 
-    testGoldens('answers sooner after an =', (tester) async {
+    /// Lets a read started by a timer reach [recognizer], without moving
+    /// the clock (unlike [_settle]).
+    Future<void> startRead(
+      WidgetTester tester,
+      MockMathRecognizer recognizer,
+    ) async {
+      final before = recognizer.inputs.length;
+      for (var i = 0; i < 10 && recognizer.inputs.length == before; i++) {
+        await tester.pump(Duration.zero); // fires timers due now
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+      }
+      await tester.pump();
+    }
+
+    testGoldens('reads the line at the =, and answers after a short pause', (
+      tester,
+    ) async {
       final editor = await _pumpEditor(tester);
       final recognizer = useRecognizer([read('1+1=')]);
       final page = editor.coreInfo.pages.first;
@@ -736,11 +754,72 @@ void main() {
       expect(recognizer.inputs, isEmpty, reason: 'no = yet');
 
       writeEquals(editor);
-      await tester.pump(MathAutoConverter.answerPause);
+      await startRead(tester, recognizer);
+      expect(recognizer.inputs, hasLength(1), reason: 'read at once');
+      await tester.pump(
+        MathAutoConverter.answerPause - const Duration(milliseconds: 100),
+      );
+      expect(
+        MathNoteLines.hasLines(page),
+        isFalse,
+        reason: 'time to write your own answer',
+      );
+
+      await tester.pump(const Duration(milliseconds: 100));
       for (var i = 0; i < 4; i++) {
         await _settle(tester);
       }
       expect(recognizer.inputs, hasLength(1));
+      expect(MathNoteLines.of(page).single.shown, '2');
+    });
+
+    testGoldens('drops the early answer if you write on after the =', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final recognizer = useRecognizer([read('1+1='), read('1+1=2')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = [...write(editor), ...writeEquals(editor)];
+      await startRead(tester, recognizer);
+      expect(recognizer.inputs, hasLength(1));
+
+      final own = write(editor, left: 230); // before the pause is over
+      await pause(tester);
+      expect(recognizer.inputs, hasLength(2), reason: 'read with yours');
+      expect(MathNoteLines.hasLines(page), isFalse);
+      expect(page.strokes, unorderedEquals([...ink, ...own]));
+    });
+
+    testGoldens('reads at once after an = written during another read', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      const recognition = Duration(seconds: 1);
+      final recognizer = MockMathRecognizer([
+        read('1+1'),
+        read('1+1='),
+      ], delay: recognition);
+      MathAutoConverter.debugRecognizer = recognizer;
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() {
+        MathAutoConverter.debugRecognizer = null;
+        MathAnswers.debugGlyphs = null;
+      });
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await tester.pump(MathAutoConverter.pause);
+      await startRead(tester, recognizer);
+      expect(recognizer.inputs, hasLength(1), reason: 'you paused before =');
+
+      writeEquals(editor); // while the line is being read
+      await tester.pump(recognition); // that read is thrown away
+      await startRead(tester, recognizer);
+      expect(recognizer.inputs, hasLength(2), reason: 'not after a pause');
+
+      await tester.pump(recognition);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
       expect(MathNoteLines.of(page).single.shown, '2');
     });
 
