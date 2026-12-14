@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/canvas/fork_background_patterns.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
@@ -54,8 +55,18 @@ class CanvasBackgroundPainter extends CustomPainter {
       } else {
         paint.color = primaryColor.withValues(alpha: preview ? 0.5 : 0.2);
       }
+      // Fork: bold, dashed, circles and labels, for the patterns in
+      // ForkBackgroundPatterns.
+      paint.strokeWidth = lineThickness * (element.bold ? 2.0 : 1.0);
+      paint.style = element.radius != null ? .stroke : .fill;
 
-      if (element.isLine) {
+      if (element.label case final label?) {
+        _paintLabel(canvas, label, element.start, paint.color);
+      } else if (element.radius case final radius?) {
+        canvas.drawCircle(element.start, radius, paint);
+      } else if (element.dashed) {
+        _paintDashes(canvas, element.start, element.end, paint);
+      } else if (element.isLine) {
         canvas.drawLine(element.start, element.end, paint);
       } else {
         canvas.drawCircle(element.start, paint.strokeWidth * 4 / 3, paint);
@@ -64,6 +75,34 @@ class CanvasBackgroundPainter extends CustomPainter {
 
     if (backgroundPattern.requiresClipping) {
       canvas.restore();
+    }
+  }
+
+  /// Fork: a label like "Monday", more opaque than lines so it reads.
+  void _paintLabel(Canvas canvas, String text, Offset topLeft, Color color) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: color.withValues(alpha: preview ? 0.8 : 0.5),
+          fontSize: lineHeight * 0.55,
+        ),
+      ),
+      textDirection: .ltr,
+    )..layout();
+    painter.paint(canvas, topLeft);
+    painter.dispose();
+  }
+
+  /// Fork: a dashed line, with dashes and gaps a quarter line high.
+  void _paintDashes(Canvas canvas, Offset start, Offset end, Paint paint) {
+    final length = (end - start).distance;
+    if (length == 0) return;
+    final dash = lineHeight / 4;
+    final direction = (end - start) / length;
+    for (var d = 0.0; d < length; d += dash * 2) {
+      final to = d + dash > length ? length : d + dash;
+      canvas.drawLine(start + direction * d, start + direction * to, paint);
     }
   }
 
@@ -196,6 +235,18 @@ class CanvasBackgroundPainter extends CustomPainter {
             isLine: true,
           );
         }
+      case .graph:
+      case .coordinate:
+      case .polar:
+      case .isometric:
+      case .handwriting:
+      case .checklist:
+      case .planner:
+        yield* ForkBackgroundPatterns.elements(
+          pattern: pattern,
+          size: size,
+          lineHeight: lineHeight,
+        );
     }
   }
 }
@@ -209,10 +260,27 @@ class PatternElement {
   /// Whether this should use a secondary color
   final bool secondaryColor;
 
+  /// Fork: whether this line is twice as thick, like every fifth line
+  /// of graph paper.
+  final bool bold;
+
+  /// Fork: whether this line is dashed.
+  final bool dashed;
+
+  /// Fork: if set, this is a circle around [start] with this radius.
+  final double? radius;
+
+  /// Fork: if set, this is text with its top left at [start].
+  final String? label;
+
   const new(
     this.start,
     this.end, {
     this.isLine = true,
     this.secondaryColor = false,
+    this.bold = false,
+    this.dashed = false,
+    this.radius,
+    this.label,
   });
 }

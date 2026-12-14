@@ -357,6 +357,22 @@ editor:
       staffs: Staffs
       tablature: Tablature
       cornell: Cornell
+      graph: Graph paper
+      coordinate: Coordinate plane
+      polar: Polar
+      isometric: Isometric
+      handwriting: Handwriting practice
+      checklist: Checklist
+      planner: Weekly planner
+    plannerNotes: Notes
+    paperColor: Paper color
+    paperColors:
+      white: White
+      cream: Cream
+      yellow: Yellow
+      blue: Blue
+      green: Green
+      grey: Grey
   photoPdfError:
     title: Error
     message: "PDF files cannot be added as image. Use \"@:editor.menu.import > PDF\" for that."

@@ -1670,6 +1670,14 @@ class Translations$editor$menu$en {
 
 	late final Translations$editor$menu$boxFits$en boxFits = Translations$editor$menu$boxFits$en.internal(_root);
 	late final Translations$editor$menu$bgPatterns$en bgPatterns = Translations$editor$menu$bgPatterns$en.internal(_root);
+
+	/// en: 'Notes'
+	String get plannerNotes => 'Notes';
+
+	/// en: 'Paper color'
+	String get paperColor => 'Paper color';
+
+	late final Translations$editor$menu$paperColors$en paperColors = Translations$editor$menu$paperColors$en.internal(_root);
 }
 
 // Path: editor.photoPdfError
@@ -2746,6 +2754,54 @@ class Translations$editor$menu$bgPatterns$en {
 
 	/// en: 'Cornell'
 	String get cornell => 'Cornell';
+
+	/// en: 'Graph paper'
+	String get graph => 'Graph paper';
+
+	/// en: 'Coordinate plane'
+	String get coordinate => 'Coordinate plane';
+
+	/// en: 'Polar'
+	String get polar => 'Polar';
+
+	/// en: 'Isometric'
+	String get isometric => 'Isometric';
+
+	/// en: 'Handwriting practice'
+	String get handwriting => 'Handwriting practice';
+
+	/// en: 'Checklist'
+	String get checklist => 'Checklist';
+
+	/// en: 'Weekly planner'
+	String get planner => 'Weekly planner';
+}
+
+// Path: editor.menu.paperColors
+class Translations$editor$menu$paperColors$en {
+	Translations$editor$menu$paperColors$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'White'
+	String get white => 'White';
+
+	/// en: 'Cream'
+	String get cream => 'Cream';
+
+	/// en: 'Yellow'
+	String get yellow => 'Yellow';
+
+	/// en: 'Blue'
+	String get blue => 'Blue';
+
+	/// en: 'Green'
+	String get green => 'Green';
+
+	/// en: 'Grey'
+	String get grey => 'Grey';
 }
 
 // Path: math.settings.backends

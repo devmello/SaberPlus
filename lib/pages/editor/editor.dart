@@ -2108,6 +2108,12 @@ class EditorState extends State<Editor> {
         );
         autosaveAfterDelay();
       }),
+      // Fork: the paper color, saved in the note like upstream's.
+      setBackgroundColor: (color) => setState(() {
+        if (coreInfo.readOnly) return;
+        coreInfo.backgroundColor = color;
+        autosaveAfterDelay();
+      }),
       setLineHeight: (lineHeight) => setState(() {
         if (coreInfo.readOnly) return;
         coreInfo.lineHeight = lineHeight;

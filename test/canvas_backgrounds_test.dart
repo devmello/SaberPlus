@@ -83,6 +83,10 @@ void _testPatternWithLineHeight(
       );
     }
 
+    // Fork: its patterns have boxes, circles, diagonals and labels, so
+    // they're tested in fork_background_patterns_test.dart instead.
+    if (pattern.index > CanvasBackgroundPattern.cornell.index) return;
+
     // Check all elements are lines or all elements are dots
     final allLines = elements.every((element) => element.isLine);
     final allDots = elements.every((element) => !element.isLine);

@@ -8,6 +8,7 @@ import 'package:saber/components/note_links/copy_note_link_button.dart';
 import 'package:saber/components/scan/image_text_actions.dart';
 import 'package:saber/components/scan/scan_to_note.dart';
 import 'package:saber/components/tags/note_tags_section.dart';
+import 'package:saber/components/toolbar/paper_color_picker.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
@@ -40,6 +41,7 @@ class EditorBottomSheet extends StatefulWidget {
     required this.setIsWatchingServer,
     required this.setTags,
     this.editor,
+    this.setBackgroundColor,
   });
 
   final bool invert;
@@ -63,6 +65,9 @@ class EditorBottomSheet extends StatefulWidget {
   /// Used to scan pages and to find the text in the background image,
   /// or null if they aren't offered.
   final EditorState? editor;
+
+  /// Fork: sets the paper color (null for white), or null to hide it.
+  final ValueChanged<Color?>? setBackgroundColor;
 
   @override
   State<EditorBottomSheet> createState() => _EditorBottomSheetState();
@@ -268,6 +273,19 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
               ),
             ),
             const SizedBox(height: 16),
+            if (widget.setBackgroundColor case final setBackgroundColor?) ...[
+              Text(
+                t.editor.menu.paperColor,
+                style: TextTheme.of(context).titleMedium,
+              ),
+              const SizedBox(height: 8),
+              PaperColorPicker(
+                color: widget.coreInfo.backgroundColor,
+                invert: widget.invert,
+                onChanged: (color) => setState(() => setBackgroundColor(color)),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               t.editor.menu.lineHeight,
               style: TextTheme.of(context).titleMedium,

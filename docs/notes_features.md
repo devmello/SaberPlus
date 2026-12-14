@@ -19,6 +19,8 @@ leave them out when they save it again.
 | 3D graphs | image entry (PNG) | `graph3d`: `{"f": [String], "v": [xMin, xMax, yMin, yMax], "z": [zMin, zMax], "r": [azimuth, elevation]}` | Show the graph as a picture. Re-saving drops `graph3d`, so it stays a picture from then on. |
 | Tags | note root | `tags`: `[String]` | Ignore the tags. Re-saving drops them. |
 | Text from photos | image entry, or page background | `ocr`: String (`""` means checked, no text) | Ignore it. Re-saving drops it; the text is found again on next use. |
+| Page templates | note root | `p` (Saber's background pattern key) can also be `graph`, `coordinate`, `polar`, `isometric`, `handwriting`, `checklist` or `planner` | Show a blank page: Saber reads a name it doesn't know as "no pattern". Re-saving writes `p: ""`, so the template is lost; the ink isn't affected. |
+| Paper color | note root | `b` (Saber's own background color key, ARGB) | Show the color: Saber already reads and writes `b`, it just has no menu for it. White is saved as no color, as before. |
 | Audio recordings | note root, plus one asset file per recording | `rec`: list of `{"a": asset number, "e": ".m4a", "d": duration ms, "s": start epoch ms, "tx": transcript, "sg": [[startMs, endMs, text]], "tp": ms transcribed so far, "ink": [[page, stroke, ms]]}`. `tx`, `sg` and `tp` appear once transcription starts; `tp` only while it is unfinished. The audio is `<note>.sbn2.<a>`, synced like image assets, always numbered after them. | Open the note normally. **Re-saving drops `rec`, and then deletes the audio files as unused assets; the deletion syncs.** |
 
 Links between notes add no key. A link is an ordinary link in typed text,

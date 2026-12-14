@@ -38,7 +38,32 @@ enum CanvasBackgroundPattern(
   tablature('tablature'),
 
   /// Cornell notes
-  cornell('cornell');
+  cornell('cornell'),
+
+  // Fork: older versions of Saber don't know these names and show a
+  // blank page instead (see [fromName]).
+
+  /// Graph paper: a grid with a darker line every 5 squares
+  graph('graph', requiresClipping: true),
+
+  /// A grid with x and y axes through the middle of the page
+  coordinate('coordinate', requiresClipping: true),
+
+  /// Circles and rays around the middle of the page, for polar graphs
+  polar('polar', requiresClipping: true),
+
+  /// Dots on a grid of triangles, for isometric drawings
+  isometric('isometric', requiresClipping: true),
+
+  /// Handwriting practice: a top line, a dashed middle line and a
+  /// baseline for each line of writing
+  handwriting('handwriting'),
+
+  /// Lines with a checkbox at the start of each
+  checklist('checklist'),
+
+  /// A week on a page: a box for each day and one for notes
+  planner('planner');
 
   static CanvasBackgroundPattern fromName(String? name) {
     return values.firstWhere(

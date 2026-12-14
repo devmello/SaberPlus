@@ -373,6 +373,14 @@ class InfiniteBackgroundPainter extends CustomPainter {
       switch (pattern) {
         .none || .lined || .grid || .dots || .staffs || .tablature => true,
         .collegeLtr || .collegeRtl || .cornell => false,
+        // Fork: these are only drawn on pages for now.
+        .graph ||
+        .coordinate ||
+        .polar ||
+        .isometric ||
+        .handwriting ||
+        .checklist ||
+        .planner => false,
       };
 
   /// Returns the spacing between pattern elements (in canvas units)
@@ -446,6 +454,20 @@ class InfiniteBackgroundPainter extends CustomPainter {
         _paintStaffs(canvas, primary, strokeWidth, staffSpaces: 4);
       case .tablature:
         _paintStaffs(canvas, primary, strokeWidth, staffSpaces: 5);
+      // Fork: not offered here (see supportsPattern), but drawn as the
+      // nearest pattern of Saber's if a note has one.
+      case .graph:
+      case .coordinate:
+        _paintHorizontalLines(canvas, primary, strokeWidth);
+        _paintVerticalLines(canvas, primary, strokeWidth);
+      case .isometric:
+        _paintDots(canvas, primary);
+      case .handwriting:
+      case .checklist:
+      case .planner:
+        _paintHorizontalLines(canvas, primary, strokeWidth);
+      case .polar:
+        break;
     }
 
     canvas.restore();
