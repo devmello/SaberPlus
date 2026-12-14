@@ -20,7 +20,7 @@ home:
   create:
     newNote: Új jegyzet
     importNote: Jegyzet importálása
-  welcome: Üdvözli a Saber
+  welcome: Üdvözli a SaberPlus
   invalidFormat: A kiválasztott fájl nem támogatott. Kérjük, válasszon egy sbn, sbn2, sba vagy pdf fájlt.
   noFiles: Nem található fájl
   noPreviewAvailable: Nincs elérhető előnézet
@@ -81,7 +81,7 @@ home:
     simpleGrid(OUTDATED): Egyszerű rács
 sentry:
   consent:
-    title: Segít a Saber fejlesztésében?
+    title: Segít a SaberPlus fejlesztésében?
     description:
       question: Szeretné automatikusan jelenteni a váratlan hibákat? Ez segít a problémák gyorsabb azonosításában és javításában.
       scope: A jelentések tartalmazhatnak információkat a hibáról és az eszközéről. Minden tőlem telhetőt megtettem a személyes adatok kiszűrésére, de előfordulhat, hogy néhány mégis megmarad.
@@ -106,7 +106,7 @@ settings:
     layoutSize: Elrendezési mód
     customAccentColor: Egyéni hangsúlyszín
     hyperlegibleFont: Atkinson Hyperlegible betűtípus
-    shouldCheckForUpdates: Automatikusan ellenőrzi a Saber frissítéseket
+    shouldCheckForUpdates: Automatikusan ellenőrzi a SaberPlus frissítéseket
     shouldAlwaysAlertForUpdates: Gyorsabb értesítések a frissítésekről
     allowInsecureConnections: Nem biztonságos kapcsolatok engedélyezése
     editorToolbarAlignment: A szerkesztő eszköztár igazítása
@@ -125,11 +125,11 @@ settings:
     autosave: Automatikus mentés
     shapeRecognitionDelay: Alakfelismerés késleltetése
     autoStraightenLines: Vonalak automatikus kiegyenesítése
-    customDataDir: Egyéni Saber mappa
+    customDataDir: Egyéni SaberPlus mappa
     sentry: Hibajelentés
   prefDescriptions:
     hyperlegibleFont: Az Atkinson Hyperlegible növeli az olvashatóságot a gyengén látók számára
-    allowInsecureConnections: (Nem ajánlott) Engedélyezi, hogy a Saber ön-aláírt vagy nem megbízható tanúsítványokat használó szerverekhez csatlakozzon
+    allowInsecureConnections: (Nem ajánlott) Engedélyezi, hogy a SaberPlus ön-aláírt vagy nem megbízható tanúsítványokat használó szerverekhez csatlakozzon
     preferGreyscale: E-tinta kijelzőkhöz
     autoClearWhiteboardOnExit: A tábla törlésre kerül, amikor kilép az alkalmazásból
     disableEraserAfterUse: Automatikusan visszavált a tollra, miután a radírt használta
@@ -170,7 +170,7 @@ settings:
     title: Visszaállítsa ezt a beállítást?
     button: Visszaállítás
   resyncEverything: Minden újraszinkronizálása
-  openDataDir: Saber mappa megnyitása
+  openDataDir: SaberPlus mappa megnyitása
   customDataDir:
     cancel: Mégse
     select: Kiválasztás
@@ -205,12 +205,12 @@ login:
     loginWithSaber: Bejelentkezés Saber-rel
     loginWithNextcloud: Bejelentkezés Nextcloud-dal
     loginFlow:
-      pleaseAuthorize: Kérjük, engedélyezze a Saber számára a Nextcloud-fiókjához való hozzáférést
+      pleaseAuthorize: Kérjük, engedélyezze a SaberPlus számára a Nextcloud-fiókjához való hozzáférést
       followPrompts: Kérjük, kövesse a Nextcloud felületén megjelenő utasításokat
       browserDidntOpen: Nem nyílt meg a bejelentkezési oldal? Kattintson ide
   encLoginStep:
     enterEncPassword: "Az adatai védelme érdekében kérjük, adja meg a titkosítási jelszavát:"
-    newToSaber: Először használja a Saber-t? Adjon meg egy új titkosítási jelszót.
+    newToSaber: Először használja a SaberPlus-t? Adjon meg egy új titkosítási jelszót.
     encPassword: Titkosítási jelszó
     encFaqTitle: Gyakran ismételt kérdések
     wrongEncPassword: A megadott jelszóval a visszafejtés nem sikerült. Kérjük, próbálja meg újra megadni.
@@ -224,7 +224,7 @@ login:
     - q: Még nem állítottam be titkosítási jelszót. Hol szerezhetem meg?
       a: |-
         Válasszon egy új titkosítási jelszót, és adja meg fent.
-        A Saber automatikusan létrehozza a titkosítási kulcsokat ebből a jelszóból.
+        A SaberPlus automatikusan létrehozza a titkosítási kulcsokat ebből a jelszóból.
     - q: Használhatom ugyanazt a jelszót, mint a Nextcloud-fiókomhoz?
       a: Igen, de fontos figyelembe venni, hogy így a szerver adminisztrátora vagy más személy könnyebben hozzáférhet a jegyzeteihez, ha hozzájut a Nextcloud-fiókjához.
 profile:
@@ -256,6 +256,7 @@ profile:
   quotaUsageUncapped(OUTDATED): Használod a $used-t
 appInfo:
   licenseNotice: |-
+    SaberPlus, a modified version of Saber
     Saber Copyright © 2022-$buildYear Adil Hanney
     Ez a program nem tartalmaz semmilyen garanciát. Ez egy szabad szoftver, és bizonyos feltételek mellett szabadon terjeszthető.
   debug: DEBUG
@@ -363,7 +364,7 @@ editor:
     watchingServer: Jelenleg a szerver frissítéseit figyeli. Ebben a módban a szerkesztés le van tiltva.
     corrupted: Nem sikerült betölteni a jegyzetet. Lehet, hogy sérült, vagy még letöltés alatt áll.
   versionTooNew:
-    title: Ez a jegyzet a Saber egy újabb verziójával lett szerkesztve
+    title: Ez a jegyzet a SaberPlus egy újabb verziójával lett szerkesztve
     subtitle: A jegyzet szerkesztése bizonyos információk elvesztését eredményezheti. Szeretné ezt figyelmen kívül hagyni, és mégis szerkeszteni?
     allowEditing: Szerkesztés engedélyezése
   quill:

@@ -145,6 +145,6 @@ class _QuickNoteAppState extends State<QuickNoteApp> {
 
   @override
   Widget build(BuildContext context) {
-    return DynamicMaterialApp(title: 'Saber', router: _router);
+    return DynamicMaterialApp(title: 'SaberPlus', router: _router);
   }
 }

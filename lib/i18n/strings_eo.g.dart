@@ -69,7 +69,7 @@ class _Translations$home$eo extends Translations$home$en {
 	@override late final _Translations$home$titles$eo titles = _Translations$home$titles$eo._(_root);
 	@override late final _Translations$home$tooltips$eo tooltips = _Translations$home$tooltips$eo._(_root);
 	@override late final _Translations$home$create$eo create = _Translations$home$create$eo._(_root);
-	@override String get welcome => 'Bonvenon al Saber';
+	@override String get welcome => 'Bonvenon al SaberPlus';
 	@override String get invalidFormat => 'Via dosiero ne estas subtenata. Bonvolu elekti sbn, sbn2, sba aŭ pdf dosieron.';
 	@override String get noFiles => 'Neniu dosiero trovita';
 	@override String get noPreviewAvailable => 'Neniu antaŭrigardo havebla';
@@ -118,7 +118,7 @@ class _Translations$settings$eo extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$eo reset = _Translations$settings$reset$eo._(_root);
 	@override String get resyncEverything => 'Resinkronigu ĉion';
-	@override String get openDataDir => 'Malfermu Saber-dosierujon';
+	@override String get openDataDir => 'Malfermu SaberPlus-dosierujon';
 	@override late final _Translations$settings$customDataDir$eo customDataDir = _Translations$settings$customDataDir$eo._(_root);
 	@override String get autosaveDisabled => 'Neniam';
 	@override String get shapeRecognitionDisabled => 'Neniam';
@@ -191,7 +191,7 @@ class _Translations$appInfo$eo extends Translations$appInfo$en {
 	final TranslationsEo _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Kopirajto de Saber © 2022-${buildYear} Adil Hanney\nĈi tiu programo havas neniun garantion. Ĉi tio estas senpaga programaro, kaj vi bonvenas redistribui ĝin kun certaj kondiĉoj.';
+	@override String licenseNotice({required Object buildYear}) => 'SaberPlus, a modified version of Saber\nKopirajto de Saber © 2022-${buildYear} Adil Hanney\nĈi tiu programo havas neniun garantion. Ĉi tio estas senpaga programaro, kaj vi bonvenas redistribui ĝin kun certaj kondiĉoj.';
 	@override String get debug => 'SENERARIGADO';
 	@override String get sponsorButton => 'Frapu ĉi tie por sponsori min aŭ aĉeti pli da memorospaco';
 	@override String get licenseButton => 'Frapu ĉi tie por vidi pli da informoj pri la licenco';
@@ -408,7 +408,7 @@ class _Translations$sentry$consent$eo extends Translations$sentry$consent$en {
 	final TranslationsEo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Helpu plibonigi Saber?';
+	@override String get title => 'Helpu plibonigi SaberPlus?';
 	@override late final _Translations$sentry$consent$description$eo description = _Translations$sentry$consent$description$eo._(_root);
 	@override late final _Translations$sentry$consent$answers$eo answers = _Translations$sentry$consent$answers$eo._(_root);
 }
@@ -458,7 +458,7 @@ class _Translations$settings$prefLabels$eo extends Translations$settings$prefLab
 	@override String get autosave => 'Aŭtomata konservado';
 	@override String get shapeRecognitionDelay => 'Prokrasto de formorekono';
 	@override String get autoStraightenLines => 'Aŭtomate rektigu liniojn';
-	@override String get customDataDir => 'Kutima Saber-dosierujo';
+	@override String get customDataDir => 'Kutima SaberPlus-dosierujo';
 	@override String get sentry => 'Erarraportado';
 	@override String get autoDisableFingerDrawingWhenStylusDetected => 'Aŭtomate malŝalti fingrodesegnadon';
 }
@@ -640,7 +640,7 @@ class _Translations$profile$faq$1$eo extends Translations$profile$faq$1$en {
 
 	// Translations
 	@override String get q => 'Kiel mi ŝanĝas mian Nextcloud-pasvorton?';
-	@override String get a => 'Iru al la retejo de via servilo kaj ensalutu. Poste iru al Agordoj > Sekureco > Ŝanĝu pasvorton. Elsalutu kaj reensalutu al Saber post via pasvortoŝanĝo.';
+	@override String get a => 'Iru al la retejo de via servilo kaj ensalutu. Poste iru al Agordoj > Sekureco > Ŝanĝu pasvorton. Elsalutu kaj reensalutu al SaberPlus post via pasvortoŝanĝo.';
 }
 
 // Path: profile.faq.2
@@ -651,7 +651,7 @@ class _Translations$profile$faq$2$eo extends Translations$profile$faq$2$en {
 
 	// Translations
 	@override String get q => 'Kiel mi ŝanĝas mian ĉifradopasvorton?';
-	@override String get a => '0. Certigu, ke la sinkronigado estas kompleta (vidu la sinkronigan progreson sur la ĉefekrano).\n1. Elsalutu el Saber.\n2. Iru al la retejo de via servilo kaj forigu vian Saber-dosierujon. Ĉi tio forigos ĉiujn viajn notojn de la servilo.\n3. Reensalutu al Saber. Vi povas elekti novan ĉifradopasvorton dum ensalutado.\n4. Ne forgesu elsaluti kaj reensaluti al Saber ankaŭ per viaj aliaj aparatoj.';
+	@override String get a => '0. Certigu, ke la sinkronigado estas kompleta (vidu la sinkronigan progreson sur la ĉefekrano).\n1. Elsalutu el SaberPlus.\n2. Iru al la retejo de via servilo kaj forigu vian Saber-dosierujon. Ĉi tio forigos ĉiujn viajn notojn de la servilo.\n3. Reensalutu al SaberPlus. Vi povas elekti novan ĉifradopasvorton dum ensalutado.\n4. Ne forgesu elsaluti kaj reensaluti al SaberPlus ankaŭ per viaj aliaj aparatoj.';
 }
 
 // Path: profile.faq.3
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$eo extends Translations$editor$versionT
 	final TranslationsEo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ĉi tiu noto estis redaktita per pli nova versio de Saber';
+	@override String get title => 'Ĉi tiu noto estis redaktita per pli nova versio de SaberPlus';
 	@override String get subtitle => 'Redakti ĉi tiun noton eble kaŭzos perdon de iuj informoj. Ĉu vi volas malatenti kaj redakti ĝin spite al tio?';
 	@override String get allowEditing => 'Permesu redaktadon';
 }
@@ -918,7 +918,7 @@ class _Translations$login$ncLoginStep$loginFlow$eo extends Translations$login$nc
 	final TranslationsEo _root; // ignore: unused_field
 
 	// Translations
-	@override String get pleaseAuthorize => 'Bonvolu rajtigi Saber por aliri vian NextCloud-konton';
+	@override String get pleaseAuthorize => 'Bonvolu rajtigi SaberPlus por aliri vian NextCloud-konton';
 	@override String get followPrompts => 'Bonvolu sekvi la instrukciojn en la Nextcloud-interfaco';
 	@override String get browserDidntOpen => 'Ensalutpaĝo ne malfermiĝis? Alklaku ĉi tie';
 }
@@ -942,7 +942,7 @@ class _Translations$login$encLoginStep$encFaq$1$eo extends Translations$login$en
 
 	// Translations
 	@override String get q => 'Mi ankoraŭ ne agordis ĉifradopasvorton. Kie mi agordis ĝin?';
-	@override String get a => 'Elektu novan ĉifradopasvorton kaj enigu ĝin supre.\nSaber aŭtomate generos viajn ĉifradoŝlosilojn el ĉi tiu pasvorto.';
+	@override String get a => 'Elektu novan ĉifradopasvorton kaj enigu ĝin supre.\nSaberPlus aŭtomate generos viajn ĉifradoŝlosilojn el ĉi tiu pasvorto.';
 }
 
 // Path: login.encLoginStep.encFaq.2
