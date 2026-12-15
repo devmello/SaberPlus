@@ -393,6 +393,7 @@ class Translations$math$en {
 
 	late final Translations$math$editor$en editor = Translations$math$editor$en.internal(_root);
 	late final Translations$math$actions$en actions = Translations$math$actions$en.internal(_root);
+	late final Translations$math$solver$en solver = Translations$math$solver$en.internal(_root);
 	late final Translations$math$errors$en errors = Translations$math$errors$en.internal(_root);
 	late final Translations$math$imageOptions$en imageOptions = Translations$math$imageOptions$en.internal(_root);
 	late final Translations$math$pdf$en pdf = Translations$math$pdf$en.internal(_root);
@@ -2002,6 +2003,21 @@ class Translations$math$actions$en {
 	String get openSettings => 'Open settings';
 }
 
+// Path: math.solver
+class Translations$math$solver$en {
+	Translations$math$solver$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Math solver'
+	String get title => 'Math solver';
+
+	/// en: 'Turn on on-device math and Answers in settings first'
+	String get offInSettings => 'Turn on on-device math and Answers in settings first';
+}
+
 // Path: math.errors
 class Translations$math$errors$en {
 	Translations$math$errors$en.internal(this._root);
@@ -2175,8 +2191,8 @@ class Translations$math$settings$en {
 	/// en: 'Answers'
 	String get answers => 'Answers';
 
-	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.'
-	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit.';
+	/// en: 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit. Works in notes where you turn on the math solver, in the ✨ menu.'
+	String get answersDescription => 'Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit. Works in notes where you turn on the math solver, in the ✨ menu.';
 
 	/// en: 'Solve equations'
 	String get solve => 'Solve equations';

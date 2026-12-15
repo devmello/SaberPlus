@@ -111,12 +111,21 @@ class MathAutoConverter {
   /// Set when a check came due during another: it runs once that ends.
   var _checkAgain = false;
 
-  /// Whether math is converted, and whether it's answered.
+  /// Whether this device can answer math (see [MathAnswers]).
+  static bool get canAnswer =>
+      OnDeviceMathRecognizer.isSupported || debugRecognizer != null;
+
+  /// Whether answers are on in settings: they're written in notes with
+  /// the math solver on (see [EditorCoreInfo.mathSolver]).
+  static bool get answersOn =>
+      debugRecognizer != null ? mathStows.answers.value : mathStows.answersNow;
+
+  /// Whether math is converted, and whether it's answered: only in
+  /// notes with the math solver on (see [EditorCoreInfo.mathSolver]).
   bool get _converts => debugRecognizer != null
       ? mathStows.autoConvert.value
       : mathStows.autoConvertsNow;
-  bool get _answers =>
-      debugRecognizer != null ? mathStows.answers.value : mathStows.answersNow;
+  bool get _answers => editor.coreInfo.mathSolver && answersOn;
   bool get _enabled => _converts || _answers;
 
   /// The note's handwritten calculations and their answers.
@@ -135,11 +144,14 @@ class MathAutoConverter {
 
   /// Call when [stroke] has been added to the note.
   void onStrokeAdded(Stroke stroke) {
-    if (!_checkedModel && debugRecognizer == null) {
-      _checkedModel = true;
-      unawaited(mathStows.downloadModelIfNeeded());
+    if (!isCandidate(stroke)) return;
+    if (!_enabled) {
+      // Kept, unread, in case the math solver is turned on.
+      _addCandidate(stroke);
+      _new.add(stroke);
+      return;
     }
-    if (!_enabled || !isCandidate(stroke)) return;
+    _downloadModel();
     unawaited(_warmUp());
     // A stroke next to a calculation may change it: read them together.
     if (_answers) {
@@ -165,6 +177,24 @@ class MathAutoConverter {
     } else {
       _schedule();
     }
+  }
+
+  /// Call when the math solver is turned on or off for this note
+  /// (see [EditorCoreInfo.mathSolver]). Turning it on answers what was
+  /// written since the note was opened.
+  void onSolverChanged() {
+    if (!_answers) return;
+    _downloadModel();
+    unawaited(_warmUp());
+    onNoteChanged();
+    if (_new.isNotEmpty) _schedule(Duration.zero);
+  }
+
+  /// Downloads the on-device model the first time it's needed.
+  void _downloadModel() {
+    if (_checkedModel || debugRecognizer != null) return;
+    _checkedModel = true;
+    unawaited(mathStows.downloadModelIfNeeded());
   }
 
   void _startAnswerPause() {

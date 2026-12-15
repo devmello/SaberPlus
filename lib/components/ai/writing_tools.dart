@@ -14,6 +14,7 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/handwriting/convert_to_text.dart';
 import 'package:saber/components/handwriting/handwriting_dialogs.dart';
+import 'package:saber/components/math/math_solver_switch.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/ai/ai_client.dart';
 import 'package:saber/data/ai/ai_prefs.dart';
@@ -957,6 +958,10 @@ class _WritingToolsButtonState extends State<WritingToolsButton> {
               contentPadding: .zero,
             ),
           ),
+        if (MathSolverSwitch.isShown) ...[
+          const PopupMenuDivider(),
+          MathSolverSwitch.menuItem(widget.editor),
+        ],
       ],
     );
   }

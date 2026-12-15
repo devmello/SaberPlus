@@ -452,6 +452,9 @@ math:
     copyLatex: Copy LaTeX
     typeLatex: Type LaTeX instead
     openSettings: Open settings
+  solver:
+    title: Math solver
+    offInSettings: Turn on on-device math and Answers in settings first
   errors:
     title: Couldn't convert math
     notSetUp: Math recognition isn't set up. In Settings, choose a backend or download the on-device model. Or type the LaTeX yourself.
@@ -511,7 +514,7 @@ math:
     autoConvert: Convert automatically
     autoConvertDescription: When you pause writing, handwriting that is clearly math becomes an equation. Undo brings the ink back. Anything uncertain is left for you to convert.
     answers: Answers
-    answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit."
+    answersDescription: "Write a calculation ending in = and pause: the answer appears in your handwriting. Define variables like x = 5 to use below. Answers update as you edit. Works in notes where you turn on the math solver, in the ✨ menu."
     solve: Solve equations
     solveDescription: "With Answers on, write an equation with one unknown, like 2x + 3 = 7, and pause: the solution appears after it. Steps that repeat the same solution are left alone."
 tables:
