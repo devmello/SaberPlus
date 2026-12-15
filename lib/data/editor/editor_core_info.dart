@@ -98,8 +98,18 @@ class EditorCoreInfo {
 
   /// The note's tags, saved under [NoteTags.key].
   List<String> tags = const [];
+
   /// Audio recorded with this note (fork feature, see [AudioRecording]).
   var recordings = <AudioRecording>[];
+
+  /// Whether the math solver answers handwritten math in this note (fork
+  /// feature, see `MathAnswers`). Off by default.
+  var mathSolver = false;
+
+  /// The root key of the note file for [mathSolver], saved only when
+  /// it's on. Older versions ignore it when they open a note, and drop
+  /// it if they save the note again.
+  static const mathSolverKey = 'mathSolver';
 
   static final placeholder =
       EditorCoreInfo._(
@@ -237,6 +247,7 @@ class EditorCoreInfo {
         onlyFirstPage: onlyFirstPage,
       )
       ..recordings = AudioRecording.listFromJson(json[AudioRecording.key])
+      ..mathSolver = json[mathSolverKey] == true
       .._applyRecordingStrokeTimes()
       .._sortStrokes();
   }
@@ -532,6 +543,7 @@ class EditorCoreInfo {
         assets: assets,
         sbnPath: filePath,
       ),
+      if (mathSolver) mathSolverKey: true,
     };
 
     return (json, assets);
@@ -618,6 +630,6 @@ class EditorCoreInfo {
       initialViewport: initialViewport,
       tags: tags,
       assetCache: assetCache,
-    );
+    )..mathSolver = mathSolver;
   }
 }

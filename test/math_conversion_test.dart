@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:bson/bson.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:image/image.dart' as img;
@@ -15,6 +16,7 @@ import 'package:saber/components/math/math_answers.dart';
 import 'package:saber/components/math/math_auto_converter.dart';
 import 'package:saber/components/math/math_conversion.dart';
 import 'package:saber/components/math/math_edit_dialog.dart';
+import 'package:saber/components/math/math_solver_switch.dart';
 import 'package:saber/components/math/math_typesetter.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
@@ -56,10 +58,12 @@ Stroke _stroke(
 }
 
 /// Pumps an editor. Animations are off, as in screenshots, unless
-/// [animations] is true.
+/// [animations] is true. Most tests here are about answers, so the note's
+/// math solver is on unless [mathSolver] is false.
 Future<EditorState> _pumpEditor(
   WidgetTester tester, {
   bool animations = false,
+  bool mathSolver = true,
 }) async {
   setupMockPathProvider();
   setupMockPrinting();
@@ -80,6 +84,7 @@ Future<EditorState> _pumpEditor(
     ),
   );
   final editor = tester.state<EditorState>(find.byType(Editor));
+  editor.coreInfo.mathSolver = mathSolver;
   addTearDown(editor.cancelAutosaveAndMarkSaved);
   addTearDown(Select.currentSelect.unselect);
   return editor;
@@ -1267,6 +1272,179 @@ void main() {
       expect(page.strokes, isEmpty);
       expect((page.images.single as MathEditorImage).latex, r'12\times4=');
       expect(MathNoteLines.hasLines(page), isFalse);
+    });
+  });
+
+  group('Math solver switch', () {
+    MathRecognition read(String latex) =>
+        MathRecognition(latex: latex, confidence: 0.99, engine: 'mock');
+
+    void useRecognizer(List<Object> results) {
+      MathAutoConverter.debugRecognizer = MockMathRecognizer(results);
+      MathAnswers.debugGlyphs = HandwritingGlyphs.builtIn();
+      addTearDown(() {
+        MathAutoConverter.debugRecognizer = null;
+        MathAnswers.debugGlyphs = null;
+      });
+    }
+
+    /// Writes an X on the first page, as the pen tool would.
+    List<Stroke> write(EditorState editor) {
+      final page = editor.coreInfo.pages.first;
+      final strokes = [
+        _stroke([const Offset(100, 100), const Offset(160, 160)]),
+        _stroke([const Offset(100, 160), const Offset(160, 100)]),
+      ];
+      for (final stroke in strokes) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter
+          ..onStrokeAdded(stroke)
+          ..onNoteChanged(); // as the editor's autosave does
+      }
+      return strokes;
+    }
+
+    Future<void> pause(WidgetTester tester) async {
+      await tester.pump(MathAutoConverter.pause);
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+    }
+
+    testGoldens('is off in a new note: nothing is answered', (tester) async {
+      final editor = await _pumpEditor(tester, mathSolver: false);
+      useRecognizer([read('2+3=')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+
+      expect(page.strokes, unorderedEquals(ink), reason: 'no answer');
+      expect(MathNoteLines.hasLines(page), isFalse);
+    });
+
+    testGoldens('turned on, answers what was already written', (tester) async {
+      final editor = await _pumpEditor(tester, mathSolver: false);
+      useRecognizer([read('2+3=')]);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await pause(tester);
+      expect(MathNoteLines.hasLines(page), isFalse);
+
+      MathSolverSwitch.set(editor, true);
+      await pause(tester);
+
+      expect(editor.coreInfo.mathSolver, isTrue);
+      expect(MathNoteLines.of(page).single.shown, '5');
+      expect(editor.history.canUndo, isFalse, reason: 'not an undo step');
+      expect(editor.history.isCurrentStateSaved, isFalse, reason: 'saved');
+    });
+
+    testGoldens('turned off, stops answering', (tester) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2+3=')]);
+      MathSolverSwitch.set(editor, false);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+
+      expect(editor.coreInfo.mathSolver, isFalse);
+      expect(page.strokes, unorderedEquals(ink), reason: 'no answer');
+    });
+
+    testGoldens('is in the writing tools menu', (tester) async {
+      final editor = await _pumpEditor(tester, mathSolver: false);
+      useRecognizer([read('1')]);
+
+      await tester.tap(find.byTooltip(t.ai.tools));
+      await tester.pumpAndSettle();
+      final item = find.widgetWithText(ListTile, t.math.solver.title);
+      expect(item, findsOneWidget);
+      expect(
+        tester
+            .widget<Switch>(
+              find.descendant(of: item, matching: find.byType(Switch)),
+            )
+            .value,
+        isFalse,
+      );
+
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      expect(editor.coreInfo.mathSolver, isTrue);
+      expect(item, findsNothing, reason: 'the menu closed');
+
+      await tester.tap(find.byTooltip(t.ai.tools));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Switch>(
+              find.descendant(
+                of: find.widgetWithText(ListTile, t.math.solver.title),
+                matching: find.byType(Switch),
+              ),
+            )
+            .value,
+        isTrue,
+      );
+    });
+
+    testGoldens('is disabled while answers are off in settings', (
+      tester,
+    ) async {
+      await _pumpEditor(tester, mathSolver: false);
+      useRecognizer([read('1')]);
+      mathStows.answers.value = false;
+      addTearDown(() => mathStows.answers.value = true);
+
+      await tester.tap(find.byTooltip(t.ai.tools));
+      await tester.pumpAndSettle();
+      expect(find.text(t.math.solver.offInSettings), findsOneWidget);
+      expect(
+        tester
+            .widget<ListTile>(
+              find.widgetWithText(ListTile, t.math.solver.title),
+            )
+            .enabled,
+        isFalse,
+      );
+    });
+
+    group('saved format:', () {
+      Map<String, dynamic> save(EditorCoreInfo note) => BsonCodec.deserialize(
+        BsonBinary.from(note.saveToBinary(currentPageIndex: null).$1),
+      );
+
+      test('off is left out, so notes don\'t change', () {
+        final note = EditorCoreInfo(filePath: '/a');
+        expect(note.mathSolver, isFalse);
+        expect(save(note).containsKey(EditorCoreInfo.mathSolverKey), isFalse);
+      });
+
+      test('on is saved, without a newer file version', () {
+        final note = EditorCoreInfo(filePath: '/a')..mathSolver = true;
+        final json = save(note);
+        expect(json[EditorCoreInfo.mathSolverKey], isTrue);
+        expect(json['v'], EditorCoreInfo.pagedSbnVersion);
+        final loaded = EditorCoreInfo.fromJson(
+          json,
+          filePath: '/a',
+          onlyFirstPage: false,
+        );
+        expect(loaded.mathSolver, isTrue);
+        expect(loaded.copyWith().mathSolver, isTrue);
+      });
+
+      test('notes from before load with it off', () {
+        final json = save(EditorCoreInfo(filePath: '/a'))
+          ..remove(EditorCoreInfo.mathSolverKey);
+        final loaded = EditorCoreInfo.fromJson(
+          json,
+          filePath: '/a',
+          onlyFirstPage: false,
+        );
+        expect(loaded.mathSolver, isFalse);
+      });
     });
   });
 

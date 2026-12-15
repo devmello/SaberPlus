@@ -250,7 +250,7 @@ A new "Math recognition" section in Settings (a widget in a new file, one line a
 
 Handwriting is never sent anywhere until you choose the server backend and enter a URL. The on-device backend sends nothing; its only network use is downloading the model.
 
-On Android the backend list also has **On this device**, and it is the default there. It shows a *Download model* button (318 MB, from a pinned huggingface.co revision, checked against SHA-256) and, once installed, *Delete model*. With *Answers* or *Convert automatically* on, the model also downloads by itself the first time you write in a note, at most once per app run (a failed or deleted download is not retried until the app restarts). The model is stored in the app's support folder (`math/texteller3-int8/`), never in the notes folder, so it is not synced. The backend is stored as `MathBackend.onDevice`, which is appended to the enum so the stored values for Off and Server don't change.
+On Android the backend list also has **On this device**, and it is the default there. It shows a *Download model* button (318 MB, from a pinned huggingface.co revision, checked against SHA-256) and, once installed, *Delete model*. With *Convert automatically* on, or *Answers* on and the math solver on for the note, the model also downloads by itself the first time you write in the note or turn its math solver on, at most once per app run (a failed or deleted download is not retried until the app restarts). The model is stored in the app's support folder (`math/texteller3-int8/`), never in the notes folder, so it is not synced. The backend is stored as `MathBackend.onDevice`, which is appended to the enum so the stored values for Off and Server don't change.
 
 ### PDF export
 
@@ -427,6 +427,10 @@ Off by default (Settings → *Convert automatically*): handwriting stays ink, an
 ### Answers and variables
 
 Like Math Notes on iPad: write `12×4=`, pause, and `48` appears after the `=` in your handwriting. All offline, on the on-device backend only. Setting: *Answers*, on by default.
+
+**The math solver, per note.** Answers are written only in notes with the math solver on, and it's **off by default**, in new notes and in notes made before 15 Dec 2026. Turn it on or off in the ✨ (writing tools) menu in the note's top bar: *Math solver*, under the writing tools (`lib/components/math/math_solver_switch.dart`). It's shown on devices with the on-device backend (Android), and greyed out with a hint while *Answers* is off in settings or the backend isn't *On this device*. Turning it on answers what you wrote since opening the note. As always, handwriting from before the note was opened isn't read, so to get an answer for an older line, write it again. Turning it off stops answering; answers already written stay as ink. It isn't an undo step. While it's off, new strokes are only remembered (at most 200), so nothing is read and the model isn't loaded or downloaded for that note.
+
+Saved format: one root key, `"mathSolver": true`, saved only while it's on (`EditorCoreInfo.mathSolverKey`). The file version doesn't change. Older versions and upstream Saber ignore the key when they open the note and drop it if they save the note, which turns the solver off again for that note. It syncs with the note (Nextcloud, SaberPlus Sync) like the rest of the file.
 
 1. `lib/data/math/latex_calculator.dart` evaluates the recognizer's LaTeX:
    - numbers, `+ - × · ÷ /`, implied multiplication (`2x`, `2(x+1)`)
