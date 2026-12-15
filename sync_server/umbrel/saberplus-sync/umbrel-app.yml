@@ -1,0 +1,36 @@
+manifestVersion: 1
+id: saberplus-sync
+name: SaberPlus Sync
+tagline: Keep your SaberPlus notes in sync between your devices
+icon: https://raw.githubusercontent.com/devmello/SaberPlus/main/assets/icon/icon.png
+category: files
+version: "1.0.0"
+port: 47615
+description: >-
+  A home for your SaberPlus notes. SaberPlus on your phone, tablet and
+  computer syncs with it whenever it's open, so your notes are the same
+  everywhere, without Nextcloud or anyone else's server.
+
+
+  Open the app to connect a device: scan its QR code in SaberPlus on a
+  phone or tablet, or type in its address and pairing code on a computer.
+  For devices away from home, install Tailscale on this Umbrel and on
+  them, and use this Umbrel's Tailscale name as the address.
+
+
+  Notes are stored here as they are on your devices, without extra
+  encryption. Connections are plain HTTP: over Tailscale they're
+  encrypted, on your home network they aren't.
+developer: SaberPlus
+website: https://github.com/devmello/SaberPlus
+submitter: SaberPlus
+submission: https://github.com/devmello/SaberPlus
+repo: https://github.com/devmello/SaberPlus
+support: https://github.com/devmello/SaberPlus/issues
+gallery: []
+releaseNotes: >-
+  First version.
+dependencies: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""

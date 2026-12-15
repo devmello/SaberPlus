@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/settings/peer_sync_scanner.dart';
 import 'package:saber/components/settings/settings_button.dart';
 import 'package:saber/components/settings/settings_subtitle.dart';
 import 'package:saber/components/settings/settings_switch.dart';
@@ -11,88 +15,114 @@ import 'package:saber/data/peer_sync/peer_sync_engine.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/font_fallbacks.dart';
 
-/// The "Sync over Tailscale" section of the settings page: on a
-/// computer, the switch, address and pairing code; on a phone or
-/// tablet, the switch and the computer's address and code.
+/// The "SaberPlus Sync" section of the settings page: syncing with a
+/// server, and on a computer, serving its notes to your other devices.
 class PeerSyncSettings extends StatelessWidget {
-  const new({super.key, this.isServer});
+  const new({super.key, this.canServe, this.canScan});
 
-  /// Overrides [PeerSync.isServer], for tests.
-  final bool? isServer;
+  /// Overrides [PeerSync.canServe], for tests.
+  final bool? canServe;
+
+  /// Overrides whether this device can scan QR codes, for tests.
+  final bool? canScan;
+
+  Future<void> _scan(BuildContext context) async {
+    final pairing = await PeerSyncScanner.scan(context);
+    if (pairing == null) return;
+    final prefs = peerSyncStows;
+    prefs.address.value = pairing.address;
+    prefs.code.value = pairing.code;
+    unawaited(PeerSync.instance.syncNow());
+  }
 
   @override
   Widget build(BuildContext context) {
     final prefs = peerSyncStows;
     final sync = PeerSync.instance;
-    final isServer = this.isServer ?? PeerSync.isServer;
+    final canServe = this.canServe ?? PeerSync.canServe;
+    final canScan = this.canScan ?? (Platform.isAndroid || Platform.isIOS);
     return ListenableBuilder(
-      listenable: Listenable.merge([prefs.enabled, prefs.code, sync.status]),
+      listenable: Listenable.merge([
+        prefs.enabled,
+        prefs.serve,
+        prefs.serveCode,
+        sync.status,
+        sync.serverStatus,
+      ]),
       builder: (context, _) {
-        final enabled = prefs.enabled.value;
         final status = sync.status.value;
+        final serverStatus = sync.serverStatus.value;
         return Column(
           crossAxisAlignment: .stretch,
           children: [
             SettingsSubtitle(subtitle: t.peerSync.title),
-            if (isServer) ...[
+            SettingsSwitch(
+              title: t.peerSync.connect,
+              subtitle: t.peerSync.connectDescription,
+              icon: Icons.cloud_sync,
+              pref: prefs.enabled,
+            ),
+            if (prefs.enabled.value) ...[
+              if (canScan)
+                SettingsButton(
+                  title: t.peerSync.scan,
+                  subtitle: t.peerSync.scanDescription,
+                  icon: Icons.qr_code_scanner,
+                  onPressed: () => _scan(context),
+                ),
+              SettingsTextField(
+                title: t.peerSync.address,
+                subtitle: t.peerSync.addressDescription,
+                icon: Icons.dns,
+                pref: prefs.address,
+                keyboardType: .url,
+              ),
+              SettingsTextField(
+                title: t.peerSync.code,
+                subtitle: t.peerSync.codeDescription,
+                icon: Icons.key,
+                pref: prefs.code,
+              ),
+              SettingsButton(
+                title: t.peerSync.syncNow,
+                subtitle: describe(context, status),
+                icon: Icons.sync,
+                onPressed: status is PeerSyncing ? null : sync.syncNow,
+              ),
+              if (status case PeerSyncFailed(error: TooManyDeletions()))
+                SettingsButton(
+                  title: t.peerSync.deleteAnyway,
+                  icon: Icons.delete_sweep,
+                  onPressed: () => sync.syncNow(allowManyDeletions: true),
+                ),
+            ],
+            if (canServe) ...[
               SettingsSwitch(
                 title: t.peerSync.serve,
                 subtitle: t.peerSync.serveDescription,
                 icon: Icons.devices,
-                pref: prefs.enabled,
+                pref: prefs.serve,
               ),
-              if (enabled) ...[
+              if (prefs.serve.value) ...[
                 _CopyableTile(
                   icon: Icons.lan,
-                  title: describe(context, status),
-                  copy: status is PeerServing ? status.address.address : null,
+                  title: describe(context, serverStatus),
+                  copy: serverStatus is PeerServing
+                      ? serverStatus.address.address
+                      : null,
                 ),
                 _CopyableTile(
                   icon: Icons.key,
                   title: t.peerSync.code,
-                  value: prefs.code.value,
-                  copy: prefs.code.value,
+                  value: prefs.serveCode.value,
+                  copy: prefs.serveCode.value,
                 ),
                 SettingsButton(
                   title: t.peerSync.newCode,
                   subtitle: t.peerSync.newCodeDescription,
                   icon: Icons.refresh,
-                  onPressed: () => prefs.code.value = PeerCode.generate(),
+                  onPressed: () => prefs.serveCode.value = PeerCode.generate(),
                 ),
-              ],
-            ] else ...[
-              SettingsSwitch(
-                title: t.peerSync.connect,
-                subtitle: t.peerSync.connectDescription,
-                icon: Icons.devices,
-                pref: prefs.enabled,
-              ),
-              if (enabled) ...[
-                SettingsTextField(
-                  title: t.peerSync.address,
-                  subtitle: t.peerSync.addressDescription,
-                  icon: Icons.computer,
-                  pref: prefs.address,
-                  keyboardType: .url,
-                ),
-                SettingsTextField(
-                  title: t.peerSync.code,
-                  subtitle: t.peerSync.codeDescription,
-                  icon: Icons.key,
-                  pref: prefs.code,
-                ),
-                SettingsButton(
-                  title: t.peerSync.syncNow,
-                  subtitle: describe(context, status),
-                  icon: Icons.sync,
-                  onPressed: status is PeerSyncing ? null : sync.syncNow,
-                ),
-                if (status case PeerSyncFailed(error: TooManyDeletions()))
-                  SettingsButton(
-                    title: t.peerSync.deleteAnyway,
-                    icon: Icons.delete_sweep,
-                    onPressed: () => sync.syncNow(allowManyDeletions: true),
-                  ),
               ],
             ],
           ],

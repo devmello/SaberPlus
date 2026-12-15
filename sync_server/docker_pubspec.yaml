@@ -1,0 +1,12 @@
+# The pubspec for building the SaberPlus Sync server in Docker, with
+# only the files it needs (see Dockerfile). Named `saber` so their
+# `package:saber/...` imports work.
+name: saber
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  logging: 1.3.0
+  qr: 3.0.3

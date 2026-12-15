@@ -1,0 +1,7 @@
+# Only what sync_server/Dockerfile copies.
+*
+!sync_server/docker_pubspec.yaml
+!sync_server/server.dart
+!sync_server/pairing_page.dart
+!lib/data/peer_sync/peer_server.dart
+!lib/data/peer_sync/peer_store.dart

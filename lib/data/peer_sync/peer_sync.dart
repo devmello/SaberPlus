@@ -18,23 +18,28 @@ import 'package:stow_secure/stow_secure.dart';
 
 final peerSyncStows = PeerSyncStows();
 
-/// Settings for syncing with your own devices over Tailscale.
+/// Settings for SaberPlus Sync.
 ///
 /// Like `MathStows`, these live outside [Stows] to keep this feature
 /// separate from upstream Saber.
 class PeerSyncStows {
   static bool get _volatile => stows.customDataDir.volatile;
 
-  /// On a computer, whether a phone or tablet may sync with it; on a
-  /// phone or tablet, whether it syncs with a computer.
+  /// Whether this device syncs with a SaberPlus Sync server, or with a
+  /// computer that serves its notes.
   final enabled = PlainStow('peerSyncEnabled', false, volatile: _volatile);
 
-  /// On a computer, its pairing code; on a phone or tablet, the code
-  /// shown on the computer.
+  /// The server's address, see [HttpPeerStore.parseAddress].
+  final address = PlainStow('peerSyncAddress', '', volatile: _volatile);
+
+  /// The server's pairing code.
   final code = SecureStow('peerSyncCode', '', volatile: _volatile);
 
-  /// On a phone or tablet, the computer's Tailscale name or address.
-  final address = PlainStow('peerSyncAddress', '', volatile: _volatile);
+  /// On a computer, whether your other devices may sync with it.
+  final serve = PlainStow('peerSyncServe', false, volatile: _volatile);
+
+  /// On a computer, the code your other devices need to sync with it.
+  final serveCode = SecureStow('peerSyncServeCode', '', volatile: _volatile);
 }
 
 /// The notes on this device, written and deleted through [FileManager],
@@ -121,30 +126,29 @@ class PeerSyncFailed extends PeerSyncStatus {
   final Object error;
 }
 
-/// Syncs notes directly between a computer and a phone or tablet over
-/// Tailscale, without a server in between.
+/// Syncs notes with a SaberPlus Sync server, such as on an Umbrel, or
+/// with SaberPlus on a computer, without Nextcloud.
 ///
-/// The computer (macOS, Windows or Linux) serves its notes with a
-/// [PeerServer] on its Tailscale address while SaberPlus is open. The
-/// phone or tablet (Android or iOS) does the syncing, with
-/// [PeerSyncEngine]: when it opens, when you come back to it, a few
-/// seconds after you change a note, and every minute while it's open.
+/// This device does the syncing, with [PeerSyncEngine]: when SaberPlus
+/// opens, when you come back to it, a few seconds after you change a
+/// note, and every minute while it's open. A computer (macOS, Windows
+/// or Linux) can also serve its notes to your other devices, with a
+/// [PeerServer] on its Tailscale address while SaberPlus is open.
 class PeerSync {
   new _();
 
   static final instance = PeerSync._();
   static final log = Logger('PeerSync');
 
-  /// Whether this device serves its notes (a computer) or syncs with
-  /// one (a phone or tablet).
-  static bool get isServer =>
-      debugIsServer ??
-      (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
+  /// Whether this device can serve its notes: whether it's a computer.
+  static bool get canServe =>
+      Platform.isMacOS || Platform.isWindows || Platform.isLinux;
 
-  @visibleForTesting
-  static bool? debugIsServer;
-
+  /// How syncing with the server is going.
   final status = ValueNotifier<PeerSyncStatus>(const PeerSyncOff());
+
+  /// How serving this computer's notes is going.
+  final serverStatus = ValueNotifier<PeerSyncStatus>(const PeerSyncOff());
 
   var _started = false;
 
@@ -154,25 +158,28 @@ class PeerSync {
     final prefs = peerSyncStows;
     await Future.wait([
       prefs.enabled.waitUntilRead(),
-      prefs.code.waitUntilRead(),
       prefs.address.waitUntilRead(),
+      prefs.code.waitUntilRead(),
+      prefs.serve.waitUntilRead(),
+      prefs.serveCode.waitUntilRead(),
     ]);
-    for (final pref in [prefs.enabled, prefs.code, prefs.address]) {
-      pref.addListener(isServer ? _updateServer : _settingsChanged);
+    for (final pref in [prefs.enabled, prefs.address, prefs.code]) {
+      pref.addListener(_settingsChanged);
     }
-    if (isServer) {
+    _lifecycle = AppLifecycleListener(
+      onResume: () => _syncSoon(.zero),
+      onPause: () => _periodic?.cancel(),
+    );
+    _updateClient();
+    if (prefs.enabled.value) unawaited(syncNow());
+    if (canServe) {
+      prefs.serve.addListener(_updateServer);
+      prefs.serveCode.addListener(_updateServer);
       await _updateServer();
-    } else {
-      _lifecycle = AppLifecycleListener(
-        onResume: () => _syncSoon(.zero),
-        onPause: () => _periodic?.cancel(),
-      );
-      _updateClient();
-      if (peerSyncStows.enabled.value) unawaited(syncNow());
     }
   }
 
-  // The computer
+  // Serving this computer's notes
 
   PeerServer? _server;
   Timer? _retry;
@@ -189,42 +196,42 @@ class PeerSync {
   Future<void> _updateServerNow() async {
     final prefs = peerSyncStows;
     _retry?.cancel();
-    if (!prefs.enabled.value) {
+    if (!prefs.serve.value) {
       await _server?.close();
       _server = null;
-      status.value = const PeerSyncOff();
+      serverStatus.value = const PeerSyncOff();
       return;
     }
-    if (prefs.code.value.isEmpty) {
+    if (prefs.serveCode.value.isEmpty) {
       // Its listener calls this again.
-      prefs.code.value = PeerCode.generate();
+      prefs.serveCode.value = PeerCode.generate();
       return;
     }
 
     final address = await findTailscaleAddress();
     if (_server case final server?) {
       if (server.address == address) {
-        server.code = prefs.code.value;
+        server.code = prefs.serveCode.value;
         return;
       }
       await server.close();
       _server = null;
     }
     if (address == null) {
-      status.value = const PeerNoTailscale();
+      serverStatus.value = const PeerNoTailscale();
       _retry = Timer(retryEvery, _updateServer);
       return;
     }
     try {
       _server = await PeerServer.start(
         store: NotesStore(),
-        code: prefs.code.value,
+        code: prefs.serveCode.value,
         address: address,
       );
-      status.value = PeerServing(address, _server!.port);
+      serverStatus.value = PeerServing(address, _server!.port);
     } on SocketException catch (e) {
       log.warning('Failed to serve notes on $address', e);
-      status.value = PeerServerFailed(e);
+      serverStatus.value = PeerServerFailed(e);
       _retry = Timer(retryEvery, _updateServer);
     }
   }
@@ -251,7 +258,7 @@ class PeerSync {
     return null;
   }
 
-  // The phone or tablet
+  // Syncing with the server
 
   AppLifecycleListener? _lifecycle;
   StreamSubscription<FileOperation>? _writes;
@@ -304,12 +311,11 @@ class PeerSync {
     _restartPeriodic();
   }
 
-  /// Syncs with the computer now, or once the sync that's running ends.
+  /// Syncs with the server now, or once the sync that's running ends.
   ///
   /// A sync that would delete most notes on either side stops with
   /// [TooManyDeletions] unless [allowManyDeletions].
   Future<void> syncNow({bool allowManyDeletions = false}) async {
-    if (isServer) return;
     if (_syncing) {
       _again = true;
       return;
@@ -359,6 +365,12 @@ class PeerSync {
 
   @visibleForTesting
   Future<void> stop() async {
+    final prefs = peerSyncStows;
+    for (final pref in [prefs.enabled, prefs.address, prefs.code]) {
+      pref.removeListener(_settingsChanged);
+    }
+    prefs.serve.removeListener(_updateServer);
+    prefs.serveCode.removeListener(_updateServer);
     _lifecycle?.dispose();
     await _writes?.cancel();
     _periodic?.cancel();
@@ -370,10 +382,10 @@ class PeerSync {
   }
 }
 
-/// What a phone or tablet and the computer [peer] both had after their
-/// last sync, see [PeerSyncEngine.sync]. Kept outside the notes folder
-/// so it isn't synced, and only for one computer and one notes
-/// [folder]: with another, nothing is known and nothing is deleted.
+/// What this device and the server [peer] both had after their last
+/// sync, see [PeerSyncEngine.sync]. Kept outside the notes folder so it
+/// isn't synced, and only for one server and one notes [folder]: with
+/// another, nothing is known and nothing is deleted.
 class PeerSyncIndex {
   new _(this._file, this.peer, this.folder, this.files);
 

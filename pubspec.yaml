@@ -182,6 +182,12 @@ dependencies:
   record: ^7.2.0
   just_audio: ^0.10.6
 
+  # SaberPlus Sync (fork feature): the pairing QR code on the server's
+  # page (sync_server/pairing_page.dart) and scanning it in the app
+  # (lib/components/settings/peer_sync_scanner.dart).
+  qr: ^3.0.0
+  mobile_scanner: ^7.5.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -691,38 +691,53 @@ class Translations$peerSync$en {
 
 	// Translations
 
-	/// en: 'Sync over Tailscale'
-	String get title => 'Sync over Tailscale';
+	/// en: 'SaberPlus Sync'
+	String get title => 'SaberPlus Sync';
 
-	/// en: 'Let your phone or tablet sync with this computer'
-	String get serve => 'Let your phone or tablet sync with this computer';
+	/// en: 'Sync with a SaberPlus server'
+	String get connect => 'Sync with a SaberPlus server';
 
-	/// en: 'Your notes sync directly with SaberPlus on your phone or tablet over Tailscale, while SaberPlus is open here. No server needed.'
-	String get serveDescription => 'Your notes sync directly with SaberPlus on your phone or tablet over Tailscale, while SaberPlus is open here. No server needed.';
+	/// en: 'Your notes sync with SaberPlus Sync on a home server like an Umbrel, or with SaberPlus on your computer, while SaberPlus is open here. No Nextcloud needed.'
+	String get connectDescription => 'Your notes sync with SaberPlus Sync on a home server like an Umbrel, or with SaberPlus on your computer, while SaberPlus is open here. No Nextcloud needed.';
 
-	/// en: 'Sync with your computer'
-	String get connect => 'Sync with your computer';
+	/// en: 'Scan QR code'
+	String get scan => 'Scan QR code';
 
-	/// en: 'Your notes sync directly with SaberPlus on your computer over Tailscale, while it's open there. No server needed.'
-	String get connectDescription => 'Your notes sync directly with SaberPlus on your computer over Tailscale, while it\'s open there. No server needed.';
+	/// en: 'Fills in the address and code from the server's page'
+	String get scanDescription => 'Fills in the address and code from the server\'s page';
 
-	/// en: 'Computer's address'
-	String get address => 'Computer\'s address';
+	/// en: 'Point the camera at the QR code on your SaberPlus Sync server's page'
+	String get scanHint => 'Point the camera at the QR code on your SaberPlus Sync server\'s page';
 
-	/// en: 'Its Tailscale name or IP address, shown in SaberPlus's settings on the computer'
-	String get addressDescription => 'Its Tailscale name or IP address, shown in SaberPlus\'s settings on the computer';
+	/// en: 'That's not a SaberPlus pairing code. Look for the one on your SaberPlus Sync server's page.'
+	String get notPairing => 'That\'s not a SaberPlus pairing code. Look for the one on your SaberPlus Sync server\'s page.';
+
+	/// en: 'Couldn't use the camera: $message'
+	String cameraFailed({required Object message}) => 'Couldn\'t use the camera: ${message}';
+
+	/// en: 'Server's address'
+	String get address => 'Server\'s address';
+
+	/// en: 'Its Tailscale name or IP address, and port, as shown on the server's page or in SaberPlus's settings on the computer'
+	String get addressDescription => 'Its Tailscale name or IP address, and port, as shown on the server\'s page or in SaberPlus\'s settings on the computer';
 
 	/// en: 'Pairing code'
 	String get code => 'Pairing code';
 
-	/// en: 'Shown in SaberPlus's settings on the computer'
-	String get codeDescription => 'Shown in SaberPlus\'s settings on the computer';
+	/// en: 'Shown on the server's page or in SaberPlus's settings on the computer'
+	String get codeDescription => 'Shown on the server\'s page or in SaberPlus\'s settings on the computer';
+
+	/// en: 'Let your other devices sync with this computer'
+	String get serve => 'Let your other devices sync with this computer';
+
+	/// en: 'Your notes sync directly with SaberPlus on your other devices over Tailscale, while SaberPlus is open here. No server needed.'
+	String get serveDescription => 'Your notes sync directly with SaberPlus on your other devices over Tailscale, while SaberPlus is open here. No server needed.';
 
 	/// en: 'New pairing code'
 	String get newCode => 'New pairing code';
 
-	/// en: 'Your phone or tablet needs the new code to sync again'
-	String get newCodeDescription => 'Your phone or tablet needs the new code to sync again';
+	/// en: 'Your other devices need the new code to sync again'
+	String get newCodeDescription => 'Your other devices need the new code to sync again';
 
 	/// en: 'Copy'
 	String get copy => 'Copy';
@@ -2668,23 +2683,23 @@ class Translations$peerSync$status$en {
 	/// en: 'Synced at $time: $sent sent, $received received, $deleted deleted'
 	String synced({required Object time, required Object sent, required Object received, required Object deleted}) => 'Synced at ${time}: ${sent} sent, ${received} received, ${deleted} deleted';
 
-	/// en: 'Fill in the computer's address and pairing code'
-	String get notSetUp => 'Fill in the computer\'s address and pairing code';
+	/// en: 'Fill in the server's address and pairing code'
+	String get notSetUp => 'Fill in the server\'s address and pairing code';
 
-	/// en: 'Couldn't reach the computer. Make sure SaberPlus is open there and Tailscale is on on both devices.'
-	String get unreachable => 'Couldn\'t reach the computer. Make sure SaberPlus is open there and Tailscale is on on both devices.';
+	/// en: 'Couldn't reach the server. Make sure it's on, or SaberPlus is open on the computer, and that this device can reach it, for example over Tailscale.'
+	String get unreachable => 'Couldn\'t reach the server. Make sure it\'s on, or SaberPlus is open on the computer, and that this device can reach it, for example over Tailscale.';
 
-	/// en: 'The pairing code doesn't match the one on the computer'
-	String get wrongCode => 'The pairing code doesn\'t match the one on the computer';
+	/// en: 'The pairing code doesn't match the one on the server'
+	String get wrongCode => 'The pairing code doesn\'t match the one on the server';
 
-	/// en: 'The computer gave an unexpected answer ($status). Update SaberPlus on both devices.'
-	String badResponse({required Object status}) => 'The computer gave an unexpected answer (${status}). Update SaberPlus on both devices.';
+	/// en: 'The server gave an unexpected answer ($status). Update SaberPlus and the server.'
+	String badResponse({required Object status}) => 'The server gave an unexpected answer (${status}). Update SaberPlus and the server.';
 
 	/// en: 'Stopped a sync that would delete $n notes on this device. Nothing was changed.'
 	String tooManyHere({required Object n}) => 'Stopped a sync that would delete ${n} notes on this device. Nothing was changed.';
 
-	/// en: 'Stopped a sync that would delete $n notes on the computer. Nothing was changed.'
-	String tooManyThere({required Object n}) => 'Stopped a sync that would delete ${n} notes on the computer. Nothing was changed.';
+	/// en: 'Stopped a sync that would delete $n notes on the server. Nothing was changed.'
+	String tooManyThere({required Object n}) => 'Stopped a sync that would delete ${n} notes on the server. Nothing was changed.';
 
 	/// en: 'Couldn't sync: $message'
 	String failed({required Object message}) => 'Couldn\'t sync: ${message}';

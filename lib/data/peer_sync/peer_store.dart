@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 /// A file in a [PeerStore]: its path from the notes folder, starting
@@ -55,6 +56,9 @@ class FolderStore implements PeerStore {
   /// The folder, without a trailing separator.
   final String root;
 
+  /// The start of a file being written, which [list] leaves out.
+  static const _writing = '.saberplus-writing-';
+
   File fileAt(String path) {
     if (!isSafePeerPath(path)) {
       throw ArgumentError.value(path, 'path', 'Not a path in the notes folder');
@@ -69,6 +73,7 @@ class FolderStore implements PeerStore {
     final files = <String, PeerFile>{};
     await for (final entity in directory.list(recursive: true)) {
       if (entity is! File) continue;
+      if (entity.uri.pathSegments.last.startsWith(_writing)) continue;
       final path = entity.path
           .substring(root.length)
           .replaceAll(Platform.pathSeparator, '/');
@@ -81,12 +86,23 @@ class FolderStore implements PeerStore {
   @override
   Future<Uint8List> read(String path) => fileAt(path).readAsBytes();
 
+  /// Writes to a file beside [path] and then renames it, so a peer
+  /// reading [path] at the same time gets the old file or the new one,
+  /// not half of it.
   @override
   Future<void> write(String path, Uint8List bytes, DateTime modified) async {
     final file = fileAt(path);
     await file.parent.create(recursive: true);
-    await file.writeAsBytes(bytes, flush: true);
-    await file.setLastModified(modified);
+    final id = Random().nextInt(1 << 32).toRadixString(36);
+    final temp = File('${file.parent.path}/$_writing$id');
+    try {
+      await temp.writeAsBytes(bytes, flush: true);
+      await temp.setLastModified(modified);
+      await temp.rename(file.path);
+    } catch (_) {
+      if (temp.existsSync()) await temp.delete();
+      rethrow;
+    }
   }
 
   @override
