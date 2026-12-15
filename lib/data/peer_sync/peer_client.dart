@@ -11,8 +11,8 @@ sealed class PeerSyncFailure implements Exception {
   const new();
 }
 
-/// Nothing answered at the address: wrong address, the computer is
-/// asleep or SaberPlus isn't open there, or Tailscale is off.
+/// Nothing answered at the address: wrong address, the server is off
+/// (or SaberPlus isn't open on the computer), or Tailscale is off.
 class PeerUnreachable extends PeerSyncFailure {
   const new(this.cause);
   final Object cause;
@@ -20,17 +20,17 @@ class PeerUnreachable extends PeerSyncFailure {
   String toString() => 'PeerUnreachable($cause)';
 }
 
-/// The computer's address or code isn't filled in.
+/// The server's address or code isn't filled in.
 class PeerNotSetUp extends PeerSyncFailure {
   const new();
 }
 
-/// The computer has a different pairing code.
+/// The server has a different pairing code.
 class PeerWrongCode extends PeerSyncFailure {
   const new();
 }
 
-/// The computer answered something unexpected.
+/// The server answered something unexpected.
 class PeerBadResponse extends PeerSyncFailure {
   const new(this.status);
   final int status;
@@ -38,7 +38,7 @@ class PeerBadResponse extends PeerSyncFailure {
   String toString() => 'PeerBadResponse($status)';
 }
 
-/// The files on a computer running a [PeerServer].
+/// The files on a server, or a computer, running a [PeerServer].
 class HttpPeerStore implements PeerStore {
   new(this.baseUri, this.code, {this.timeout = const Duration(seconds: 20)});
 
@@ -49,17 +49,35 @@ class HttpPeerStore implements PeerStore {
 
   final _client = HttpClient();
 
-  /// The server at [address]: a Tailscale name or IP address, with
-  /// an optional port (`macbook`, `100.101.102.103:47615`,
-  /// `[fd7a:115c:a1e0::1]`). Null if it isn't one.
+  /// The server at [address]: a name or IP address, with an optional
+  /// port (`umbrel`, `100.101.102.103:47615`, `[fd7a:115c:a1e0::1]`),
+  /// or an `https://` address. Null if it isn't one.
   static Uri? parseAddress(String address) {
     address = address.trim();
+    var scheme = 'http';
+    for (final prefix in const ['http', 'https']) {
+      if (address.toLowerCase().startsWith('$prefix://')) {
+        scheme = prefix;
+        address = address.substring(prefix.length + 3);
+      }
+    }
+    if (address.endsWith('/')) {
+      address = address.substring(0, address.length - 1);
+    }
     if (address.isEmpty || address.contains('/') || address.contains('@')) {
       return null;
     }
-    final uri = Uri.tryParse('http://$address');
-    if (uri == null || uri.host.isEmpty || uri.path.isNotEmpty) return null;
-    return uri.replace(port: uri.hasPort ? uri.port : PeerServer.defaultPort);
+    final uri = Uri.tryParse('$scheme://$address');
+    if (uri == null ||
+        uri.host.isEmpty ||
+        uri.path.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return null;
+    }
+    // Uri drops a scheme's own port (80, 443), so look for one here.
+    if (RegExp(r':\d+$').hasMatch(address) || scheme == 'https') return uri;
+    return uri.replace(port: PeerServer.defaultPort);
   }
 
   void close() => _client.close(force: true);

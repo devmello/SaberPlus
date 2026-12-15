@@ -1,0 +1,54 @@
+name: Build SaberPlus Sync server image
+
+on:
+  push:
+    tags:
+      - "sync-server-v*"
+    branches:
+      - main
+    paths:
+      - sync_server/**
+      - lib/data/peer_sync/peer_server.dart
+      - lib/data/peer_sync/peer_store.dart
+      - .github/workflows/sync_server.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    if: github.repository == 'devmello/SaberPlus'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/saberplus-sync
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+            type=match,pattern=sync-server-v(.*),group=1
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: sync_server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          pull: true
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

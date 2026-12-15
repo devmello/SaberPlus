@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:stow/stow.dart';
 
-/// A text field for a [String] setting, saved as you type.
+/// A text field for a [String] setting, saved as you type, and showing
+/// the setting's new value when something else changes it.
 class SettingsTextField extends StatefulWidget {
   const new({
     super.key,
@@ -27,9 +28,16 @@ class SettingsTextField extends StatefulWidget {
 class _SettingsTextFieldState extends State<SettingsTextField> {
   late final controller = TextEditingController(text: widget.pref.value);
 
+  void _prefChanged() {
+    if (controller.text != widget.pref.value) {
+      controller.text = widget.pref.value;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.pref.addListener(_prefChanged);
     if (!widget.pref.loaded) {
       widget.pref.waitUntilRead().then((_) {
         if (mounted && controller.text.isEmpty) {
@@ -41,6 +49,7 @@ class _SettingsTextFieldState extends State<SettingsTextField> {
 
   @override
   void dispose() {
+    widget.pref.removeListener(_prefChanged);
     controller.dispose();
     super.dispose();
   }

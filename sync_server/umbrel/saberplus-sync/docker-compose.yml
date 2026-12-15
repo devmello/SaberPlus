@@ -1,0 +1,18 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: saberplus-sync_server_1
+      APP_PORT: 47615
+      # The page, which shows the pairing code, stays behind Umbrel's
+      # login; devices sync through this path with the pairing code.
+      PROXY_AUTH_WHITELIST: "/saberplus/v1/*"
+
+  server:
+    image: ghcr.io/devmello/saberplus-sync:1.0.0
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    volumes:
+      - ${APP_DATA_DIR}/data:/data

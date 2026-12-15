@@ -42,6 +42,37 @@ abstract final class PeerCode {
   }
 }
 
+/// A server's address and pairing code, as its pairing QR code holds
+/// them: `saberplus-sync://pair?address=<address>&code=<code>`.
+class PeerPairing {
+  const new(this.address, this.code);
+
+  static const scheme = 'saberplus-sync';
+
+  /// As you'd type it into SaberPlus, see `HttpPeerStore.parseAddress`.
+  final String address;
+  final String code;
+
+  Uri toUri() => Uri(
+    scheme: scheme,
+    host: 'pair',
+    queryParameters: {'address': address, 'code': code},
+  );
+
+  /// The pairing in [text], or null if it isn't one.
+  static PeerPairing? tryParse(String text) {
+    final uri = Uri.tryParse(text.trim());
+    if (uri == null || uri.scheme != scheme || uri.host != 'pair') return null;
+    final address = uri.queryParameters['address']?.trim() ?? '';
+    final code = uri.queryParameters['code']?.trim() ?? '';
+    if (address.isEmpty || PeerCode.normalize(code).length != 12) return null;
+    return PeerPairing(address, code);
+  }
+
+  @override
+  String toString() => 'PeerPairing($address)';
+}
+
 /// Whether [address] is this device or on a tailnet: Tailscale gives
 /// devices addresses in 100.64.0.0/10 and fd7a:115c:a1e0::/48.
 bool isTailnetOrLoopback(InternetAddress address) {
@@ -60,9 +91,9 @@ bool isTailnetOrLoopback(InternetAddress address) {
   };
 }
 
-/// Serves a [PeerStore] to the peer that has [code], for
-/// `HttpPeerStore`. Only connections from this device or a tailnet
-/// are answered: Tailscale encrypts them, so plain HTTP is enough.
+/// Serves a [PeerStore] to the peers that have [code], for
+/// `HttpPeerStore`. A computer answers only connections from itself or
+/// its tailnet, which Tailscale encrypts, so plain HTTP is enough.
 ///
 /// - `GET  /saberplus/v1/files`: every file, as JSON `[{p, m, s}]`.
 /// - `GET  /saberplus/v1/file?path=`: a file's bytes.
@@ -71,16 +102,19 @@ bool isTailnetOrLoopback(InternetAddress address) {
 ///
 /// Every request has the header `Authorization: Bearer <code>`.
 class PeerServer {
-  new _(this._server, this.store, this.code);
+  new _(this._server, this.store, this.code, this._allowFrom, this._others);
 
   static final log = Logger('PeerServer');
 
   static const defaultPort = 47615;
+  static const apiPath = '/saberplus/v1/';
   static const filesPath = '/saberplus/v1/files';
   static const filePath = '/saberplus/v1/file';
 
   final HttpServer _server;
   final PeerStore store;
+  final bool Function(InternetAddress remote) _allowFrom;
+  final Future<void> Function(HttpRequest request)? _others;
 
   /// The pairing code a peer must send.
   String code;
@@ -88,14 +122,25 @@ class PeerServer {
   InternetAddress get address => _server.address;
   int get port => _server.port;
 
+  /// Serves [store] on [address]:[port] to connections that
+  /// [allowFrom] allows. Requests outside [apiPath] go to
+  /// [otherRequests], if given.
   static Future<PeerServer> start({
     required PeerStore store,
     required String code,
     required InternetAddress address,
     int port = defaultPort,
+    bool Function(InternetAddress remote) allowFrom = isTailnetOrLoopback,
+    Future<void> Function(HttpRequest request)? otherRequests,
   }) async {
     final server = await HttpServer.bind(address, port);
-    final peerServer = PeerServer._(server, store, code);
+    final peerServer = PeerServer._(
+      server,
+      store,
+      code,
+      allowFrom,
+      otherRequests,
+    );
     server.listen(peerServer._handle);
     return peerServer;
   }
@@ -106,8 +151,12 @@ class PeerServer {
     final response = request.response;
     try {
       final remote = request.connectionInfo?.remoteAddress;
-      if (remote == null || !isTailnetOrLoopback(remote)) {
+      if (remote == null || !_allowFrom(remote)) {
         return await _end(response, HttpStatus.forbidden);
+      }
+      if (_others case final others?
+          when !request.uri.path.startsWith(apiPath)) {
+        return await others(request);
       }
       final auth = request.headers.value(HttpHeaders.authorizationHeader);
       if (auth == null ||

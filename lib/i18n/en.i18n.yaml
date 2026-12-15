@@ -729,17 +729,22 @@ audio:
     autoTranscribe: Transcribe automatically
     autoTranscribeDescription: Transcribe new recordings when they stop, if the model is downloaded
 peerSync:
-  title: Sync over Tailscale
-  serve: Let your phone or tablet sync with this computer
-  serveDescription: Your notes sync directly with SaberPlus on your phone or tablet over Tailscale, while SaberPlus is open here. No server needed.
-  connect: Sync with your computer
-  connectDescription: Your notes sync directly with SaberPlus on your computer over Tailscale, while it's open there. No server needed.
-  address: Computer's address
-  addressDescription: Its Tailscale name or IP address, shown in SaberPlus's settings on the computer
+  title: SaberPlus Sync
+  connect: Sync with a SaberPlus server
+  connectDescription: Your notes sync with SaberPlus Sync on a home server like an Umbrel, or with SaberPlus on your computer, while SaberPlus is open here. No Nextcloud needed.
+  scan: Scan QR code
+  scanDescription: Fills in the address and code from the server's page
+  scanHint: Point the camera at the QR code on your SaberPlus Sync server's page
+  notPairing: That's not a SaberPlus pairing code. Look for the one on your SaberPlus Sync server's page.
+  cameraFailed: "Couldn't use the camera: $message"
+  address: Server's address
+  addressDescription: Its Tailscale name or IP address, and port, as shown on the server's page or in SaberPlus's settings on the computer
   code: Pairing code
-  codeDescription: Shown in SaberPlus's settings on the computer
+  codeDescription: Shown on the server's page or in SaberPlus's settings on the computer
+  serve: Let your other devices sync with this computer
+  serveDescription: Your notes sync directly with SaberPlus on your other devices over Tailscale, while SaberPlus is open here. No server needed.
   newCode: New pairing code
-  newCodeDescription: Your phone or tablet needs the new code to sync again
+  newCodeDescription: Your other devices need the new code to sync again
   copy: Copy
   copied: Copied
   syncNow: Sync now
@@ -750,11 +755,11 @@ peerSync:
     syncing: Syncing…
     neverSynced: Not synced yet
     synced: 'Synced at $time: $sent sent, $received received, $deleted deleted'
-    notSetUp: Fill in the computer's address and pairing code
-    unreachable: Couldn't reach the computer. Make sure SaberPlus is open there and Tailscale is on on both devices.
-    wrongCode: The pairing code doesn't match the one on the computer
-    badResponse: 'The computer gave an unexpected answer ($status). Update SaberPlus on both devices.'
+    notSetUp: Fill in the server's address and pairing code
+    unreachable: Couldn't reach the server. Make sure it's on, or SaberPlus is open on the computer, and that this device can reach it, for example over Tailscale.
+    wrongCode: The pairing code doesn't match the one on the server
+    badResponse: 'The server gave an unexpected answer ($status). Update SaberPlus and the server.'
     tooManyHere: Stopped a sync that would delete $n notes on this device. Nothing was changed.
-    tooManyThere: Stopped a sync that would delete $n notes on the computer. Nothing was changed.
+    tooManyThere: Stopped a sync that would delete $n notes on the server. Nothing was changed.
     failed: "Couldn't sync: $message"
   deleteAnyway: Sync and delete them

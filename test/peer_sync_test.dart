@@ -14,6 +14,7 @@ import 'package:saber/data/peer_sync/peer_sync.dart';
 import 'package:saber/data/peer_sync/peer_sync_engine.dart';
 import 'package:saber/i18n/strings.g.dart';
 
+import '../sync_server/pairing_page.dart';
 import 'utils/test_mock_channel_handlers.dart';
 
 void main() {
@@ -296,7 +297,18 @@ void main() {
     );
     expect(parse('100.101.102.103:8000'), 'http://100.101.102.103:8000');
     expect(parse('[fd7a:115c:a1e0::1]'), 'http://[fd7a:115c:a1e0::1]:47615');
-    for (final address in ['', 'http://macbook', 'macbook/x', 'a@macbook']) {
+    expect(HttpPeerStore.parseAddress('HTTP://umbrel:80')?.port, 80);
+    expect(parse('http://umbrel/'), 'http://umbrel:47615');
+    expect(parse('https://notes.example.com/'), 'https://notes.example.com');
+    expect(parse('https://umbrel.ts.net:8443'), 'https://umbrel.ts.net:8443');
+    for (final address in [
+      '',
+      'macbook/x',
+      'a@macbook',
+      'ftp://macbook',
+      'https://notes.example.com/sync',
+      'umbrel?a=1',
+    ]) {
       expect(parse(address), isNull, reason: address);
     }
   });
@@ -355,8 +367,7 @@ void main() {
     expect(await load('macbook:47615', '/b'), isEmpty);
   });
 
-  test('PeerSync syncs this phone with the computer', () async {
-    PeerSync.debugIsServer = false;
+  test('PeerSync syncs this device with the server', () async {
     PeerSyncIndex.directory = tmp;
     await FileManager.init(
       documentsDirectory: phone.root,
@@ -375,7 +386,6 @@ void main() {
     addTearDown(() async {
       await server.close();
       peerSyncStows.enabled.value = false;
-      PeerSync.debugIsServer = null;
       PeerSyncIndex.directory = null;
       PeerSync.instance.status.value = const PeerSyncOff();
     });
@@ -413,21 +423,37 @@ void main() {
   group('PeerSyncSettings', () {
     final strings = t.peerSync;
     setUp(() {
-      peerSyncStows.enabled.value = true;
-      peerSyncStows.code.value = 'ABCD-EFGH-JK01';
-      peerSyncStows.address.value = 'macbook';
+      peerSyncStows
+        ..enabled.value = true
+        ..code.value = 'ABCD-EFGH-JK01'
+        ..address.value = 'umbrel';
     });
     tearDown(() {
-      peerSyncStows.enabled.value = false;
+      peerSyncStows
+        ..enabled.value = false
+        ..serve.value = false;
       PeerSync.instance.status.value = const PeerSyncOff();
+      PeerSync.instance.serverStatus.value = const PeerSyncOff();
     });
 
-    Future<void> pump(WidgetTester tester, {required bool isServer}) async {
+    Future<void> pump(
+      WidgetTester tester, {
+      required bool canServe,
+      required bool canScan,
+    }) async {
+      tester.view
+        ..physicalSize = const Size(800, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         TranslationProvider(
           child: MaterialApp(
             home: Scaffold(
-              body: ListView(children: [PeerSyncSettings(isServer: isServer)]),
+              body: ListView(
+                children: [
+                  PeerSyncSettings(canServe: canServe, canScan: canScan),
+                ],
+              ),
             ),
           ),
         ),
@@ -435,25 +461,31 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('shows a computer its address and code', (tester) async {
-      PeerSync.instance.status.value = PeerServing(
+    testWidgets('lets a computer serve its notes too', (tester) async {
+      peerSyncStows
+        ..serve.value = true
+        ..serveCode.value = 'WXYZ-WXYZ-WXYZ';
+      PeerSync.instance.serverStatus.value = PeerServing(
         InternetAddress('100.101.102.103'),
         PeerServer.defaultPort,
       );
-      await pump(tester, isServer: true);
+      await pump(tester, canServe: true, canScan: false);
+      expect(find.text(strings.connect), findsOneWidget);
+      expect(find.text(strings.scan), findsNothing);
       expect(find.text(strings.serve), findsOneWidget);
       expect(
         find.text(strings.status.serving(address: '100.101.102.103')),
         findsOneWidget,
       );
-      expect(find.text('ABCD-EFGH-JK01'), findsOneWidget);
+      expect(find.text('WXYZ-WXYZ-WXYZ'), findsOneWidget);
 
       await tester.tap(find.text(strings.newCode));
       await tester.pump();
-      expect(find.text('ABCD-EFGH-JK01'), findsNothing);
-      expect(peerSyncStows.code.value, isNot('ABCD-EFGH-JK01'));
+      expect(find.text('WXYZ-WXYZ-WXYZ'), findsNothing);
+      expect(peerSyncStows.serveCode.value, isNot('WXYZ-WXYZ-WXYZ'));
+      expect(peerSyncStows.code.value, 'ABCD-EFGH-JK01');
 
-      PeerSync.instance.status.value = const PeerNoTailscale();
+      PeerSync.instance.serverStatus.value = const PeerNoTailscale();
       await tester.pump();
       expect(find.text(strings.status.noTailscale), findsOneWidget);
     });
@@ -462,8 +494,10 @@ void main() {
       PeerSync.instance.status.value = const PeerSyncFailed(
         TooManyDeletions(here: true, notes: 7),
       );
-      await pump(tester, isServer: false);
+      await pump(tester, canServe: false, canScan: true);
       expect(find.text(strings.connect), findsOneWidget);
+      expect(find.text(strings.scan), findsOneWidget);
+      expect(find.text(strings.serve), findsNothing);
       expect(find.widgetWithText(TextField, strings.address), findsOneWidget);
       expect(find.widgetWithText(TextField, strings.code), findsOneWidget);
       expect(find.text(strings.status.tooManyHere(n: 7)), findsOneWidget);
@@ -473,6 +507,179 @@ void main() {
       await tester.pump();
       expect(find.text(strings.status.wrongCode), findsOneWidget);
       expect(find.text(strings.deleteAnyway), findsNothing);
+
+      // A scan fills in the fields.
+      peerSyncStows.address.value = 'umbrel.tail1234.ts.net:47615';
+      await tester.pump();
+      expect(find.text('umbrel.tail1234.ts.net:47615'), findsOneWidget);
+    });
+  });
+
+  test('FolderStore writes whole files', () async {
+    await put(computer, '/a.sbn2', 'first', at(1));
+    await put(computer, '/a.sbn2', 'second', at(2));
+    expect(get(computer, '/a.sbn2'), 'second');
+    expect(File('${computer.root}/a.sbn2').lastModifiedSync(), at(2));
+    expect(Directory(computer.root).listSync().length, 1);
+
+    // A write that was cut off isn't a file to sync.
+    File('${computer.root}/.saberplus-writing-x').writeAsStringSync('half');
+    expect((await computer.list()).keys, ['/a.sbn2']);
+  });
+
+  test('PeerPairing', () {
+    const pairing = PeerPairing('umbrel.tail1234.ts.net:47615', 'ABCD-EFGH-JK01');
+    final text = pairing.toUri().toString();
+    expect(text, startsWith('saberplus-sync://pair?'));
+    final parsed = PeerPairing.tryParse(text)!;
+    expect((parsed.address, parsed.code), (pairing.address, pairing.code));
+    expect(
+      PeerPairing.tryParse(
+        const PeerPairing('https://notes.example.com', 'abcd efgh jk01')
+            .toUri()
+            .toString(),
+      )?.address,
+      'https://notes.example.com',
+    );
+    for (final text in [
+      'https://umbrel:47615',
+      'saberplus-sync://pair?address=umbrel',
+      'saberplus-sync://pair?address=umbrel&code=ABCD',
+      'saberplus-sync://other?address=umbrel&code=ABCD-EFGH-JK01',
+      'saberplus-sync://pair?address=&code=ABCD-EFGH-JK01',
+    ]) {
+      expect(PeerPairing.tryParse(text), isNull, reason: text);
+    }
+  });
+
+  test('devices sync with each other through a server', () async {
+    final server = await PeerServer.start(
+      store: computer,
+      code: 'ABCD-EFGH-JK01',
+      address: InternetAddress.loopbackIPv4,
+      port: 0,
+      allowFrom: (_) => true,
+    );
+    addTearDown(server.close);
+    final remote = HttpPeerStore(
+      Uri.parse('http://127.0.0.1:${server.port}'),
+      'ABCD-EFGH-JK01',
+    );
+    addTearDown(remote.close);
+    final mac = FolderStore('${tmp.path}/mac');
+    final macIndex = <String, int>{};
+    Future<PeerSyncResult> syncPhone() =>
+        PeerSyncEngine.sync(local: phone, remote: remote, index: index);
+    Future<PeerSyncResult> syncMac() =>
+        PeerSyncEngine.sync(local: mac, remote: remote, index: macIndex);
+
+    await put(phone, '/from phone.sbn2', 'phone', at(1));
+    await put(mac, '/from mac.sbn2', 'mac', at(2));
+    await syncPhone();
+    await syncMac();
+    await syncPhone();
+    for (final store in [phone, mac, computer]) {
+      expect(get(store, '/from phone.sbn2'), 'phone');
+      expect(get(store, '/from mac.sbn2'), 'mac');
+    }
+
+    await put(mac, '/from phone.sbn2', 'edited on the mac', at(3));
+    await mac.delete('/from mac.sbn2');
+    await syncMac();
+    final result = await syncPhone();
+    expect((result.received, result.deletedHere), (1, 1));
+    expect(get(phone, '/from phone.sbn2'), 'edited on the mac');
+    expect(get(phone, '/from mac.sbn2'), isNull);
+  });
+
+  group('PairingPage', () {
+    late PairingPage page;
+    late PeerServer server;
+    late File codeFile;
+    final http = HttpClient();
+    tearDownAll(http.close);
+
+    setUp(() async {
+      codeFile = File('${tmp.path}/data/pairing_code');
+      page = await PairingPage.open(codeFile: codeFile, store: computer);
+      server = await PeerServer.start(
+        store: computer,
+        code: page.code,
+        address: InternetAddress.loopbackIPv4,
+        port: 0,
+        allowFrom: (_) => true,
+        otherRequests: page.handle,
+      );
+      page.onNewCode = (code) => server.code = code;
+    });
+    tearDown(() => server.close());
+
+    Future<(int, String)> send(
+      String method,
+      String path, {
+      Map<String, String> headers = const {},
+    }) async {
+      final request = await http.openUrl(
+        method,
+        Uri.parse('http://127.0.0.1:${server.port}$path'),
+      );
+      request.followRedirects = false;
+      headers.forEach(request.headers.set);
+      final response = await request.close();
+      return (response.statusCode, await utf8.decodeStream(response));
+    }
+
+    test('keeps its pairing code', () async {
+      expect(PeerCode.normalize(page.code), hasLength(12));
+      expect(codeFile.readAsStringSync().trim(), page.code);
+      final again = await PairingPage.open(codeFile: codeFile, store: computer);
+      expect(again.code, page.code);
+    });
+
+    test('shows the code and a QR code', () async {
+      await put(computer, '/a.sbn2', 'a', at(1));
+      await put(computer, '/a.sbn2.p', 'preview', at(1));
+      final (status, html) = await send('GET', '/');
+      expect(status, HttpStatus.ok);
+      expect(html, contains(page.code));
+      expect(html, contains('1 note here'));
+
+      final (qrStatus, svg) = await send('GET', '/qr.svg?address=umbrel:47615');
+      expect(qrStatus, HttpStatus.ok);
+      expect(svg, startsWith('<svg'));
+      expect(svg, PairingPage.qrSvg(
+        PeerPairing('umbrel:47615', page.code).toUri().toString(),
+      ));
+      expect((await send('GET', '/qr.svg')).$1, HttpStatus.badRequest);
+      expect((await send('GET', '/nothing')).$1, HttpStatus.notFound);
+    });
+
+    test('makes a new code, only from its own page', () async {
+      final old = page.code;
+      var (status, _) = await send(
+        'POST',
+        '/new-code',
+        headers: {'Sec-Fetch-Site': 'cross-site'},
+      );
+      expect(status, HttpStatus.forbidden);
+      expect(page.code, old);
+
+      (status, _) = await send(
+        'POST',
+        '/new-code',
+        headers: {'Sec-Fetch-Site': 'same-origin'},
+      );
+      expect(status, HttpStatus.seeOther);
+      expect(page.code, isNot(old));
+      expect(codeFile.readAsStringSync().trim(), page.code);
+
+      Future<int> list(String code) async => (await send(
+        'GET',
+        PeerServer.filesPath,
+        headers: {'Authorization': 'Bearer $code'},
+      )).$1;
+      expect(await list(old), HttpStatus.unauthorized);
+      expect(await list(page.code), HttpStatus.ok);
     });
   });
 }
