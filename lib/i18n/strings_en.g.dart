@@ -56,6 +56,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$quickNote$en quickNote = Translations$quickNote$en.internal(_root);
 	late final Translations$search$en search = Translations$search$en.internal(_root);
 	late final Translations$audio$en audio = Translations$audio$en.internal(_root);
+	late final Translations$peerSync$en peerSync = Translations$peerSync$en.internal(_root);
 }
 
 // Path: common
@@ -680,6 +681,62 @@ class Translations$audio$en {
 
 	late final Translations$audio$transcript$en transcript = Translations$audio$transcript$en.internal(_root);
 	late final Translations$audio$settings$en settings = Translations$audio$settings$en.internal(_root);
+}
+
+// Path: peerSync
+class Translations$peerSync$en {
+	Translations$peerSync$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Sync over Tailscale'
+	String get title => 'Sync over Tailscale';
+
+	/// en: 'Let your phone or tablet sync with this computer'
+	String get serve => 'Let your phone or tablet sync with this computer';
+
+	/// en: 'Your notes sync directly with SaberPlus on your phone or tablet over Tailscale, while SaberPlus is open here. No server needed.'
+	String get serveDescription => 'Your notes sync directly with SaberPlus on your phone or tablet over Tailscale, while SaberPlus is open here. No server needed.';
+
+	/// en: 'Sync with your computer'
+	String get connect => 'Sync with your computer';
+
+	/// en: 'Your notes sync directly with SaberPlus on your computer over Tailscale, while it's open there. No server needed.'
+	String get connectDescription => 'Your notes sync directly with SaberPlus on your computer over Tailscale, while it\'s open there. No server needed.';
+
+	/// en: 'Computer's address'
+	String get address => 'Computer\'s address';
+
+	/// en: 'Its Tailscale name or IP address, shown in SaberPlus's settings on the computer'
+	String get addressDescription => 'Its Tailscale name or IP address, shown in SaberPlus\'s settings on the computer';
+
+	/// en: 'Pairing code'
+	String get code => 'Pairing code';
+
+	/// en: 'Shown in SaberPlus's settings on the computer'
+	String get codeDescription => 'Shown in SaberPlus\'s settings on the computer';
+
+	/// en: 'New pairing code'
+	String get newCode => 'New pairing code';
+
+	/// en: 'Your phone or tablet needs the new code to sync again'
+	String get newCodeDescription => 'Your phone or tablet needs the new code to sync again';
+
+	/// en: 'Copy'
+	String get copy => 'Copy';
+
+	/// en: 'Copied'
+	String get copied => 'Copied';
+
+	/// en: 'Sync now'
+	String get syncNow => 'Sync now';
+
+	late final Translations$peerSync$status$en status = Translations$peerSync$status$en.internal(_root);
+
+	/// en: 'Sync and delete them'
+	String get deleteAnyway => 'Sync and delete them';
 }
 
 // Path: home.tabs
@@ -2583,6 +2640,54 @@ class Translations$audio$settings$en {
 
 	/// en: 'Transcribe new recordings when they stop, if the model is downloaded'
 	String get autoTranscribeDescription => 'Transcribe new recordings when they stop, if the model is downloaded';
+}
+
+// Path: peerSync.status
+class Translations$peerSync$status$en {
+	Translations$peerSync$status$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Address: $address'
+	String serving({required Object address}) => 'Address: ${address}';
+
+	/// en: 'Tailscale isn't on. Turn it on to sync; SaberPlus keeps looking.'
+	String get noTailscale => 'Tailscale isn\'t on. Turn it on to sync; SaberPlus keeps looking.';
+
+	/// en: 'Couldn't start syncing: $message'
+	String serverFailed({required Object message}) => 'Couldn\'t start syncing: ${message}';
+
+	/// en: 'Syncing…'
+	String get syncing => 'Syncing…';
+
+	/// en: 'Not synced yet'
+	String get neverSynced => 'Not synced yet';
+
+	/// en: 'Synced at $time: $sent sent, $received received, $deleted deleted'
+	String synced({required Object time, required Object sent, required Object received, required Object deleted}) => 'Synced at ${time}: ${sent} sent, ${received} received, ${deleted} deleted';
+
+	/// en: 'Fill in the computer's address and pairing code'
+	String get notSetUp => 'Fill in the computer\'s address and pairing code';
+
+	/// en: 'Couldn't reach the computer. Make sure SaberPlus is open there and Tailscale is on on both devices.'
+	String get unreachable => 'Couldn\'t reach the computer. Make sure SaberPlus is open there and Tailscale is on on both devices.';
+
+	/// en: 'The pairing code doesn't match the one on the computer'
+	String get wrongCode => 'The pairing code doesn\'t match the one on the computer';
+
+	/// en: 'The computer gave an unexpected answer ($status). Update SaberPlus on both devices.'
+	String badResponse({required Object status}) => 'The computer gave an unexpected answer (${status}). Update SaberPlus on both devices.';
+
+	/// en: 'Stopped a sync that would delete $n notes on this device. Nothing was changed.'
+	String tooManyHere({required Object n}) => 'Stopped a sync that would delete ${n} notes on this device. Nothing was changed.';
+
+	/// en: 'Stopped a sync that would delete $n notes on the computer. Nothing was changed.'
+	String tooManyThere({required Object n}) => 'Stopped a sync that would delete ${n} notes on the computer. Nothing was changed.';
+
+	/// en: 'Couldn't sync: $message'
+	String failed({required Object message}) => 'Couldn\'t sync: ${message}';
 }
 
 // Path: sentry.consent.description
