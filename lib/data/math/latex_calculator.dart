@@ -41,18 +41,22 @@ abstract final class LatexCalculator {
     return const OtherLine();
   }
 
-  /// [value] as the answer is written: up to 10 significant digits,
-  /// without an exponent. Null if there's no sensible answer
-  /// (infinite, not a number, or too large to write out).
+  /// [value] as the answer is written: exact up to 10 significant
+  /// digits, without an exponent. A result that doesn't end by then,
+  /// like 1/3 or π, keeps 6, so it fits beside the line. Null if
+  /// there's no sensible answer (infinite, not a number, or too large
+  /// to write out).
   static String? format(double value) {
     if (!value.isFinite) return null;
     if (value.abs() < 1e-12) return '0';
     final rounded = double.parse(value.toStringAsPrecision(10));
     if (rounded.abs() >= 1e21) return null;
-    // Ten significant digits: count the digits before the point, or
-    // the zeros after it for numbers below 1.
+    final digits = _significantDigits(rounded) < 10 ? 10 : 6;
+    // That many significant digits: count the digits before the point,
+    // or the zeros after it for numbers below 1. The digits before the
+    // point are always kept.
     final magnitude = (math.log(rounded.abs()) / math.ln10).floor() + 1;
-    final decimals = (10 - magnitude).clamp(0, 20);
+    final decimals = (digits - magnitude).clamp(0, 20);
     var text = rounded.toStringAsFixed(decimals);
     if (text.contains('.')) {
       text = text.replaceFirst(RegExp(r'0+$'), '');
@@ -60,6 +64,18 @@ abstract final class LatexCalculator {
     }
     return text == '-0' ? '0' : text;
   }
+
+  /// How many of [value]'s first 10 significant digits are needed:
+  /// 2 for 2.5, 10 for 1/3.
+  static int _significantDigits(double value) => value
+      .abs()
+      .toStringAsPrecision(10)
+      .split('e')
+      .first
+      .replaceAll('.', '')
+      .replaceFirst(RegExp(r'^0+'), '')
+      .replaceFirst(RegExp(r'0+$'), '')
+      .length;
 
   /// The variable [latex] names, e.g. `x`, `x_1` or `\alpha`, or null.
   static String? _variableName(String latex) {

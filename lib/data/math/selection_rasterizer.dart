@@ -39,6 +39,13 @@ abstract final class SelectionRasterizer {
   static const paddingFraction = 0.1;
   static const minPadding = 16.0;
 
+  /// The thickest a stroke is drawn, as a fraction of the typical size
+  /// of the line's strokes. A pen that's thick for small writing blurs
+  /// it once it's scaled up (a small `+` becomes a blob that the model
+  /// misreads), so such strokes are drawn thinner. Normal writing, with
+  /// strokes 5 or more pen widths long, is drawn as it is.
+  static const maxPenFraction = 0.15;
+
   /// The strokes that can be converted: highlighter strokes are left out
   /// because they usually mark existing writing rather than being writing.
   static List<Stroke> recognizableStrokes(Iterable<Stroke> strokes) =>
@@ -59,6 +66,31 @@ abstract final class SelectionRasterizer {
       bounds = bounds?.expandToInclude(strokeBounds) ?? strokeBounds;
     }
     return bounds ?? .zero;
+  }
+
+  /// The largest pen size [rasterize] draws [strokes] with:
+  /// [maxPenFraction] of the median stroke size (the longer side of the
+  /// box around a stroke's points, without the pen width).
+  @visibleForTesting
+  static double maxPenSize(List<Stroke> strokes) {
+    final sizes = <double>[];
+    for (final stroke in strokes) {
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      final points = stroke.points;
+      if (points.isEmpty) continue;
+      var left = points.first.dx, right = left;
+      var top = points.first.dy, bottom = top;
+      for (final point in points) {
+        left = min(left, point.dx);
+        right = max(right, point.dx);
+        top = min(top, point.dy);
+        bottom = max(bottom, point.dy);
+      }
+      sizes.add(max(right - left, bottom - top));
+    }
+    if (sizes.isEmpty) return double.infinity;
+    sizes.sort();
+    return max(1.0, sizes[sizes.length ~/ 2] * maxPenFraction);
   }
 
   /// The scale from page coordinates to PNG pixels for ink of [inkSize].
@@ -96,6 +128,7 @@ abstract final class SelectionRasterizer {
     canvas.translate(-inkBounds.left, -inkBounds.top);
 
     final fill = Paint()..color = Colors.black;
+    final maxPen = maxPenSize(strokes);
     for (final stroke in strokes) {
       final outline = Paint()
         ..color = Colors.black
@@ -107,7 +140,10 @@ abstract final class SelectionRasterizer {
         case RectangleStroke():
           canvas.drawRect(stroke.rect, outline);
         default:
-          canvas.drawPath(stroke.highQualityPath, fill);
+          final drawn = stroke.options.size > maxPen
+              ? (stroke.copy()..options.size = maxPen)
+              : stroke;
+          canvas.drawPath(drawn.highQualityPath, fill);
       }
     }
 

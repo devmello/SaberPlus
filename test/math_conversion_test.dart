@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -399,7 +400,9 @@ void main() {
       for (final stroke in strokes) {
         editor.mathAutoConverter.onDrawStart();
         page.insertStroke(stroke);
-        editor.mathAutoConverter.onStrokeAdded(stroke);
+        editor.mathAutoConverter
+          ..onStrokeAdded(stroke)
+          ..onNoteChanged(); // as the editor's autosave does
       }
       return strokes;
     }
@@ -565,7 +568,9 @@ void main() {
       for (final stroke in strokes) {
         editor.mathAutoConverter.onDrawStart();
         page.insertStroke(stroke);
-        editor.mathAutoConverter.onStrokeAdded(stroke);
+        editor.mathAutoConverter
+          ..onStrokeAdded(stroke)
+          ..onNoteChanged(); // as the editor's autosave does
       }
       return strokes;
     }
@@ -587,14 +592,16 @@ void main() {
       for (final stroke in strokes) {
         editor.mathAutoConverter.onDrawStart();
         page.insertStroke(stroke);
-        editor.mathAutoConverter.onStrokeAdded(stroke);
+        editor.mathAutoConverter
+          ..onStrokeAdded(stroke)
+          ..onNoteChanged(); // as the editor's autosave does
       }
       return strokes;
     }
 
     MathNoteLine lineOf(EditorPage page, List<Stroke> ink) =>
         MathNoteLines.of(page)
-            .singleWhere((line) => line.strokes.first == ink.first);
+            .singleWhere((line) => line.strokes.contains(ink.first));
 
     testGoldens('writes the answer after =, keeping the ink', (tester) async {
       final editor = await _pumpEditor(tester);
@@ -616,6 +623,33 @@ void main() {
       expect(line.answer.every((s) => s.color == Colors.blue), isTrue);
       expect(editor.history.canUndo, isFalse, reason: 'not an undo step');
       expect(editor.history.isCurrentStateSaved, isFalse, reason: 'saved');
+    });
+
+    testGoldens('sizes the answer by the median digit, not the biggest', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('711=')]);
+      final page = editor.coreInfo.pages.first;
+      // A 7 twice as tall as the 1s.
+      final ink = [
+        _stroke(const [Offset(100, 40), Offset(130, 40), Offset(110, 160)]),
+        _stroke(const [Offset(150, 100), Offset(150, 160)]),
+        _stroke(const [Offset(170, 100), Offset(170, 160)]),
+        _stroke(const [Offset(190, 125), Offset(230, 125)]),
+        _stroke(const [Offset(190, 140), Offset(230, 140)]),
+      ];
+      for (final stroke in ink) {
+        editor.mathAutoConverter.onDrawStart();
+        page.insertStroke(stroke);
+        editor.mathAutoConverter.onStrokeAdded(stroke);
+      }
+      await pause(tester);
+
+      final line = MathNoteLines.of(page).single;
+      expect(line.shown, '711');
+      final answer = SelectionRasterizer.bounds(line.answer);
+      expect(answer.height, closeTo(60, 10), reason: 'as tall as the 1s');
     });
 
     testGoldens('removes the answer with its line, and brings it back', (
@@ -823,6 +857,50 @@ void main() {
       expect(MathNoteLines.of(page).single.shown, '2');
     });
 
+    testGoldens('reads a stroke that ends while the line is being read', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      final reads = [for (var i = 0; i < 3; i++) Completer<MathRecognition>()];
+      final recognizer = useRecognizer(reads);
+      final page = editor.coreInfo.pages.first;
+      final ink = [...write(editor), ...writeEquals(editor)];
+      await startRead(tester, recognizer);
+      expect(recognizer.inputs, hasLength(1), reason: 'read at the =');
+
+      // A slow 9: the pen is down through the next read.
+      editor.mathAutoConverter.onDrawStart();
+      reads[0].complete(read('2x=')); // thrown away
+      await _settle(tester);
+      await tester.pump(MathAutoConverter.pause);
+      await startRead(tester, recognizer);
+      expect(recognizer.inputs, hasLength(2), reason: 'read with the pen down');
+
+      final nine = _stroke([const Offset(240, 100), const Offset(240, 160)]);
+      page.insertStroke(nine);
+      editor
+          .mathAutoConverter // during that read
+        ..onStrokeAdded(nine)
+        ..onNoteChanged();
+      await tester.pump(MathAutoConverter.pause);
+      reads[1].complete(read('2x='));
+      for (var i = 0; i < 2; i++) {
+        await _settle(tester);
+      }
+      expect(lineOf(page, ink).latex, '2x=', reason: 'that read ended');
+      await startRead(tester, recognizer);
+      expect(recognizer.inputs, hasLength(3), reason: 'the 9 is read');
+      expect(recognizer.inputs.last.strokes, unorderedEquals([...ink, nine]));
+
+      reads[2].complete(read('2x=9'));
+      for (var i = 0; i < 4; i++) {
+        await _settle(tester);
+      }
+      final line = lineOf(page, ink);
+      expect(line.latex, '2x=9');
+      expect(line.shown, 'x = 4.5');
+    });
+
     testGoldens('waits the whole pause after an = when converting', (
       tester,
     ) async {
@@ -888,17 +966,97 @@ void main() {
       final editor = await _pumpEditor(tester);
       useRecognizer([read(r'12\times4=')]);
       final page = editor.coreInfo.pages.first;
-      // Written earlier, where the answer would go
-      final earlier = _stroke([const Offset(180, 110), const Offset(230, 150)]);
-      page.insertStroke(earlier);
+      // Written earlier, where the answer would go, and on the next line
+      final earlier = [
+        _stroke([const Offset(180, 110), const Offset(230, 150)]),
+        _stroke([const Offset(100, 210), const Offset(160, 250)]),
+      ];
+      earlier.forEach(page.insertStroke);
       final ink = write(editor);
       await pause(tester);
 
       final line = MathNoteLines.of(page).single;
       expect(line.shown, isNull);
       expect(line.answer, isEmpty);
-      expect(page.strokes, unorderedEquals([...ink, earlier]));
+      expect(page.strokes, unorderedEquals([...ink, ...earlier]));
     });
+
+    testGoldens('answers a calculation on its line, after the =', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read(r'12\times4=')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+
+      final line = MathNoteLines.of(page).single;
+      expect(line.shown, '48');
+      final inkBounds = SelectionRasterizer.bounds(ink);
+      final answer = SelectionRasterizer.bounds(line.answer);
+      expect(answer.left, greaterThan(inkBounds.right));
+      expect(answer.top, lessThan(inkBounds.bottom));
+    });
+
+    testGoldens("never moves a calculation's answer to the next line", (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read(r'12\times4='), read(r'12\times4=')]);
+      final page = editor.coreInfo.pages.first;
+      // Your ink after the =
+      page.insertStroke(
+        _stroke([const Offset(180, 110), const Offset(230, 150)]),
+      );
+      write(editor);
+      await pause(tester);
+      // No room before the page's edge
+      final atEdge = write(editor, left: page.size.width - 100, top: 400);
+      await pause(tester);
+
+      for (final line in MathNoteLines.of(page)) {
+        expect(line.shown, isNull);
+        expect(line.answer, isEmpty);
+      }
+      expect(lineOf(page, atEdge).latex, r'12\times4=');
+    });
+
+    testGoldens('answers a calculation with a variable on its line', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('x=4'), read('x+1=')]);
+      final page = editor.coreInfo.pages.first;
+      write(editor);
+      await pause(tester);
+      final ink = write(editor, top: 300);
+      await pause(tester);
+
+      final line = lineOf(page, ink);
+      expect(line.shown, '5');
+      final inkBounds = SelectionRasterizer.bounds(ink);
+      final answer = SelectionRasterizer.bounds(line.answer);
+      expect(answer.left, greaterThan(inkBounds.right));
+      expect(answer.top, lessThan(inkBounds.bottom));
+    });
+
+    testGoldens(
+      'writes a solution beside the equation at the bottom of the page',
+      (tester) async {
+        final editor = await _pumpEditor(tester);
+        useRecognizer([read('4x=8')]);
+        final page = editor.coreInfo.pages.first;
+        final ink = write(editor, top: page.size.height - 80);
+        await pause(tester);
+
+        final line = MathNoteLines.of(page).single;
+        expect(line.shown, 'x = 2');
+        final inkBounds = SelectionRasterizer.bounds(ink);
+        final answer = SelectionRasterizer.bounds(line.answer);
+        expect(answer.left, greaterThan(inkBounds.right));
+        expect(answer.bottom, lessThanOrEqualTo(page.size.height));
+      },
+    );
 
     testGoldens('writes answers as if by hand', (tester) async {
       final editor = await _pumpEditor(tester, animations: true);
@@ -957,7 +1115,7 @@ void main() {
       expect(page.images, isEmpty);
     });
 
-    testGoldens('solves an equation, writing the solution after it', (
+    testGoldens('solves an equation, writing the solution on the next line', (
       tester,
     ) async {
       final editor = await _pumpEditor(tester);
@@ -972,8 +1130,49 @@ void main() {
       expect(page.strokes, hasLength(ink.length + line.answer.length));
       final inkBounds = SelectionRasterizer.bounds(ink);
       final answerBounds = SelectionRasterizer.bounds(line.answer);
+      expect(answerBounds.left, closeTo(inkBounds.left, 10));
+      expect(answerBounds.top, greaterThan(inkBounds.bottom));
+      expect(answerBounds.top, lessThan(inkBounds.bottom + 60));
+    });
+
+    testGoldens('writes a solution beside the equation if your ink is below', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2x+3=7')]);
+      final page = editor.coreInfo.pages.first;
+      final below = _stroke([const Offset(100, 210), const Offset(160, 250)]);
+      page.insertStroke(below);
+      final ink = write(editor);
+      await pause(tester);
+
+      final line = MathNoteLines.of(page).single;
+      expect(line.shown, 'x = 2');
+      final inkBounds = SelectionRasterizer.bounds(ink);
+      final answerBounds = SelectionRasterizer.bounds(line.answer);
       expect(answerBounds.left, greaterThan(inkBounds.right));
       expect(answerBounds.bottom, closeTo(inkBounds.bottom, 20));
+    });
+
+    testGoldens('moves a solution that you write over', (tester) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2x+3=7'), read('hello')]);
+      final page = editor.coreInfo.pages.first;
+      final ink = write(editor);
+      await pause(tester);
+      final line = MathNoteLines.of(page).single;
+      final before = SelectionRasterizer.bounds(line.answer);
+      expect(before.top, greaterThan(SelectionRasterizer.bounds(ink).bottom));
+
+      // The next step, written where the solution is.
+      final next = write(editor, top: before.top);
+      await tester.pump();
+      final after = SelectionRasterizer.bounds(line.answer);
+      expect(line.shown, 'x = 2');
+      expect(after.left, greaterThan(SelectionRasterizer.bounds(ink).right));
+      expect(page.strokes, containsAll([...ink, ...next, ...line.answer]));
+      await pause(tester);
+      expect(line.shown, 'x = 2');
     });
 
     testGoldens('solves with the note\'s variables', (tester) async {
@@ -1012,6 +1211,28 @@ void main() {
       expect(lineOf(page, second).shown, isNull);
       expect(lineOf(page, last).shown, isNull, reason: 'a definition');
       expect(page.strokes, unorderedEquals([...first, ...second, ...last]));
+    });
+
+    testGoldens('finds the next step under a line, not beside it', (
+      tester,
+    ) async {
+      final editor = await _pumpEditor(tester);
+      useRecognizer([read('2x+3=7'), read('1+1='), read('2x=4')]);
+      final page = editor.coreInfo.pages.first;
+      final first = write(editor);
+      await pause(tester);
+      final beside = write(editor, left: 600, top: 110);
+      await pause(tester);
+      final second = write(editor, top: 300);
+      await pause(tester);
+
+      expect(lineOf(page, beside).shown, '2');
+      expect(
+        lineOf(page, first).shown,
+        isNull,
+        reason: 'the next step repeats it',
+      );
+      expect(lineOf(page, second).shown, 'x = 2');
     });
 
     testGoldens('converts equations as before when solving is off', (
