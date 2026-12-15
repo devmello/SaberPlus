@@ -108,6 +108,9 @@ class MathAutoConverter {
   /// for handwriting that has changed since.
   var _generation = 0;
 
+  /// Set when a check came due during another: it runs once that ends.
+  var _checkAgain = false;
+
   /// Whether math is converted, and whether it's answered.
   bool get _converts => debugRecognizer != null
       ? mathStows.autoConvert.value
@@ -139,7 +142,10 @@ class MathAutoConverter {
     if (!_enabled || !isCandidate(stroke)) return;
     unawaited(_warmUp());
     // A stroke next to a calculation may change it: read them together.
-    if (_answers) answers.strokesNear(stroke).forEach(_addCandidate);
+    if (_answers) {
+      answers.strokesNear(stroke).forEach(_addCandidate);
+      answers.makeRoomFor(stroke);
+    }
     _addCandidate(stroke);
     _new.add(stroke);
     final previous = _lastStroke;
@@ -238,7 +244,11 @@ class MathAutoConverter {
 
   Future<void> _check() async {
     _timer = null;
-    if (_running || !editor.mounted || _new.isEmpty) return;
+    if (!editor.mounted || _new.isEmpty) return;
+    if (_running) {
+      _checkAgain = true;
+      return;
+    }
     if (editor.currentTool == Tool.textEditing) {
       _schedule();
       return;
@@ -246,11 +256,19 @@ class MathAutoConverter {
     final recognizer = debugRecognizer ?? await mathStows.createRecognizer();
     if (recognizer == null) return; // e.g. the model is still downloading
     _running = true;
+    _checkAgain = false;
     final generation = _generation;
     final answerAfter = _answerPause?.future;
     try {
       _candidates.removeWhere((stroke) => !_isOnPage(stroke));
       _new.removeWhere((stroke) => !_isOnPage(stroke));
+      // And a line read since a stroke was added, e.g. `2x=` while you
+      // wrote the 9.
+      if (_answers) {
+        for (final stroke in _new.toList()) {
+          answers.strokesNear(stroke).forEach(_addCandidate);
+        }
+      }
       for (final group in _groups()) {
         if (generation != _generation || !editor.mounted) return;
         if (!group.any(_new.contains)) continue;
@@ -269,9 +287,13 @@ class MathAutoConverter {
       }
     } finally {
       _running = false;
-      if (generation != _generation && _new.isNotEmpty && editor.mounted) {
-        // An = written meanwhile is read at once, as it would have been.
-        _schedule(_answerPause != null ? Duration.zero : pause);
+      if (_new.isNotEmpty && editor.mounted) {
+        if (generation != _generation) {
+          // An = written meanwhile is read at once, as it would have been.
+          _schedule(_answerPause != null ? Duration.zero : pause);
+        } else if (_checkAgain) {
+          _schedule(Duration.zero); // its pause is over
+        }
       }
     }
   }

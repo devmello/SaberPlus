@@ -8,14 +8,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:perfect_freehand/perfect_freehand.dart';
+import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/math/latex_utils.dart';
 import 'package:saber/data/math/math_recognizer.dart';
 import 'package:saber/data/math/on_device_math_recognizer.dart';
 import 'package:saber/data/math/onnx_runtime.dart';
+import 'package:saber/data/math/selection_rasterizer.dart';
 import 'package:saber/data/math/texteller/texteller.dart';
 import 'package:saber/data/math/texteller/texteller_image.dart';
 import 'package:saber/data/math/texteller/texteller_model.dart';
+import 'package:sbn/has_size.dart';
 
 /// Images with TexTeller's output for them, made by the plain Python
 /// ONNX Runtime port of TexTeller in the math-to-LaTeX docs.
@@ -319,6 +325,48 @@ void main() {
         ? 'Set SABER_ONNXRUNTIME and SABER_TEXTELLER_MODEL to run'
         : false,
     () {
+      test('reads small tilted writing in a thick pen', () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        // A tilted 1+1= about 50 tall, in the default pen with pressure
+        // (about 7.4 wide), as written on the Galaxy Tab.
+        Stroke line(double x1, double y1, double x2, double y2) {
+          final stroke = Stroke(
+            color: Colors.black,
+            pressureEnabled: false,
+            options: StrokeOptions(size: 8),
+            pageIndex: 0,
+            page: const HasSize(EditorPage.defaultSize),
+            toolId: .fountainPen,
+          );
+          final from = Offset(x1, y1) / 1.44, to = Offset(x2, y2) / 1.44;
+          final n = ((to - from).distance / 2).ceil();
+          for (var i = 0; i <= n; i++) {
+            stroke.addPoint(Offset.lerp(from, to, i / n)!);
+          }
+          stroke.options.isComplete = true;
+          return stroke;
+        }
+
+        final strokes = [
+          line(895, 1219, 925, 1265),
+          line(940, 1223, 943, 1245),
+          line(931, 1235, 949, 1232),
+          line(955, 1215, 970, 1235),
+          line(982, 1199, 1009, 1192),
+          line(983, 1210, 1010, 1207),
+        ];
+        final recognizer = OnDeviceMathRecognizer(
+          modelDirectory: _modelDirectory!,
+          libraryPath: _library,
+        );
+        final raster = await SelectionRasterizer.rasterize(strokes);
+        final result = await recognizer.recognize(
+          MathInput(png: raster.png, strokes: strokes),
+        );
+        expect(result.latex, '1+1=');
+        expect(result.confidence, greaterThan(0.9));
+      });
+
       test('generates the same tokens as the Python port', () {
         final runtime = OnnxRuntime.open(_library);
         final encoder = runtime.openSession(

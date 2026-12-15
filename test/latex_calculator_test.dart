@@ -169,9 +169,17 @@ void main() {
     expect(LatexCalculator.format(48), '48');
     expect(LatexCalculator.format(-3), '-3');
     expect(LatexCalculator.format(2.5), '2.5');
-    expect(LatexCalculator.format(1 / 3), '0.3333333333');
-    expect(LatexCalculator.format(2 / 3), '0.6666666667');
-    expect(LatexCalculator.format(math.pi), '3.141592654');
+    // Results that don't end within 10 digits keep 6.
+    expect(LatexCalculator.format(1 / 3), '0.333333');
+    expect(LatexCalculator.format(2 / 3), '0.666667');
+    expect(LatexCalculator.format(math.pi), '3.14159');
+    expect(LatexCalculator.format(22 / 3), '7.33333');
+    expect(LatexCalculator.format(-22 / 3), '-7.33333');
+    expect(LatexCalculator.format(1 / 7000), '0.000142857');
+    expect(LatexCalculator.format(2e7 / 3), '6666667');
+    // Ones that do are exact.
+    expect(LatexCalculator.format(12345.67 + 1), '12346.67');
+    expect(LatexCalculator.format(0.125), '0.125');
     expect(LatexCalculator.format(0.1 + 0.2), '0.3');
     expect(LatexCalculator.format(math.sin(math.pi)), '0');
     expect(LatexCalculator.format(123456789012), '123456789000');

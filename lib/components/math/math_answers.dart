@@ -50,6 +50,10 @@ class MathAnswers {
   /// they're removed again.
   final _retired = Set<Stroke>.identity();
 
+  /// Lines with an answer that you've since written over: [update]
+  /// places it again, out of your way.
+  final _crowded = <MathNoteLine>{};
+
   /// The strokes of each page with lines at the last [sync], to notice
   /// strokes that undo, redo or paste put next to a line.
   final _seen = Expando<Set<Stroke>>('MathAnswers._seen');
@@ -213,7 +217,10 @@ class MathAnswers {
             ? SelectionRasterizer.bounds(line.strokes)
             : null;
         if (line.shown != null) line.placedAt ??= bounds;
-        if (text == line.shown && bounds == line.placedAt) continue;
+        final crowded = _crowded.remove(line);
+        if (text == line.shown && bounds == line.placedAt && !crowded) {
+          continue;
+        }
         if (text == null && line.answer.isEmpty) {
           // e.g. a definition: nothing to write
           line
@@ -225,13 +232,9 @@ class MathAnswers {
         final old = line.answer;
         final shownBefore = line.shown;
         _retire(page, old);
-        var answer = text == null
+        final answer = text == null
             ? const <Stroke>[]
-            : _write(glyphs, line, text);
-        // Your own writing comes first: never write over it
-        if (answer.isNotEmpty && _coversInk(page, line, answer)) {
-          answer = const [];
-        }
+            : _place(glyphs, page, line, text);
         line
           ..answer = answer
           ..shown = answer.isEmpty ? null : text
@@ -253,6 +256,22 @@ class MathAnswers {
       editor.history.markChangedOutsideHistory();
       editor.autosaveAfterDelay();
     }
+  }
+
+  /// Moves answers out of the way of [stroke], which you've just
+  /// written over them: your own writing comes first.
+  void makeRoomFor(Stroke stroke) {
+    final page = _pageOf(stroke);
+    if (page == null || !MathNoteLines.hasLines(page)) return;
+    for (final line in MathNoteLines.of(page)) {
+      if (line.answer.isEmpty) continue;
+      final area = SelectionRasterizer.bounds(line.answer);
+      if (SelectionRasterizer.bounds([stroke]).overlaps(area) &&
+          stroke.lowQualityPolygon.any(area.contains)) {
+        _crowded.add(line);
+      }
+    }
+    if (_crowded.isNotEmpty) unawaited(update());
   }
 
   /// Whether answers appear as if written (see [StrokeReveal]), unless
@@ -366,11 +385,16 @@ class MathAnswers {
       }
       says.add(said);
     }
-    for (var i = 0; i + 1 < ordered.length; i++) {
-      if (ordered[i].$3.parsed is EquationLine &&
-          says[i] != null &&
-          says[i] == says[i + 1]) {
-        answers[ordered[i].$3] = null;
+    for (var i = 0; i < ordered.length; i++) {
+      final (_, bounds, line) = ordered[i];
+      if (line.parsed is! EquationLine || says[i] == null) continue;
+      // The next step is the next line in the same column, under this
+      // one, not one beside it.
+      for (var j = i + 1; j < ordered.length; j++) {
+        final next = ordered[j].$2;
+        if (next.right < bounds.left || next.left > bounds.right) continue;
+        if (says[j] == says[i]) answers[line] = null;
+        break;
       }
     }
     return (variables: variables, answers: answers);
@@ -385,16 +409,61 @@ class MathAnswers {
     }
   }
 
-  /// The strokes of [text], after the `=` at the end of [line] (or for
-  /// a solution, after the whole equation), as tall as the line's digits
-  /// and in the pen and color of its ink.
-  static List<Stroke> _write(
+  /// The strokes of [text] for [line], as tall as the line's digits
+  /// (their median, so one big digit doesn't make a big answer) and in
+  /// the pen and color of its ink.
+  ///
+  /// A calculation (`12+30=`, `x+1=`) is answered on its line, after
+  /// the `=`, so it reads as one equation; not at all if your ink or
+  /// the page's edge is in the way, since a value alone on another line
+  /// means nothing. A solution (`x = 3`) goes on the next line, under
+  /// the line's left edge, as it's usually written by hand; beside the
+  /// line if that would run off the page or cover your ink. Your own
+  /// writing comes first: if both cover it, there's no answer.
+  List<Stroke> _place(
     HandwritingGlyphs glyphs,
+    EditorPage page,
     MathNoteLine line,
     String text,
   ) {
+    final (:beside, :below, :height) = _origins(line);
+    final calculation = line.parsed is AnswerLine;
+    final origins = calculation ? [beside] : [below, beside];
+    final pageArea = editor.coreInfo.isInfinite
+        ? null
+        : Offset.zero & page.size;
+    List<Stroke>? offPage;
+    for (final origin in origins) {
+      final strokes = glyphs.write(
+        text,
+        origin: origin,
+        height: height,
+        style: _styleOf(line.strokes),
+      );
+      if (_coversInk(page, line, strokes)) continue;
+      final area = SelectionRasterizer.bounds(strokes);
+      if (pageArea == null ||
+          (pageArea.contains(area.topLeft) &&
+              pageArea.contains(area.bottomRight))) {
+        return strokes;
+      }
+      offPage ??= strokes;
+    }
+    // Cut off at the page's edge, the answer could read as another number.
+    if (calculation) return const [];
+    return offPage ?? const [];
+  }
+
+  /// Where [line]'s answer can start (the left end of its baseline):
+  /// [beside] after the `=` at the end of the line (or for a solution,
+  /// after the whole equation), or [below] on the next line.
+  static ({Offset beside, Offset below, double height}) _origins(
+    MathNoteLine line,
+  ) {
     final ink = line.strokes;
-    final height = _digitHeight(ink);
+    final height =
+        HandwritingGlyphs.digitHeightOf(ink, line.latex)?.clamp(10.0, 150.0) ??
+        _digitHeight(ink);
     final boxes = [
       for (final stroke in ink) SelectionRasterizer.bounds([stroke]),
     ];
@@ -426,11 +495,11 @@ class MathAnswers {
         equals.center.dy + height / 2,
       );
     }
-    return glyphs.write(
-      text,
-      origin: origin,
+    final inkBounds = boxes.reduce((a, b) => a.expandToInclude(b));
+    return (
+      beside: origin,
+      below: Offset(inkBounds.left, inkBounds.bottom + height * 1.6),
       height: height,
-      style: _styleOf(ink),
     );
   }
 

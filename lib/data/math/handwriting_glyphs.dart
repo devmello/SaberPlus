@@ -83,12 +83,9 @@ class HandwritingGlyphs {
   /// and brackets) can be segmented: strokes are grouped by overlapping
   /// x-ranges, one group per character.
   Future<int> learn(List<Stroke> strokes, String latex) async {
-    final symbols = _symbolsOf(latex);
-    if (symbols == null) return 0;
-    final clusters = _cluster([
-      for (final stroke in strokes) _pointsOf(stroke),
-    ]);
-    if (clusters.length != symbols.length) return 0;
+    final split = _split(strokes, latex);
+    if (split == null) return 0;
+    final (symbols, clusters) = split;
 
     final digitBounds = [
       for (var i = 0; i < symbols.length; i++)
@@ -122,6 +119,22 @@ class HandwritingGlyphs {
     }
     if (stored > 0) await _save();
     return stored;
+  }
+
+  /// The median height of the digits in [strokes], which a recognizer
+  /// read as [latex], or null if the line can't be split into its
+  /// characters (see [learn]) or has no digits.
+  static double? digitHeightOf(List<Stroke> strokes, String latex) {
+    final split = _split(strokes, latex);
+    if (split == null) return null;
+    final (symbols, clusters) = split;
+    final heights = [
+      for (var i = 0; i < symbols.length; i++)
+        if (_digits.contains(symbols[i])) _bounds(clusters[i]).height,
+    ];
+    if (heights.isEmpty) return null;
+    final height = _median(heights);
+    return height > 0 ? height : null;
   }
 
   /// Strokes that write [text] (only [characters] and spaces; anything
@@ -192,7 +205,9 @@ class HandwritingGlyphs {
   }
 
   /// The glyph for the [occurrence]th [char] in a text: newest sample
-  /// first, then older ones, else the built-in glyph.
+  /// first, then older ones, else the built-in glyph. A learned digit
+  /// is fitted to the digit height, so one written bigger or lower than
+  /// the rest of its line doesn't come out that way in every answer.
   _Glyph _glyphOf(String char, int occurrence) {
     if (char == ' ') return _space;
     if (char.length != 1 || !characters.contains(char)) {
@@ -204,7 +219,8 @@ class HandwritingGlyphs {
     }
     final samples = _samples[char];
     if (samples == null || samples.isEmpty) return _builtIn[char]!;
-    return samples[samples.length - 1 - occurrence % samples.length];
+    final sample = samples[samples.length - 1 - occurrence % samples.length];
+    return _digits.contains(char) ? sample.fitted() : sample;
   }
 
   /// A copy of [options] for a finished stroke, not sharing anything.
@@ -272,6 +288,21 @@ class HandwritingGlyphs {
   static final _command = RegExp(r'\\([a-zA-Z]+|.)');
   static final _whitespace = RegExp(r'\s');
   static final _plain = RegExp(r'^[0-9a-zA-Z+\-=.×÷()]+$');
+
+  /// [strokes] grouped into one cluster per character of [latex], or
+  /// null if they can't be (see [learn]).
+  static (List<String>, List<List<List<Offset>>>)? _split(
+    List<Stroke> strokes,
+    String latex,
+  ) {
+    final symbols = _symbolsOf(latex);
+    if (symbols == null) return null;
+    final clusters = _cluster([
+      for (final stroke in strokes) _pointsOf(stroke),
+    ]);
+    if (clusters.length != symbols.length) return null;
+    return (symbols, clusters);
+  }
 
   /// The characters of [latex] if it's a plain row of single characters,
   /// with `\times` and `\cdot` as `×` and `\div` as `÷`; otherwise null.
@@ -700,6 +731,23 @@ class _Glyph {
   }
 
   final List<List<Offset>> strokes;
+
+  /// This glyph scaled to be 1 tall, from y = 0 down to the baseline at
+  /// y = 1, with its left edge at x = 0.
+  _Glyph fitted() {
+    final bounds = HandwritingGlyphs._bounds(strokes);
+    if (!(bounds.height > 0)) return this;
+    return _Glyph([
+      for (final stroke in strokes)
+        [
+          for (final point in stroke)
+            Offset(
+              (point.dx - bounds.left) / bounds.height,
+              (point.dy - bounds.top) / bounds.height,
+            ),
+        ],
+    ]);
+  }
 
   /// The distance from the leftmost to the rightmost point.
   final double width;

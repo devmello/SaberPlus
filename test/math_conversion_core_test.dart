@@ -100,6 +100,46 @@ void main() {
       );
     });
 
+    test('draws a pen that is thick for the writing thinner', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+
+      /// A + with arms [arm] long in a pen [size] wide: the fraction of
+      /// the PNG that's ink.
+      Future<double> inked(double arm, double size) async {
+        final strokes = [
+          _stroke([const Offset(100, 100), Offset(100 + arm, 100)], size: size),
+          _stroke([
+            Offset(100 + arm / 2, 100 - arm / 2),
+            Offset(100 + arm / 2, 100 + arm / 2),
+          ], size: size),
+        ];
+        final decoded = img.decodePng(
+          (await SelectionRasterizer.rasterize(strokes)).png,
+        )!;
+        var dark = 0;
+        for (final pixel in decoded) {
+          if (pixel.r < 128) dark++;
+        }
+        return dark / (decoded.width * decoded.height);
+      }
+
+      expect(
+        SelectionRasterizer.maxPenSize([
+          _stroke([Offset.zero, const Offset(60, 0)]),
+          _stroke([Offset.zero, const Offset(0, 20)]),
+          _stroke([Offset.zero, const Offset(30, 10)]),
+        ]),
+        closeTo(30 * SelectionRasterizer.maxPenFraction, 1e-9),
+        reason: 'from the median stroke',
+      );
+      // A small + in a thick pen looks like a big one in a normal pen,
+      // not like a blob.
+      final small = await inked(20, 8);
+      final big = await inked(100, 8);
+      expect(small, closeTo(big, 0.05));
+      expect(await inked(20, 3), closeTo(small, 0.05));
+    });
+
     test('renders black ink on white with padding', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final strokes = [

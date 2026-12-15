@@ -20,7 +20,7 @@ void main() {
       expect(solve('x=2x-3'), ['3']);
       expect(solve(r'\frac{x+1}{2}=3'), ['5']);
       expect(solve('0.1x=0.3'), ['3']);
-      expect(solve('3x=1'), ['0.3333333333']);
+      expect(solve('3x=1'), ['0.333333']);
     });
 
     test('uses the values of other variables', () {
@@ -29,7 +29,7 @@ void main() {
 
     test('quadratics and higher powers', () {
       expect(solve('x^{2}=4'), ['-2', '2']);
-      expect(solve('x^{2}=2'), ['-1.414213562', '1.414213562']);
+      expect(solve('x^{2}=2'), ['-1.41421', '1.41421']);
       expect(solve('x^{2}-2x+1=0'), ['1']);
       expect(solve('x^{2}=0'), ['0']);
       expect(solve('x^{3}=8'), ['2']);
@@ -44,7 +44,7 @@ void main() {
       expect(solve('2^{x}=8'), ['3']);
       expect(solve(r'\frac{1}{x}=4'), ['0.25']);
       expect(solve(r'\log x=2'), ['100']);
-      expect(solve(r'\ln x=1'), ['2.718281828']);
+      expect(solve(r'\ln x=1'), ['2.71828']);
       expect(solve('|x-3|=0'), ['3']);
       expect(solve('|x|=5'), ['-5', '5']);
     });

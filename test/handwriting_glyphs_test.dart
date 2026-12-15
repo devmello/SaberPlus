@@ -358,6 +358,42 @@ void main() {
       }
     });
 
+    /// `112=`, its 2 70 tall and 30 below the baseline at y = 140.
+    final line112 = [
+      _one,
+      _polyline(const [Offset(20, 100), Offset(22, 140)]),
+      _polyline(const [
+        Offset(30, 108),
+        Offset(42, 100),
+        Offset(56, 115),
+        Offset(32, 170),
+        Offset(60, 170),
+      ]),
+      ..._equals,
+    ];
+
+    test(
+      'writes a learned digit at the digit height, on the baseline',
+      () async {
+        final glyphs = HandwritingGlyphs.builtIn();
+        expect(await glyphs.learn(line112, '112='), 4);
+        final two = _bounds(
+          glyphs.write('2', origin: .zero, height: 40, style: _style),
+        );
+        expect(two.top, closeTo(-40, 0.05));
+        expect(two.bottom, closeTo(0, 0.05));
+        expect(two.left, closeTo(0, 0.05));
+        expect(two.width, closeTo(30 * 40 / 70, 0.05));
+      },
+    );
+
+    test('digitHeightOf is the median height of the digits', () {
+      expect(HandwritingGlyphs.digitHeightOf(line112, '112='), 40);
+      expect(HandwritingGlyphs.digitHeightOf(line112, '12='), isNull);
+      expect(HandwritingGlyphs.digitHeightOf(_equals, '='), isNull);
+      expect(HandwritingGlyphs.digitHeightOf(_line12, r'\frac{1}{2}='), isNull);
+    });
+
     test('keeps the newest 5 samples and cycles through them', () async {
       final dir = Directory.systemTemp.createTempSync('glyphs');
       addTearDown(() => dir.deleteSync(recursive: true));
